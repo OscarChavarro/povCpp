@@ -38,13 +38,12 @@ PriorityQueuePool<T>::init()
         }
 
         for (int i = 0; i < NUMBER_OF_PRIORITY_QUEUES; i++) {
-            new (queues + i) java::PriorityQueue<T>(MAX_NUMBER_OF_ENTRIES);
+            new (queues + i) java::PriorityQueue<T>(INITIAL_NUMBER_OF_ENTRIES);
         }
     }
 
     for (int i = 0; i < NUMBER_OF_PRIORITY_QUEUES; i++) {
         queues[i].clear();
-        java::PriorityQueueAccess<T>::setActiveLimit(queues[i], -1);
         nextFreeIndex[i] = i + 1;
     }
     nextFreeIndex[NUMBER_OF_PRIORITY_QUEUES - 1] = -1;
@@ -53,11 +52,8 @@ PriorityQueuePool<T>::init()
 
 template <class T>
 inline java::PriorityQueue<T> *
-PriorityQueuePool<T>::pop(int indexSize)
+PriorityQueuePool<T>::pop()
 {
-    if (indexSize >= MAX_NUMBER_OF_ENTRIES) {
-        indexSize = MAX_NUMBER_OF_ENTRIES - 1;
-    }
     if (queues == nullptr) {
         init();
     }
@@ -69,7 +65,6 @@ PriorityQueuePool<T>::pop(int indexSize)
     java::PriorityQueue<T> * const pq = queues + index;
     headIndex = nextFreeIndex[index];
     pq->clear();
-    java::PriorityQueueAccess<T>::setActiveLimit(*pq, indexSize);
     return pq;
 }
 
@@ -83,7 +78,6 @@ PriorityQueuePool<T>::push(java::PriorityQueue<T> *queue)
 
     const int index = static_cast<int>(queue - queues);
     queue->clear();
-    java::PriorityQueueAccess<T>::setActiveLimit(*queue, -1);
     nextFreeIndex[index] = headIndex;
     headIndex = index;
 }

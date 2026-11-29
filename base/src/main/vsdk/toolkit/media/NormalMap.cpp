@@ -1,6 +1,7 @@
 #include <cmath>
 
 #include "java/util/ArrayList.txx"
+#include "vsdk/toolkit/common/memoryManagement/HeapArrayAllocator.h"
 #include "vsdk/toolkit/common/VSDK.h"
 #include "vsdk/toolkit/common/linealAlgebra/Vector3Dd.h"
 #include "vsdk/toolkit/media/IndexedColorImageUncompressed.h"
@@ -15,11 +16,13 @@ static int positiveMod(int value, int modulus) {
     return result;
 }
 
-NormalMap::NormalMap() : xSize(0), ySize(0), bumpMapScale(nullptr) {
+NormalMap::NormalMap() : xSize(0), ySize(0), data(),
+    arrayAllocator(HeapArrayAllocator::getInstance()), bumpMapScale(nullptr) {
     bumpMapScale = new Vector3Dd(1.0, 1.0, 1.0);
 }
 
-NormalMap::NormalMap(const NormalMap& other) : xSize(0), ySize(0), bumpMapScale(nullptr)
+NormalMap::NormalMap(const NormalMap& other) : xSize(0), ySize(0), data(),
+    arrayAllocator(other.arrayAllocator), bumpMapScale(nullptr)
 {
     bumpMapScale = new Vector3Dd(1.0, 1.0, 1.0);
     if (other.bumpMapScale != nullptr) {
@@ -38,14 +41,6 @@ NormalMap::NormalMap(const NormalMap& other) : xSize(0), ySize(0), bumpMapScale(
 }
 
 NormalMap::~NormalMap() {
-    for (long int i = 0; i < data.size(); i++) {
-        if (data[i] != nullptr) {
-            delete data[i];
-            data[i] = nullptr;
-        }
-    }
-    data.clear();
-
     if (bumpMapScale != nullptr) {
         delete bumpMapScale;
         bumpMapScale = nullptr;
@@ -54,16 +49,8 @@ NormalMap::~NormalMap() {
 
 bool NormalMap::init(int width, int height) {
     try {
-        for (long int i = 0; i < data.size(); i++) {
-            if (data[i] != nullptr) {
-                delete data[i];
-            }
-        }
-        data.clear();
-
-        for (int i = 0; i < width * height; i++) {
-            data.add(new Vector3Dd());
-        }
+        data = java::ArrayList<double>();
+        arrayAllocator->allocateFloat64(data, 3L * width * height);
     } catch (...) {
         return false;
     }
@@ -94,15 +81,36 @@ void NormalMap::setBumpMapScale(const Vector3Dd& scale) {
     bumpMapScale = new Vector3Dd(scale);
 }
 
+void NormalMap::setArrayAllocator(ArrayAllocator *inArrayAllocator)
+{
+    arrayAllocator = inArrayAllocator;
+    java::ArrayList<double> moved;
+    arrayAllocator->allocateFloat64(moved, data.size());
+    for (long int i = 0; i < data.size(); i++) {
+        moved[i] = data[i];
+    }
+    data = moved;
+}
+
+ArrayAllocator *NormalMap::getArrayAllocator() const
+{
+    return arrayAllocator;
+}
+
+int NormalMap::getSizeInBytes() const
+{
+    return 3 * xSize * ySize * DOUBLE_SIZE_IN_BYTES + 2 * INT_SIZE_IN_BYTES +
+        2 * POINTER_SIZE_IN_BYTES + VECTOR3D_SIZE_IN_BYTES;
+}
+
 void NormalMap::putNormal(int i, int j, const Vector3Dd& n) {
     if (i < 0 || j < 0 || i >= xSize || j >= ySize) {
         return;
     }
     int index = j * xSize + i;
-    if (data[index] != nullptr) {
-        delete data[index];
-    }
-    data[index] = new Vector3Dd(n);
+    data[3L * index] = n.x();
+    data[3L * index + 1] = n.y();
+    data[3L * index + 2] = n.z();
 }
 
 Vector3Dd* NormalMap::getNormal(int u, int v) const {
@@ -110,10 +118,7 @@ Vector3Dd* NormalMap::getNormal(int u, int v) const {
         return nullptr;
     }
     int index = v * xSize + u;
-    if (data.get(index) != nullptr) {
-        return new Vector3Dd(*data.get(index));
-    }
-    return nullptr;
+    return new Vector3Dd(data[3L * index], data[3L * index + 1], data[3L * index + 2]);
 }
 
 Vector3Dd* NormalMap::getNormalBiLinear(double x, double y) const {

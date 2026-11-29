@@ -54,7 +54,7 @@ CsgRaySegmentEvaluator::buildRaySegments(
     RayWithTracingState *ray, CsgOperand *operand, Material *materialOverride)
 {
     java::PriorityQueue<IntersectionCandidate> *localDepthQueue =
-        ray->getIntersectionQueuePool()->pop(128);
+        ray->getIntersectionQueuePool()->pop();
 
     operand->doIntersectionForAllRayCrossings(ray, localDepthQueue, materialOverride);
     const bool initialInside = operand->doContainmentTest(

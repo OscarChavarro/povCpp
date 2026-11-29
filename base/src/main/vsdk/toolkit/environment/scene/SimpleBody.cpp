@@ -261,6 +261,19 @@ void SimpleBody::setScale(const Vector3Dd& s)
     markModified();
 }
 
+Vector3Dd SimpleBody::transformNormalToWorld(const Vector3Dd& normal) const
+{
+    if (explicitAffinePlacement) {
+        const Matrix4x4d inverse = affinePlacement.getInverse();
+        return normalizeIfPossible(Vector3Dd(
+            inverse.get(0,0)*normal.x()+inverse.get(1,0)*normal.y()+inverse.get(2,0)*normal.z(),
+            inverse.get(0,1)*normal.x()+inverse.get(1,1)*normal.y()+inverse.get(2,1)*normal.z(),
+            inverse.get(0,2)*normal.x()+inverse.get(1,2)*normal.y()+inverse.get(2,2)*normal.z()));
+    }
+    Vector3Dd scaledNormal = scaleComponents(normal, inverseScale);
+    return normalizeIfPossible(rotationQuaternion.rotate(scaledNormal));
+}
+
 Ray* SimpleBody::doIntersectionFirstHit(const Ray& inRay) const
 {
     RayHit hit;
@@ -293,10 +306,16 @@ bool SimpleBody::doIntersectionWithTranslationOnlySphereFastPath(const Ray& inOu
 
 bool SimpleBody::doIntersectionFirstHit(const Ray& inOutRay, RayHit* outHit) const
 {
+    return doIntersectionFirstHit(inOutRay, outHit, nullptr);
+}
+
+bool SimpleBody::doIntersectionFirstHit(const Ray& inOutRay, RayHit* outHit,
+    RayQueryWorkspace* workspace) const
+{
     if ( geometry == 0 || (!explicitAffinePlacement && !hasInvertibleScale) ) {
         return false;
     }
-    if (explicitAffinePlacement) return doIntersectionWithAffinePlacement(inOutRay, outHit);
+    if (explicitAffinePlacement) return doIntersectionWithAffinePlacement(inOutRay, outHit, workspace);
 
     const int requestedDetailMask = outHit != 0 ? outHit->getRequiredDetailMask() : RayHit::DETAIL_NONE;
 
@@ -305,11 +324,11 @@ bool SimpleBody::doIntersectionFirstHit(const Ray& inOutRay, RayHit* outHit) con
     }
 
     if ( hasIdentityTransform ) {
-        return SurfaceRayIntersection::doIntersectionFirstHit(geometry, inOutRay, outHit);
+        return SurfaceRayIntersection::doIntersectionFirstHit(geometry, inOutRay, outHit, workspace);
     }
 
     if ( hasTranslationOnlyTransform ) {
-        return doIntersectionWithTranslationOnly(inOutRay, outHit, requestedDetailMask);
+        return doIntersectionWithTranslationOnly(inOutRay, outHit, requestedDetailMask, workspace);
     }
 
     Vector3Dd translatedOrigin = inOutRay.getOrigin().subtract(position);
@@ -344,7 +363,7 @@ bool SimpleBody::doIntersectionFirstHit(const Ray& inOutRay, RayHit* outHit) con
     if ( outHit != 0 ) {
         outHit->setStoreRay(false);
         outHit->resetForDistanceOnly();
-        if ( !SurfaceRayIntersection::doIntersectionFirstHit(geometry, localRay, outHit) ) {
+        if ( !SurfaceRayIntersection::doIntersectionFirstHit(geometry, localRay, outHit, workspace) ) {
             outHit->setStoreRay(requestedStoreRay);
             outHit->setRequiredDetailMask(requestedDetailMask);
             return false;
@@ -354,7 +373,7 @@ bool SimpleBody::doIntersectionFirstHit(const Ray& inOutRay, RayHit* outHit) con
         RayHit localHitStorage;
         localHitStorage.setStoreRay(false);
         localHitStorage.resetForDistanceOnly();
-        if ( !SurfaceRayIntersection::doIntersectionFirstHit(geometry, localRay, &localHitStorage) ) {
+        if ( !SurfaceRayIntersection::doIntersectionFirstHit(geometry, localRay, &localHitStorage, workspace) ) {
             return false;
         }
     }
@@ -389,7 +408,8 @@ bool SimpleBody::doIntersectionFirstHit(const Ray& inOutRay, RayHit* outHit) con
     return true;
 }
 
-bool SimpleBody::doIntersectionWithAffinePlacement(const Ray& ray, RayHit* outHit) const
+bool SimpleBody::doIntersectionWithAffinePlacement(const Ray& ray, RayHit* outHit,
+    RayQueryWorkspace* workspace) const
 {
     const Matrix4x4d& inverse = affinePlacement.getInverse();
     const Vector3Dd origin = inverse.multiply(ray.getOrigin());
@@ -400,12 +420,14 @@ bool SimpleBody::doIntersectionWithAffinePlacement(const Ray& ray, RayHit* outHi
     if (localT >= DBL_MAX / length) localT = DBL_MAX; else localT *= length;
     const Ray localRay(origin, direction, localT);
     RayHit localHit(RayHit::DETAIL_NONE, false);
-    if (!SurfaceRayIntersection::doIntersectionFirstHit(geometry, localRay, &localHit)) return false;
+    if (!SurfaceRayIntersection::doIntersectionFirstHit(geometry, localRay, &localHit, workspace)) return false;
     const double distance = localHit.getRay() ? localHit.getRay()->getT() : localHit.getHitDistance();
     if (!localHit.getRay() && !localHit.hasHitDistance()) return false;
     const double worldT = distance / length;
     if (!java::Double::isFinite(worldT)) return false;
     if (outHit) {
+        outHit->setMeshIndex(localHit.getMeshIndex());
+        outHit->setTriangleIndex(localHit.getTriangleIndex());
         if (outHit->shouldStoreRay() || outHit->needsAnySurfaceData()) {
             const Ray worldRay = ray.withT(worldT);
             outHit->setRay(worldRay);
@@ -441,7 +463,8 @@ void SimpleBody::doExtraInformationWithAffinePlacement(const Ray& ray, double t,
 bool SimpleBody::doIntersectionWithTranslationOnly(
     const Ray& inOutRay,
     RayHit* outHit,
-    int requiredDetailMask) const
+    int requiredDetailMask,
+    RayQueryWorkspace* workspace) const
 {
     Ray localRay = inOutRay.withOrigin(inOutRay.getOrigin().subtract(position));
 
@@ -455,7 +478,7 @@ bool SimpleBody::doIntersectionWithTranslationOnly(
         hit->reset(requiredDetailMask);
     }
 
-    if ( !SurfaceRayIntersection::doIntersectionFirstHit(geometry, localRay, hit) ) {
+    if ( !SurfaceRayIntersection::doIntersectionFirstHit(geometry, localRay, hit, workspace) ) {
         return false;
     }
 
@@ -645,3 +668,18 @@ AffinePlacementStatus SimpleBody::queryAffinePlacement(Matrix4x4d& forward, Matr
     return affinePlacement.getStatus();
 }
 
+Vector3Dd SimpleBody::scaleComponents(const Vector3Dd& value, const Vector3Dd& factors)
+{
+    return Vector3Dd(
+        value.x() * factors.x(),
+        value.y() * factors.y(),
+        value.z() * factors.z());
+}
+
+Vector3Dd SimpleBody::normalizeIfPossible(const Vector3Dd& vector)
+{
+    if ( vector.length() <= VSDK::EPSILON ) {
+        return vector;
+    }
+    return vector.normalized();
+}

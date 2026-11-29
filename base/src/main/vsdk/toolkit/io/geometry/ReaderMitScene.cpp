@@ -24,6 +24,8 @@
 #include "vsdk/toolkit/environment/geometry/surface/QuadMesh.h"
 #include "vsdk/toolkit/environment/geometry/volume/Cone.h"
 #include "vsdk/toolkit/environment/geometry/volume/Torus.h"
+#include "vsdk/toolkit/environment/geometry/volume/Prism.h"
+#include "vsdk/toolkit/common/linealAlgebra/Vector2Dd.h"
 #include "vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/PolyhedralBoundedSolid.h"
 #include "vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/PolyhedralBoundedSolidModeler.h"
 #include "vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/fixtures/SimpleTestGeometryLibrary.h"
@@ -560,9 +562,12 @@ void ReaderMitScene::importEnvironment(const char* fileName, SimpleScene* outSce
                     ColorRgb(r * ka, g * ka, b * ka),
                     ColorRgb(r * kd, g * kd, b * kd),
                     ColorRgb(ks, ks, ks),
+                    ColorRgb(0.0, 0.0, 0.0),
+                    ColorRgb(0.0, 0.0, 0.0),
                     true,
                     kr,
                     kt,
+                    index,
                     1.0,
                     ns);
             }
@@ -681,6 +686,49 @@ void ReaderMitScene::importEnvironment(const char* fileName, SimpleScene* outSce
             SimpleBody* body = new SimpleBody();
             body->setGeometry(new Torus(majorRadius, minorRadius));
             body->setPosition(Vector3Dd(x, y, z));
+            body->setMaterial(new SimpleMaterial(*currentMaterial));
+            attach(body);
+        }
+        else if ( cmd == "prism" ) {
+            // prism x y z height n x1 y1 ... xn yn: a simple polygon of n
+            // vertices on the plane z = 0 of the body, placed at (x, y, z),
+            // swept height units along +Z. It is a parametric solid, so it
+            // can be a csg operand.
+            const char* cursor = javaLine.toCString();
+            while ( *cursor != '\0' && *cursor != ' ' && *cursor != '\t' ) cursor++;
+            double values[5];
+            bool ok = true;
+            for ( int i = 0; i < 5 && ok; i++ ) {
+                char* next = nullptr;
+                values[i] = strtod(cursor, &next);
+                ok = next != cursor && java::Double::isFinite(values[i]);
+                cursor = next;
+            }
+            const int n = ok && values[4] >= 3 && values[4] <= 100000 ? (int)values[4] : 0;
+            ok = ok && n >= 3 && values[4] == (double)n && values[3] > 0;
+            java::ArrayList<Vector2Dd> polygon;
+            for ( int i = 0; i < 2 * n && ok; i += 2 ) {
+                char* next = nullptr;
+                const double px = strtod(cursor, &next);
+                ok = next != cursor && java::Double::isFinite(px);
+                cursor = next;
+                if ( !ok ) break;
+                const double py = strtod(cursor, &next);
+                ok = next != cursor && java::Double::isFinite(py);
+                cursor = next;
+                polygon.add(Vector2Dd(px, py));
+            }
+            while ( ok && (*cursor == ' ' || *cursor == '\t') ) cursor++;
+            ok = ok && *cursor == '\0';
+            if ( !ok ) fail("ReaderMitScene: prism requires a base position, a positive height, a vertex count of at least 3 and that many x y pairs");
+            Prism* prism = new Prism(polygon, values[3]);
+            if ( !prism->hasValidParameters() ) {
+                delete prism;
+                fail("ReaderMitScene: prism base must be a simple polygon with non-zero area");
+            }
+            SimpleBody* body = new SimpleBody();
+            body->setGeometry(prism);
+            body->setPosition(Vector3Dd(values[0], values[1], values[2]));
             body->setMaterial(new SimpleMaterial(*currentMaterial));
             attach(body);
         }

@@ -22,9 +22,8 @@ private:
 
     Cone* baseCylinder;
     Cone* headCone;
-    Cone* lastElement;
 
-    bool doIntersectionDistanceOnly(const Ray& inRay, RayHit* outHit);
+    bool doIntersectionDistanceOnly(const Ray& inRay, RayHit* outHit) const;
     static void closeTopFaceToApex(
         PolyhedralBoundedSolid* solid, int nsides, double apexZ);
     PolyhedralBoundedSolid* buildPolyhedralBoundedSolid(
@@ -43,10 +42,10 @@ public:
     double getHeadRadius() const;
     void setHeadRadius(double val);
 
-    Ray* doIntersectionFirstHit(const Ray& inOutRay);
-    virtual bool doIntersectionFirstHit(const Ray& inRay, RayHit* outHit) override;
-    virtual void doExtraInformation(const Ray& inRay, double inT, RayHit* outData) override;
-    virtual double* getMinMax() override;
+    Ray* doIntersectionFirstHit(const Ray& inOutRay) const;
+    virtual bool doIntersectionFirstHit(const Ray& inRay, RayHit* outHit) const override;
+    virtual void doExtraInformation(const Ray& inRay, double inT, RayHit* outData) const override;
+    virtual double* getMinMax() const override;
     virtual PolyhedralBoundedSolid* exportToPolyhedralBoundedSolid() override;
     PolyhedralBoundedSolid* exportToPolyhedralBoundedSolid(
         int circumferenceDivisions, int heightDivisions);

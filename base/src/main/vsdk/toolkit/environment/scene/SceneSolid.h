@@ -12,6 +12,7 @@
 #include "vsdk/toolkit/environment/geometry/element/GeometryContainment.h"
 #include "vsdk/toolkit/environment/geometry/element/GeometryDistanceStatus.h"
 #include "vsdk/toolkit/environment/scene/AffinePlacement.h"
+class RayQueryWorkspace;
 class Geometry;
 class GeometryBounds;
 class Material;
@@ -135,6 +136,10 @@ public:
     virtual GeometryContainment classifyWorldBoxCertified(const GeometryBounds& box) const;
 
     virtual bool doIntersectionFirstHit(const Ray& inOutRay, RayHit* outHit) const = 0;
+    // doIntersectionFirstHit with the scratch of the calling thread (see
+    // Geometry::doIntersectionFirstHit); the default ignores the workspace.
+    virtual bool doIntersectionFirstHit(const Ray& inOutRay, RayHit* outHit,
+        RayQueryWorkspace* workspace) const;
     virtual void doExtraInformation(const Ray& inRay, double inT, RayHit* outData) const = 0;
     virtual RayCrossingSupport emitRayCrossings(
         const Ray&, const RayCrossingQuery&, RayCrossingSink&) const;

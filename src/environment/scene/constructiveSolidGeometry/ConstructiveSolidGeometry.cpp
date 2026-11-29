@@ -88,7 +88,7 @@ ConstructiveSolidGeometry::doIntersectionForAllRayCrossingsAnnotated(
     }
 
     java::PriorityQueue<IntersectionCandidate> * const freshQueue =
-        ray->getIntersectionQueuePool()->pop(128);
+        ray->getIntersectionQueuePool()->pop();
     const int found =
         doIntersectionForAllRayCrossings(ray, freshQueue, context.getMaterialOverride());
     if (found && freshQueue->size() > 0) {

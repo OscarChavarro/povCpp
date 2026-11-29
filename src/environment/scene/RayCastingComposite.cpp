@@ -58,7 +58,7 @@ RayCastingComposite::doIntersectionForAllRayCrossings(
         stats.incrementBoundingRegionTestsSucceeded();
     }
 
-    localDepthQueue = ray->getIntersectionQueuePool()->pop(128);
+    localDepthQueue = ray->getIntersectionQueuePool()->pop();
     anyIntersectionFound = false;
 
     for (long int i = this->getSimpleBodies().size() - 1; i >= 0; i--) {

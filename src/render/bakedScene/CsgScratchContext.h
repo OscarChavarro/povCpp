@@ -20,10 +20,10 @@ public:
     java::PriorityQueue<IntersectionCandidate> *borrowQueue()
     {
         if (used >= MAX_SCRATCH_QUEUES) {
-            return ownerRay->getIntersectionQueuePool()->pop(128);
+            return ownerRay->getIntersectionQueuePool()->pop();
         }
         if (queues[used] == nullptr) {
-            queues[used] = ownerRay->getIntersectionQueuePool()->pop(128);
+            queues[used] = ownerRay->getIntersectionQueuePool()->pop();
         }
         java::PriorityQueue<IntersectionCandidate> *queue = queues[used++];
         queue->clear();

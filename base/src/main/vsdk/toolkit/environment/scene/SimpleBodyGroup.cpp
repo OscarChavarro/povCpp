@@ -59,7 +59,7 @@ Ray* SimpleBodyGroup::doIntersectionFirstHit(const Ray& inputRay)
     return nearestHit;
 }
 
-double* SimpleBodyGroup::getMinMax()
+double* SimpleBodyGroup::getMinMax() const
 {
     java::ArrayList<Vector3Dd> points;
 

@@ -35,12 +35,12 @@ RayFirstHitStatus TestSlabGeometry::queryFirstHit(const Ray& ray,
     return RayFirstHitStatus::Hit;
 }
 
-bool TestSlabGeometry::doIntersectionFirstHit(const Ray& ray, RayHit* hit)
+bool TestSlabGeometry::doIntersectionFirstHit(const Ray& ray, RayHit* hit) const
 {
     return queryFirstHit(ray, RayCrossingQuery(0, 1e30), hit) == RayFirstHitStatus::Hit;
 }
 
-void TestSlabGeometry::doExtraInformation(const Ray& ray, double t, RayHit* hit)
+void TestSlabGeometry::doExtraInformation(const Ray& ray, double t, RayHit* hit) const
 {
     hit->beginDetailEvaluation();
     if (hit->needsNormal()) {
@@ -60,4 +60,4 @@ GeometryContainment TestSlabGeometry::classifyPoint(const Vector3Dd& point, doub
 }
 
 void TestSlabGeometry::getBounds(GeometryBounds& bounds) const { bounds.setUnbounded(); }
-double* TestSlabGeometry::getMinMax() { return nullptr; }
+double* TestSlabGeometry::getMinMax() const { return nullptr; }

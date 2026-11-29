@@ -4,6 +4,7 @@
 #include "java/lang/String.h"
 #include "vsdk/toolkit/common/color/ColorRgb.h"
 #include "vsdk/toolkit/environment/material/ShadingType.h"
+#include "vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/TriangleMeshAccelerationMethod.h"
 class RendererConfiguration {
 public:
     static const int SHADING_TYPE_NOLIGHT = 0;
@@ -23,11 +24,15 @@ private:
     bool points;
     bool normals;
     bool trianglesNormals;
+    // Cast shadows in the renderers that compute them as an option (i.e. the
+    // hidden surface removal of Weiler and Atherton)
+    bool withShadows;
     bool useVertexColors;
     double vertexNormalSmoothingThresholdDegrees;
     ColorRgb wireColor;
     ColorRgb boundingVolumeColor;
     int lodHint;
+    TriangleMeshAccelerationMethod meshAccelerationMethod;
 
 public:
     RendererConfiguration();
@@ -53,6 +58,12 @@ public:
     void setPoints(bool b);
     void setNormals(bool b);
     void setTrianglesNormals(bool b);
+    /**
+    Selects wether or not the renderers that compute shadows as an option
+    cast them (i.e. the hidden surface removal of Weiler and Atherton)
+    @param b true to cast shadows
+    */
+    void setWithShadows(bool b);
     void setShadingType(int type);
     void setShadingType(ShadingType type);
     void setVertexNormalSmoothingThresholdDegrees(double thresholdDegrees);
@@ -66,6 +77,7 @@ public:
     bool isPointsSet() const;
     bool isNormalsSet() const;
     bool isTrianglesNormalsSet() const;
+    bool isWithShadowsSet() const;
 
     int getShadingType() const;
     ShadingType getShadingTypeEnum() const;
@@ -80,11 +92,20 @@ public:
     void changePoints();
     void changeNormals();
     void changeTrianglesNormals();
+    void changeWithShadows();
     void changeShadingType();
 
     bool getUseVertexColors() const;
     void setUseVertexColors(bool useVertexColors);
     ColorRgb getBoundingVolumeColor() const;
+
+    /**
+    Method used by the raytracers to intersect rays with triangle meshes
+    (default `WALD2007_BINNED_SAH`). It changes only the speed: every method
+    gives the same image.
+    */
+    void setMeshAccelerationMethod(TriangleMeshAccelerationMethod method);
+    TriangleMeshAccelerationMethod getMeshAccelerationMethod() const;
     void setBoundingVolumeColor(const ColorRgb& boundingVolumeColor);
 
     java::String toString() const;

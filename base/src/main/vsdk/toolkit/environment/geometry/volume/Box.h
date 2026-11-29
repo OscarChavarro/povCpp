@@ -24,6 +24,13 @@ public:
     Box(double dx, double dy, double dz);
     explicit Box(const Vector3Dd& s);
     Box(const Vector3Dd& minimum, const Vector3Dd& maximum);
+private:
+    /**
+    The state edited is the size along each axis; the center is kept (moving
+    the box is a transformation of its body, not a change of the box).
+    */
+    void addControlSpecifications();
+public:
     Vector3Dd* getRawBounds() { return bounds; }
     const Vector3Dd* getRawBounds() const { return bounds; }
     Vector3Dd getCenter() const { return bounds[0].multiply(0.5).add(bounds[1].multiply(0.5)); }
@@ -56,18 +63,25 @@ public:
         double parallelTolerance, bool checkArithmetic, double& entry, double& exit,
         bool& faceOverlap);
 
-    Ray* doIntersectionFirstHit(const Ray& inOutRay);
-    virtual bool doIntersectionFirstHit(const Ray& inRay, RayHit* outHit) override;
-    virtual void doExtraInformation(const Ray& inRay, double inT, RayHit* outData) override;
+    Ray* doIntersectionFirstHit(const Ray& inOutRay) const;
+    virtual bool doIntersectionFirstHit(const Ray& inRay, RayHit* outHit) const override;
+    virtual void doExtraInformation(const Ray& inRay, double inT, RayHit* outData) const override;
     // Java-parity legacy band: per-axis |p_i| within half_i +/- tolerance. It is
     // intentionally not the Euclidean band of classifyPoint.
     virtual int doContainmentTest(const Vector3Dd& p, double distanceTolerance) override;
-    virtual double* getMinMax() override;
+    virtual double* getMinMax() const override;
     virtual PolyhedralBoundedSolid* exportToPolyhedralBoundedSolid() override;
 
     Vector3Dd getSize() const { return bounds[1].subtract(bounds[0]); }
     void setSize(double dx, double dy, double dz);
     void setSize(const Vector3Dd& s);
+
+    double getSizeX() const { return bounds[1].x() - bounds[0].x(); }
+    double getSizeY() const { return bounds[1].y() - bounds[0].y(); }
+    double getSizeZ() const { return bounds[1].z() - bounds[0].z(); }
+    void setSizeX(double dx) { setSize(getSize().withX(dx)); }
+    void setSizeY(double dy) { setSize(getSize().withY(dy)); }
+    void setSizeZ(double dz) { setSize(getSize().withZ(dz)); }
 
 private:
     PolyhedralBoundedSolid* buildPolyhedralBoundedSolid();

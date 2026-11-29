@@ -1,18 +1,22 @@
+#include "java/util/ArrayList.txx"
+#include "vsdk/toolkit/common/memoryManagement/HeapArrayAllocator.h"
 #include "vsdk/toolkit/common/color/ColorRgb.h"
 #include "vsdk/toolkit/media/IndexedColorImageUncompressed.h"
 #include "vsdk/toolkit/media/RGBAImageUncompressed.h"
 #include "vsdk/toolkit/media/RGBColorPalette.h"
 #include "vsdk/toolkit/media/RGBImageUncompressed.h"
 #include "vsdk/toolkit/media/ZBuffer.h"
-ZBuffer::ZBuffer(int width, int height) : xSize(width), ySize(height) {
-    depth = new float[xSize * ySize];
+ZBuffer::ZBuffer(int width, int height) :
+    arrayAllocator(HeapArrayAllocator::getInstance()), xSize(width), ySize(height) {
+    getArrayAllocator()->allocateFloat32(depth, xSize * ySize);
     for (int i = 0; i < xSize * ySize; i++) {
         depth[i] = 0.0f;
     }
 }
 
-ZBuffer::ZBuffer(float* dep, int width, int height) : xSize(width), ySize(height) {
-    depth = new float[xSize * ySize];
+ZBuffer::ZBuffer(float* dep, int width, int height) :
+    arrayAllocator(HeapArrayAllocator::getInstance()), xSize(width), ySize(height) {
+    getArrayAllocator()->allocateFloat32(depth, xSize * ySize);
 
     int pos = 0;
     for (int y = ySize - 1; y >= 0; y--) {
@@ -24,10 +28,28 @@ ZBuffer::ZBuffer(float* dep, int width, int height) : xSize(width), ySize(height
 }
 
 ZBuffer::~ZBuffer() {
-    if (depth != nullptr) {
-        delete[] depth;
-        depth = nullptr;
+}
+
+void ZBuffer::setArrayAllocator(ArrayAllocator *inArrayAllocator)
+{
+    arrayAllocator = inArrayAllocator;
+    java::ArrayList<float> moved;
+    arrayAllocator->allocateFloat32(moved, depth.size());
+    for (long int i = 0; i < depth.size(); i++) {
+        moved[i] = depth[i];
     }
+    depth = moved;
+}
+
+ArrayAllocator *ZBuffer::getArrayAllocator() const
+{
+    return arrayAllocator;
+}
+
+int ZBuffer::getSizeInBytes() const
+{
+    return xSize * ySize * FLOAT_SIZE_IN_BYTES + 2 * INT_SIZE_IN_BYTES +
+        2 * POINTER_SIZE_IN_BYTES;
 }
 
 int ZBuffer::getXSize() const {
@@ -39,7 +61,7 @@ int ZBuffer::getYSize() const {
 }
 
 float* ZBuffer::getZBuffer() const {
-    if (depth == nullptr) {
+    if (depth.size() == 0) {
         return nullptr;
     }
     float* copy = new float[xSize * ySize];
@@ -47,6 +69,10 @@ float* ZBuffer::getZBuffer() const {
         copy[i] = depth[i];
     }
     return copy;
+}
+
+float* ZBuffer::getZBufferDirectBuffer() {
+    return depth.size() > 0 ? depth.data() : nullptr;
 }
 
 float ZBuffer::getDepth(int x, int y) const {

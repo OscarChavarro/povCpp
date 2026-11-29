@@ -8,7 +8,9 @@ template <class T>
 class PriorityQueuePool {
   private:
     static constexpr int NUMBER_OF_PRIORITY_QUEUES = 32;
-    static constexpr int MAX_NUMBER_OF_ENTRIES = 128;
+    // Initial capacity of each queue: a queue that needs more entries grows
+    // (java::PriorityQueue::add), it never drops a candidate
+    static constexpr int INITIAL_NUMBER_OF_ENTRIES = 128;
 
     MemoryPool<java::PriorityQueue<T>> storage;
     java::PriorityQueue<T> *queues;
@@ -20,7 +22,7 @@ class PriorityQueuePool {
     ~PriorityQueuePool();
 
     void init();
-    java::PriorityQueue<T> *pop(int indexSize);
+    java::PriorityQueue<T> *pop();
     void push(java::PriorityQueue<T> *queue);
 };
 

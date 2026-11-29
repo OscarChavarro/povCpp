@@ -9,18 +9,23 @@
 
 #include "java/lang/Double.h"
 #include "java/lang/Math.h"
+#include "java/util/ArrayList.txx"
 #include <cmath>
 
+#include "vsdk/toolkit/common/memoryManagement/HeapArrayAllocator.h"
 #include "vsdk/toolkit/common/VSDK.h"
 #include "vsdk/toolkit/common/linealAlgebra/Matrix4x4d.h"
 #include "vsdk/toolkit/media/IndexedColorImageUncompressed.h"
 #include "vsdk/toolkit/environment/geometry/element/Ray.h"
 #include "vsdk/toolkit/environment/geometry/element/RayHit.h"
 #include "vsdk/toolkit/environment/geometry/volume/VoxelVolume.h"
+#include "vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/PolyhedralBoundedSolidFieldConstructions.h"
 const double VoxelVolume::PARALLEL_EPSILON = 1.0e-12;
 
 VoxelVolume::VoxelVolume()
-    : data(nullptr), xSize(0), ySize(0), zSize(0), threshold(DEFAULT_THRESHOLD) {}
+    : data(nullptr), xSize(0), ySize(0), zSize(0), threshold(DEFAULT_THRESHOLD),
+    arrayAllocator(HeapArrayAllocator::getInstance())
+{}
 
 VoxelVolume::~VoxelVolume() {
     if (data != nullptr) {
@@ -54,6 +59,32 @@ bool VoxelVolume::isFilled(int x, int y, int z) const
     return getVoxel(x, y, z) >= threshold;
 }
 
+void VoxelVolume::setArrayAllocator(ArrayAllocator *inArrayAllocator)
+{
+    arrayAllocator = inArrayAllocator;
+    if ( data != nullptr ) {
+        for ( int z = 0; z < zSize; z++ ) {
+            data[z]->setArrayAllocator(arrayAllocator);
+        }
+    }
+}
+
+ArrayAllocator *VoxelVolume::getArrayAllocator() const
+{
+    return arrayAllocator;
+}
+
+int VoxelVolume::getSizeInBytes() const
+{
+    int size = INT_SIZE_IN_BYTES + 2 * POINTER_SIZE_IN_BYTES;
+    if ( data != nullptr ) {
+        for ( int z = 0; z < zSize; z++ ) {
+            size += POINTER_SIZE_IN_BYTES + data[z]->getSizeInBytes();
+        }
+    }
+    return size;
+}
+
 bool VoxelVolume::init(int xs, int ys, int zs) {
     if (xs <= 0 || ys <= 0 || zs <= 0) return false;
 
@@ -68,6 +99,7 @@ bool VoxelVolume::init(int xs, int ys, int zs) {
 
     for (int z = 0; z < zSize; z++) {
         data[z] = new IndexedColorImageUncompressed();
+        data[z]->setArrayAllocator(arrayAllocator);
         if (!data[z]->init(xSize, ySize)) {
             for (int i = 0; i <= z; i++) delete data[i];
             delete[] data;
@@ -120,7 +152,7 @@ void VoxelVolume::putVoxelAtPosition(const Vector3Dd& p, char val) {
     putVoxelAtPosition(p.x(), p.y(), p.z(), val);
 }
 
-double* VoxelVolume::getMinMax() {
+double* VoxelVolume::getMinMax() const {
     double* m = new double[6];
     m[0]=-1; m[1]=-1; m[2]=-1; m[3]=1; m[4]=1; m[5]=1;
     return m;
@@ -133,7 +165,7 @@ Geometry.doIntersectionFirstHit.
 @return the ray with the distance to the first filled voxel hit, or null
 if no filled voxel is hit
 */
-Ray* VoxelVolume::doIntersectionFirstHit(const Ray& inOutRay) {
+Ray* VoxelVolume::doIntersectionFirstHit(const Ray& inOutRay) const {
     RayHit hit;
     if (doIntersectionFirstHit(inOutRay, &hit) && hit.getRay() != nullptr) {
         return new Ray(*hit.getRay());
@@ -157,7 +189,7 @@ with the number of voxels of the volume.
 @param outHit receives the hit, or null if only the test is needed
 @return true if the ray hits a filled voxel
 */
-bool VoxelVolume::doIntersectionFirstHit(const Ray& inRay, RayHit* outHit)
+bool VoxelVolume::doIntersectionFirstHit(const Ray& inRay, RayHit* outHit) const
 {
     VoxelFaceHit hit;
 
@@ -189,7 +221,7 @@ Geometry.doExtraInformation.
 tangent of the hit
 */
 void VoxelVolume::doExtraInformation(const Ray& inRay, double /*inT*/,
-                                     RayHit* outData)
+                                     RayHit* outData) const
 {
     VoxelFaceHit hit;
 
@@ -385,4 +417,64 @@ Vector3Dd VoxelVolume::doCenterOfMass() {
     }
     if (std::abs(M) < VSDK::EPSILON) return Vector3Dd(0,0,0);
     return Vector3Dd(cmx/M, cmy/M, cmz/M);
+}
+
+//= Boundary representation =============================================
+
+PolyhedralBoundedSolid* VoxelVolume::exportToPolyhedralBoundedSolid()
+{
+    int largest = java::Math::max(getXSize(),
+        java::Math::max(getYSize(), getZSize()));
+    return exportToPolyhedralBoundedSolid(java::Math::max(1,
+        (largest + DEFAULT_EXPORT_MAXIMUM_SAMPLES - 1) /
+        DEFAULT_EXPORT_MAXIMUM_SAMPLES));
+}
+
+PolyhedralBoundedSolid* VoxelVolume::exportToPolyhedralBoundedSolid(int step)
+{
+    int xs = getXSize();
+    int ys = getYSize();
+    int zs = getZSize();
+    if ( xs <= 0 || ys <= 0 || zs <= 0 ) {
+        return nullptr;
+    }
+    if ( step < 1 ) {
+        step = 1;
+    }
+    int sx = (xs + step - 1) / step;
+    int sy = (ys + step - 1) / step;
+    int sz = (zs + step - 1) / step;
+    int nx = sx + 2;
+    int ny = sy + 2;
+    int nz = sz + 2;
+    java::ArrayList<double> values;
+    values.reserve((long)nx * ny * nz);
+    for ( long n = 0; n < (long)nx * ny * nz; n++ ) {
+        values.add(0.0);
+    }
+    double level = threshold - 0.5;
+
+    for ( int k = 0; k < nz; k++ ) {
+        for ( int j = 0; j < ny; j++ ) {
+            for ( int i = 0; i < nx; i++ ) {
+                double value = 1.0;
+                if ( i > 0 && j > 0 && k > 0 &&
+                     i < nx - 1 && j < ny - 1 && k < nz - 1 ) {
+                    value = level - getVoxel((i - 1) * step, (j - 1) * step,
+                        (k - 1) * step);
+                }
+                values[i + nx * (j + ny * k)] = value;
+            }
+        }
+    }
+
+    // Samples at the voxel centers (see getVoxelPosition), one step
+    // before the first one for the empty layer
+    Vector3Dd spacing(2.0 * step / xs, 2.0 * step / ys, 2.0 * step / zs);
+    Vector3Dd origin(
+        (0.5 / xs) * 2 - 1 - spacing.x(),
+        (0.5 / ys) * 2 - 1 - spacing.y(),
+        (0.5 / zs) * 2 - 1 - spacing.z());
+    return PolyhedralBoundedSolidFieldConstructions::createFromSampledField(
+        nx, ny, nz, origin, spacing, values);
 }

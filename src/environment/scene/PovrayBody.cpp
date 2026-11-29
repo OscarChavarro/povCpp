@@ -38,7 +38,7 @@ bool
 PovrayBody::doIntersectionFirstHitViaCrossings(RayWithTracingState *ray, IntersectionCandidate &out)
 {
     java::PriorityQueue<IntersectionCandidate> * const depthQueue =
-        ray->getIntersectionQueuePool()->pop(128);
+        ray->getIntersectionQueuePool()->pop();
     bool hit = false;
     if (doIntersectionForAllRayCrossings(ray, depthQueue) && depthQueue->size() > 0) {
         out = depthQueue->peek();
@@ -93,7 +93,7 @@ PovrayBody::doIntersectionForAllRayCrossings(
         stats.incrementBoundingRegionTestsSucceeded();
     }
 
-    localDepthQueue = ray->getIntersectionQueuePool()->pop(128);
+    localDepthQueue = ray->getIntersectionQueuePool()->pop();
     anyIntersectionFound = false;
     Material *effectiveGeometryMaterial =
         this->getGeometryMaterial() != nullptr ?
@@ -1056,7 +1056,7 @@ RayCrossingSupport PovrayBody::emitRayCrossings(const Ray& source,
         return SceneSolid::emitRayCrossings(source, query, reversed);
     }
     RayCastingQueryAdapter context(source);
-    auto* queue = context.pool.pop(128);
+    auto* queue = context.pool.pop();
     const_cast<PovrayBody*>(this)->doIntersectionForAllRayCrossings(&context.ray, queue);
     while (queue->size() > 0) {
         const IntersectionCandidate candidate = queue->poll();
@@ -1086,7 +1086,7 @@ RayCrossingSupport PovrayBody::emitMeshCrossings(const Ray& source,
     InstanceRayCrossingBuffer buffer(RayInstanceStep(this, forward, inverse), this,
         getSurfaceMaterial());
     RayCastingQueryAdapter context(local);
-    auto* queue = context.pool.pop(128);
+    auto* queue = context.pool.pop();
     SurfaceIntersector::emitCrossings(surface, surfaceFamily,
         const_cast<SurfaceIntersectionState&>(surfaceState), &context.ray, queue, nullptr, nullptr);
     while (queue->size() > 0) {

@@ -37,7 +37,7 @@ bool containsApproxDistance(
     double value,
     double tolerance)
 {
-    for (size_t i = 0; i < values.size(); ++i) {
+    for (long int i = 0; i < values.size(); ++i) {
         if (std::abs(values[i] - value) < tolerance) {
             return true;
         }
@@ -178,7 +178,7 @@ bool PolyhedralBoundedSolidPredicates::isPointInside(
     int lastCrossings = 0;
 
     const java::ArrayList<Vector3Dd>& probes = probeDirections();
-    for (size_t i = 0; i < probes.size(); ++i) {
+    for (long int i = 0; i < probes.size(); ++i) {
         int crossings = countBoundaryCrossingsToInfinity(
             solid, point, probes[i], maxT, bigEps);
         if (crossings >= 0) {
@@ -197,6 +197,9 @@ int PolyhedralBoundedSolidPredicates::classifyPoint(
 {
     double tolerance = java::Math::max(distanceTolerance,
         solid->queryToleranceContext().bigEpsilon());
+    // C++ port: outside a visibility query the plane is new (see
+    // cachedFacePlane)
+    bool borrowedPlanes = solid->visibilityQueriesActive();
 
     for ( int i = 0; i < (int)solid->getPolygonsList().size(); i++ ) {
         if ( !solid->queryPointNearFace(point, i, tolerance) ) {
@@ -207,9 +210,11 @@ int PolyhedralBoundedSolidPredicates::classifyPoint(
         if ( plane == nullptr ) {
             continue;
         }
-        if ( std::abs(plane->pointDistance(point)) <= tolerance &&
+        bool onBoundary = std::abs(plane->pointDistance(point)) <= tolerance &&
              face->testPointInside(point, tolerance, plane) !=
-                 Geometry::OUTSIDE ) {
+                 Geometry::OUTSIDE;
+        if ( !borrowedPlanes ) delete plane;
+        if ( onBoundary ) {
             return Geometry::LIMIT;
         }
     }
@@ -241,7 +246,7 @@ int PolyhedralBoundedSolidPredicates::quantitativeInvisibility(
     int qi = 0;
     bool previousInterior = false;
     double previousBound = 0.0;
-    for (size_t i = 0; i <= crossings.size(); ++i) {
+    for (long int i = 0; i <= crossings.size(); ++i) {
         double upper = i < crossings.size() ? crossings[i] : reach;
         if (upper - previousBound > eps) {
             Vector3Dd mid = eye.add(

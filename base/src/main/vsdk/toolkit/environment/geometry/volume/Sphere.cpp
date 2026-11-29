@@ -21,7 +21,7 @@ Sphere::Sphere(double r) : radius(r), radiusSquared(r * r) {
 }
 
 Ray*
-Sphere::doIntersectionFirstHit(const Ray& inoutRay) {
+Sphere::doIntersectionFirstHit(const Ray& inoutRay) const {
     double nearT, farT;
     if (intersectionRoots(inoutRay.getOrigin(), inoutRay.getDirection(), radius,
             RayCrossingQuery(0, java::Double::POSITIVE_INFINITY), nearT, farT) == 0) {
@@ -31,14 +31,14 @@ Sphere::doIntersectionFirstHit(const Ray& inoutRay) {
 }
 
 bool
-Sphere::doIntersectionFirstHit(const Ray& inRay, RayHit* outHit) {
+Sphere::doIntersectionFirstHit(const Ray& inRay, RayHit* outHit) const {
     return doIntersectionFirstHit(inRay,
         RayCrossingQuery(0, java::Double::POSITIVE_INFINITY), outHit);
 }
 
 bool
 Sphere::doIntersectionFirstHit(const Ray& inRay, const RayCrossingQuery& query,
-    RayHit* outHit) {
+    RayHit* outHit) const {
     double t, farT;
     if (intersectionRoots(inRay.getOrigin(), inRay.getDirection(), radius,
             query, t, farT) == 0) {
@@ -62,7 +62,7 @@ Sphere::doIntersectionFirstHit(const Ray& inRay, const RayCrossingQuery& query,
 }
 
 void
-Sphere::doExtraInformation(const Ray& inRay, double inT, RayHit* outData) {
+Sphere::doExtraInformation(const Ray& inRay, double inT, RayHit* outData) const {
     fillSurfaceDetail(inRay, inT, outData);
 }
 
@@ -219,7 +219,7 @@ Sphere::doContainmentTest(const Vector3Dd& p, double distanceTolerance) {
 }
 
 double*
-Sphere::getMinMax() {
+Sphere::getMinMax() const {
     double* minmax = new double[6];
     for (int i = 0; i < 3; i++) {
         minmax[i] = -radius;
@@ -243,21 +243,25 @@ Vector3Dd Sphere::spherePosition(double theta, double t, double r) {
 }
 
 PolyhedralBoundedSolid* Sphere::exportToPolyhedralBoundedSolid() {
-    return buildPolyhedralBoundedSolid(DEFAULT_MERIDIANS, DEFAULT_PARALLELS);
+    return buildPolyhedralBoundedSolid(DEFAULT_MERIDIANS, DEFAULT_PARALLELS, false);
 }
 
-PolyhedralBoundedSolid* Sphere::exportToPolyhedralBoundedSolid(int meridians, int parallels) {
+PolyhedralBoundedSolid* Sphere::exportToPolyhedralBoundedSolid(int meridians, int parallels,
+    bool withQuadrilaterals) {
     int normalizedMeridians = meridians < MIN_MERIDIANS ? MIN_MERIDIANS : meridians;
     int normalizedParallels = parallels < MIN_PARALLELS ? MIN_PARALLELS : parallels;
 
-    if (normalizedMeridians == DEFAULT_MERIDIANS && normalizedParallels == DEFAULT_PARALLELS) {
+    if (!withQuadrilaterals && normalizedMeridians == DEFAULT_MERIDIANS &&
+        normalizedParallels == DEFAULT_PARALLELS) {
         return exportToPolyhedralBoundedSolid();
     }
 
-    return buildPolyhedralBoundedSolid(normalizedMeridians, normalizedParallels);
+    return buildPolyhedralBoundedSolid(normalizedMeridians, normalizedParallels,
+        withQuadrilaterals);
 }
 
-PolyhedralBoundedSolid* Sphere::buildPolyhedralBoundedSolid(int nmeridians, int nparalels) {
+PolyhedralBoundedSolid* Sphere::buildPolyhedralBoundedSolid(int nmeridians, int nparalels,
+    bool withQuadrilaterals) {
     double theta;
     double phi;
     double dtheta = 2 * M_PI / ((double)nmeridians);
@@ -299,32 +303,36 @@ PolyhedralBoundedSolid* Sphere::buildPolyhedralBoundedSolid(int nmeridians, int 
             PolyhedralBoundedSolidEulerOperators::smev(solid, 1, (i) + base1, (i) + base2, pos);
             if (i > 0) {
                 int quadFaceId = nextFaceId++;
-                int diagFaceId = nextFaceId++;
                 PolyhedralBoundedSolidEulerOperators::mef(solid, 1, 1,
                     (i - 1) + base2,
                     (i - 1) + base1,
                     (i) + base2,
                     (i) + base1,
                     quadFaceId);
-                PolyhedralBoundedSolidEulerOperators::smef(solid, quadFaceId,
-                    (i - 1) + base2,
-                    (i) + base1,
-                    diagFaceId);
+                if (!withQuadrilaterals) {
+                    int diagFaceId = nextFaceId++;
+                    PolyhedralBoundedSolidEulerOperators::smef(solid, quadFaceId,
+                        (i - 1) + base2,
+                        (i) + base1,
+                        diagFaceId);
+                }
             }
         }
         {
             int quadFaceId = nextFaceId++;
-            int diagFaceId = nextFaceId++;
             PolyhedralBoundedSolidEulerOperators::mef(solid, 1, 1,
                 (i + base2 - 1),
                 (base1 + i - 1),
                 (base2),
                 (base2 + 1),
                 quadFaceId);
-            PolyhedralBoundedSolidEulerOperators::smef(solid, quadFaceId,
-                (i - 1) + base2,
-                base1,
-                diagFaceId);
+            if (!withQuadrilaterals) {
+                int diagFaceId = nextFaceId++;
+                PolyhedralBoundedSolidEulerOperators::smef(solid, quadFaceId,
+                    (i - 1) + base2,
+                    base1,
+                    diagFaceId);
+            }
         }
         base1 = base2;
         base2 += nmeridians;

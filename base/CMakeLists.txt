@@ -1,5 +1,12 @@
 cmake_minimum_required(VERSION 3.16)
 project(vitral_base_cpp LANGUAGES CXX)
+
+# IEEE 754 floating point everywhere: no fast-math (no reassociation, no
+# finite-math or reciprocal shortcuts) and no fused multiply-add contraction,
+# so results do not depend on how the compiler rewrites an expression
+if(CMAKE_C_COMPILER_ID MATCHES "Clang|GNU" OR CMAKE_CXX_COMPILER_ID MATCHES "Clang|GNU")
+    add_compile_options(-fno-fast-math -ffp-contract=off)
+endif()
 if(POLICY CMP0135)
   cmake_policy(SET CMP0135 NEW)
 endif()
@@ -110,6 +117,13 @@ set(VITRAL_BASE_SOURCES
     src/main/vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/BoundingVolumeHierarchy.cpp
     src/main/vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/AabbBoundingVolume.cpp
     src/main/vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/AabbBinHierarchy.cpp
+    src/main/vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/TriangleAccelerationStructure.cpp
+    src/main/vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/BinnedSahHierarchy.cpp
+    src/main/vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/BinnedSahTriangleHierarchy.cpp
+    src/main/vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/BinnedSahTraversalWorkspace.cpp
+    src/main/vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/GridTraversalWorkspace.cpp
+    src/main/vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/GridTriangleHierarchy.cpp
+    src/main/vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/BinnedSahInstanceHierarchy.cpp
     src/main/vsdk/toolkit/environment/geometry/element/GeometryQueryWorkspace.cpp
     src/main/vsdk/toolkit/environment/geometry/element/RayInstanceStep.cpp
     src/main/vsdk/toolkit/environment/geometry/element/RayInstancePath.cpp
@@ -119,7 +133,9 @@ set(VITRAL_BASE_SOURCES
     src/main/vsdk/toolkit/environment/geometry/element/RayCrossingQuery.cpp
     src/main/vsdk/toolkit/environment/geometry/element/RayCrossing.cpp
     src/main/vsdk/toolkit/environment/geometry/element/RayCrossingSink.cpp
+    src/main/vsdk/toolkit/render/dithering/ColorCube.cpp
     src/main/vsdk/toolkit/render/dithering/Dithering.cpp
+    src/main/vsdk/toolkit/animation/AnimationEventGenerator.cpp
     src/main/vsdk/toolkit/common/VSDK.cpp
     src/main/vsdk/toolkit/common/Entity.cpp
     src/main/vsdk/toolkit/common/EntityControlAccessor.cpp
@@ -127,14 +143,19 @@ set(VITRAL_BASE_SOURCES
     src/main/vsdk/toolkit/gui/editor/GenericEditor.cpp
     src/main/vsdk/toolkit/common/logging/Logger.cpp
     src/main/vsdk/toolkit/common/statistics/RaytraceStatistics.cpp
+    src/main/vsdk/toolkit/common/statistics/RaytraceCounters.cpp
+    src/main/vsdk/toolkit/common/memoryManagement/ArrayAllocator.cpp
+    src/main/vsdk/toolkit/common/memoryManagement/HeapArrayAllocator.cpp
     src/main/vsdk/toolkit/common/statistics/SolidTextureStatistics.cpp
     src/main/vsdk/toolkit/common/statistics/GeometryStatistics.cpp
     src/main/vsdk/toolkit/common/color/ColorRgb.cpp
+    src/main/vsdk/toolkit/common/color/Cie.cpp
     src/main/vsdk/toolkit/common/linealAlgebra/Complex.cpp
     src/main/vsdk/toolkit/common/linealAlgebra/MatrixNxM.cpp
     src/main/vsdk/toolkit/common/linealAlgebra/Matrix4x4d.cpp
     src/main/vsdk/toolkit/common/linealAlgebra/Matrix4x4f.cpp
     src/main/vsdk/toolkit/common/linealAlgebra/AlgebraPrimitives.cpp
+    src/main/vsdk/toolkit/common/linealAlgebra/CoordinateSystem.cpp
     src/main/vsdk/toolkit/common/linealAlgebra/processing/LinearAlgebraEngine.cpp
     src/main/vsdk/toolkit/processing/ComputationalGeometry.cpp
     src/main/vsdk/toolkit/numericalAnalysis/lookUpTables/LookUpTableChecksum16.cpp
@@ -206,12 +227,21 @@ set(VITRAL_BASE_SOURCES
     src/main/vsdk/toolkit/common/symbolicAlgebra/AlgebraicExpression.cpp
     src/main/vsdk/toolkit/environment/geometry/element/Ray.cpp
     src/main/vsdk/toolkit/environment/geometry/element/RayHit.cpp
+    src/main/vsdk/toolkit/environment/geometry/element/PlanarFace.cpp
+    src/main/vsdk/toolkit/environment/geometry/spatialIndex/PrimitiveRayTest.cpp
+    src/main/vsdk/toolkit/environment/geometry/spatialIndex/SpatialIndex.cpp
+    src/main/vsdk/toolkit/environment/geometry/spatialIndex/SpatialIndexWorkspace.cpp
+    src/main/vsdk/toolkit/environment/geometry/spatialIndex/LinearSpatialIndex.cpp
+    src/main/vsdk/toolkit/environment/geometry/spatialIndex/BinnedSahSpatialIndex.cpp
+    src/main/vsdk/toolkit/environment/geometry/spatialIndex/SpatialGroupTree.cpp
+    src/main/vsdk/toolkit/environment/geometry/spatialIndex/GridSpatialIndex.cpp
     src/main/vsdk/toolkit/environment/geometry/element/Triangle.cpp
     src/main/vsdk/toolkit/environment/geometry/element/Vertex.cpp
     src/main/vsdk/toolkit/environment/geometry/element/Vertex2D.cpp
     src/main/vsdk/toolkit/environment/geometry/curve/Curve.cpp
     src/main/vsdk/toolkit/environment/geometry/curve/ParametricCurve.cpp
     src/main/vsdk/toolkit/environment/geometry/Geometry.cpp
+    src/main/vsdk/toolkit/environment/geometry/RayQueryWorkspace.cpp
     src/main/vsdk/toolkit/environment/geometry/surface/Surface.cpp
     src/main/vsdk/toolkit/environment/geometry/surface/HalfSpace.cpp
     src/main/vsdk/toolkit/environment/geometry/surface/InfinitePlane.cpp
@@ -223,7 +253,6 @@ set(VITRAL_BASE_SOURCES
     src/main/vsdk/toolkit/environment/geometry/surface/TriangleStripMesh.cpp
     src/main/vsdk/toolkit/environment/geometry/surface/TriangleMesh.cpp
     src/main/vsdk/toolkit/environment/geometry/surface/SubdividedBezierPatch.cpp
-    src/main/vsdk/toolkit/environment/geometry/surface/TriangleMeshIntersectionIndex.cpp
     src/main/vsdk/toolkit/environment/geometry/surface/QuadMesh.cpp
     src/main/vsdk/toolkit/environment/geometry/surface/TriangleMeshGroup.cpp
     src/main/vsdk/toolkit/environment/geometry/geometricProcessing/Voxelization.cpp
@@ -232,6 +261,7 @@ set(VITRAL_BASE_SOURCES
     src/main/vsdk/toolkit/environment/geometry/geometricProcessing/FunctionalExplicitSurfaceVoxelization.cpp
     src/main/vsdk/toolkit/environment/geometry/geometricProcessing/SurfaceRayIntersection.cpp
     src/main/vsdk/toolkit/environment/geometry/geometricProcessing/GeometryTriangulator.cpp
+    src/main/vsdk/toolkit/environment/geometry/geometricProcessing/GeometryCalligraphicExporter.cpp
     src/main/vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/MonotoneDecompositionTriangulator.cpp
     src/main/vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/monotoneDecomposition/_ContourAwarePolygonTriangulator.cpp
     src/main/vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/monotoneDecomposition/_Construct.cpp
@@ -242,9 +272,10 @@ set(VITRAL_BASE_SOURCES
     src/main/vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/monotoneDecomposition/_SegmentTableBuilder.cpp
     src/main/vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/monotoneDecomposition/_TriangulationTrapezoid.cpp
     src/main/vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/monotoneDecomposition/_TriangulationTrapezoidQueryNode.cpp
-    src/main/vsdk/toolkit/environment/geometry/geometricProcessing/polygonClipper/_Polygon2DWA.cpp
-    src/main/vsdk/toolkit/environment/geometry/geometricProcessing/polygonClipper/PolygonTopologicalMerger.cpp
-    src/main/vsdk/toolkit/environment/geometry/geometricProcessing/polygonClipper/WeilerAthertonPolygonClipper.cpp
+    src/main/vsdk/toolkit/environment/geometry/geometricProcessing/genericPolygonClipper/_Polygon2DWA.cpp
+    src/main/vsdk/toolkit/environment/geometry/geometricProcessing/genericPolygonClipper/PolygonTopologicalMerger.cpp
+    src/main/vsdk/toolkit/environment/geometry/geometricProcessing/genericPolygonClipper/WeilerAthertonPolygonClipper.cpp
+    src/main/vsdk/toolkit/environment/geometry/geometricProcessing/convexPolygonClipper/ConvexWindowClipper.cpp
     src/main/vsdk/toolkit/environment/geometry/surface/polygon/_Polygon2DContour.cpp
     src/main/vsdk/toolkit/environment/geometry/surface/polygon/Polygon2D.cpp
     src/main/vsdk/toolkit/environment/geometry/volume/Volume.cpp
@@ -260,15 +291,22 @@ set(VITRAL_BASE_SOURCES
     src/main/vsdk/toolkit/environment/geometry/volume/BlobSolid.cpp
     src/main/vsdk/toolkit/environment/geometry/volume/HeightFieldSolid.cpp
     src/main/vsdk/toolkit/environment/geometry/volume/Torus.cpp
+    src/main/vsdk/toolkit/environment/geometry/volume/Tube.cpp
+    src/main/vsdk/toolkit/environment/geometry/volume/Prism.cpp
     src/main/vsdk/toolkit/environment/geometry/volume/VoxelVolume.cpp
     src/main/vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/PolyhedralBoundedSolid.cpp
     src/main/vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/PolyhedralBoundedSolidEulerOperators.cpp
     src/main/vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/PolyhedralBoundedSolidEulerConstructions.cpp
+    src/main/vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/PolyhedralBoundedSolidFieldConstructions.cpp
+    src/main/vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/PolyhedralBoundedSolidMeshConstructions.cpp
     src/main/vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/PolyhedralBoundedSolidNumericPolicy.cpp
     src/main/vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/PolyhedralBoundedSolidPredicates.cpp
     src/main/vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/PolyhedralBoundedSolidGeometricValidator.cpp
     src/main/vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/PolyhedralBoundedSolidValidationEngine.cpp
     src/main/vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/PolyhedralBoundedSolidTopologyEditing.cpp
+    src/main/vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/PolyhedralBoundedSolidFaceGeometry.cpp
+    src/main/vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/PolyhedralBoundedSolidRepair.cpp
+    src/main/vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/PolyhedralBoundedSolidStructuralCopy.cpp
     src/main/vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/_PolyhedralBoundedSolidTopologicalValidator.cpp
     src/main/vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/_PolyhedralBoundedSolidBooleanTopologyPredicates.cpp
     src/main/vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/_PolyhedralBoundedSolidValidationStrategies.cpp
@@ -284,24 +322,35 @@ set(VITRAL_BASE_SOURCES
     src/main/vsdk/toolkit/gui/CameraControllerGoogleEarth.cpp
     src/main/vsdk/toolkit/render/TraceWorkspace.cpp
     src/main/vsdk/toolkit/render/SpherePolyhedralCache.cpp
+    src/main/vsdk/toolkit/render/SelectionCorners.cpp
     src/main/vsdk/toolkit/render/raytracing/DepthBufferEncoder.cpp
     src/main/vsdk/toolkit/render/raytracing/ParallelRaytracer.cpp
     src/main/vsdk/toolkit/render/raytracing/RasterTileArea.cpp
     src/main/vsdk/toolkit/render/raytracing/RasterTileGenerator.cpp
     src/main/vsdk/toolkit/render/raytracing/SimpleRaytracer.cpp
+    src/main/vsdk/toolkit/render/raytracing/SnellRefraction.cpp
     src/main/vsdk/toolkit/render/AutoStereogramGenerator.cpp
     src/main/vsdk/toolkit/render/hiddenLine/HiddenLineRenderer.cpp
     src/main/vsdk/toolkit/render/raster/Rasterizer2D.cpp
     src/main/vsdk/toolkit/render/hiddenLine/WireframeRenderer.cpp
+    src/main/vsdk/toolkit/render/hiddenSurface/HiddenSurfaceRenderer.cpp
+    src/main/vsdk/toolkit/render/raster/polygonScanConverter/PolygonBoxClipper.cpp
+    src/main/vsdk/toolkit/render/raster/polygonScanConverter/PolygonRasterContext.cpp
     src/main/vsdk/toolkit/render/PolyhedralBoundedSolidDebugger.cpp
     src/main/vsdk/toolkit/render/shaders/CpuTextureSamplingConfig.cpp
     src/main/vsdk/toolkit/render/shaders/LightingShader.cpp
+    src/main/vsdk/toolkit/render/shaders/ShadowTransmittance.cpp
     src/main/vsdk/toolkit/render/shaders/ConstantShader.cpp
     src/main/vsdk/toolkit/render/shaders/ConstantTextureShader.cpp
     src/main/vsdk/toolkit/render/shaders/CookTorranceShader.cpp
     src/main/vsdk/toolkit/render/shaders/ShaderSelector.cpp
     src/main/vsdk/toolkit/io/PersistenceElement.cpp
     src/main/vsdk/toolkit/io/FileLocator.cpp
+    src/main/vsdk/toolkit/io/wrapper/FileUncompressWrapper.cpp
+    src/main/vsdk/toolkit/io/wrapper/PipeInputStream.cpp
+    src/main/vsdk/toolkit/io/wrapper/PipeOutputStream.cpp
+    src/main/vsdk/toolkit/io/wrapper/Matrix2x2Printer.cpp
+    src/main/vsdk/toolkit/io/wrapper/Vector3DPrinter.cpp
     src/main/vsdk/toolkit/io/gui/DialogPersistence.cpp
     src/main/vsdk/toolkit/io/geometry/EnvironmentPersistence.cpp
     src/main/vsdk/toolkit/io/geometry/WriterObj.cpp
@@ -314,7 +363,15 @@ set(VITRAL_BASE_SOURCES
     src/main/vsdk/toolkit/io/geometry/ReaderMitScene.cpp
     src/main/vsdk/toolkit/io/geometry/ReaderMitTriangleGroup.cpp
     src/main/vsdk/toolkit/io/geometry/ReaderMitQuadGroup.cpp
+    src/main/vsdk/toolkit/io/geometry/stepCad/reader/StepReader.cpp
+    src/main/vsdk/toolkit/io/geometry/stepCad/reader/_StepSolidBuilder.cpp
+    src/main/vsdk/toolkit/io/geometry/stepCad/reader/_StepTokenizer.cpp
+    src/main/vsdk/toolkit/io/geometry/stl/StlWriter.cpp
+    src/main/vsdk/toolkit/io/geometry/stl/_StlFaceTriangulator.cpp
+    src/main/vsdk/toolkit/io/geometry/stl/_StlFacetEmitter.cpp
+    src/main/vsdk/toolkit/io/geometry/stl/_StlSolidValidator.cpp
     src/main/vsdk/toolkit/io/image/ImagePersistence.cpp
+    src/main/vsdk/toolkit/io/image/ImagePersistenceRgbe.cpp
     src/main/java/io/BufferedOutputStream.cpp
     src/main/vsdk/toolkit/media/MediaEntity.h
     src/main/vsdk/toolkit/media/solidTexture/TextureUtils.cpp
@@ -333,6 +390,7 @@ set(VITRAL_BASE_SOURCES
     src/main/vsdk/toolkit/media/GrayScalePalette.cpp
     src/main/vsdk/toolkit/media/Image.cpp
     src/main/vsdk/toolkit/media/RGBImageUncompressed.cpp
+    src/main/vsdk/toolkit/media/RGBImageFloatUncompressed.cpp
     src/main/vsdk/toolkit/media/RGBAImageUncompressed.cpp
     src/main/vsdk/toolkit/media/RGBAImageHDRUncompressed.cpp
     src/main/vsdk/toolkit/media/IndexedColorImageUncompressed.cpp
@@ -341,6 +399,7 @@ set(VITRAL_BASE_SOURCES
     src/main/vsdk/toolkit/media/ZBuffer.cpp
     src/main/vsdk/toolkit/media/NormalMap.cpp
     src/main/vsdk/toolkit/media/Calligraphic2DBuffer.cpp
+    src/main/vsdk/toolkit/media/Calligraphic3DBuffer.cpp
     src/main/vsdk/toolkit/media/PrimitiveCountShapeDescriptor.cpp
     src/main/vsdk/toolkit/media/FourierShapeDescriptor.cpp
     src/main/vsdk/toolkit/media/GeometryMetadata.cpp
@@ -348,6 +407,10 @@ set(VITRAL_BASE_SOURCES
     src/main/vsdk/toolkit/environment/material/MicroFacetedMaterial.cpp
     src/main/vsdk/toolkit/environment/material/ShadingType.cpp
     src/main/vsdk/toolkit/environment/material/RendererConfiguration.cpp
+    src/main/vsdk/toolkit/environment/material/PhongLobe.cpp
+    src/main/vsdk/toolkit/environment/material/PhongMaterial.cpp
+    src/main/vsdk/toolkit/environment/material/ScatteringFrame.cpp
+    src/main/vsdk/toolkit/environment/material/Texture.cpp
     src/main/vsdk/toolkit/processing/CurveModeler.cpp
     src/main/vsdk/toolkit/processing/ImageProcessing.cpp
     src/main/vsdk/toolkit/processing/BezierPatchTessellator.cpp
@@ -357,12 +420,10 @@ set(VITRAL_BASE_SOURCES
     src/main/vsdk/toolkit/environment/background/FixedBackground.cpp
     src/main/vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/PolyhedralBoundedSolidModeler.cpp
     src/main/vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/_PolyhedralBoundedSolidOperator.cpp
+    src/main/vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/_PolyhedralBoundedSolidVertexNeighborhood.cpp
+    src/main/vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/booleans/_PolyhedralBoundedSolidSetOperandAligner.cpp
+    src/main/vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/booleans/classification/_PolyhedralBoundedSolidInteriorOverlap.cpp
     src/main/vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/fallbacks/_PolyhedralBoundedSolidIdNamespace.cpp
-    src/main/vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/fallbacks/_PolyhedralBoundedSolidFallbackGeometry.cpp
-    src/main/vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/fallbacks/_PolyhedralBoundedSolidAxisAlignedCellFallback.cpp
-    src/main/vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/fallbacks/_PolyhedralBoundedSolidOffsetCylinderFallback.cpp
-    src/main/vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/construction/_PolyhedralBoundedSolidProfileDifferenceFallback.cpp
-    src/main/vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/construction/_PolyhedralBoundedSolidOrthogonalProfileFallback.cpp
     src/main/vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/slicing/_PolyhedralBoundedSolidSplitter.cpp
     src/main/vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/booleans/_SetOperationTrace.cpp
     src/main/vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/booleans/topology/_PolyhedralBoundedSolidSetOperatorNullEdge.cpp
@@ -398,6 +459,14 @@ set(VITRAL_BASE_SOURCES
     src/main/jackson/databind/JsonNode.cpp
     src/main/jackson/databind/ObjectMapper.cpp
     src/main/vsdk/toolkit/gui/framebuffer/Framebuffer.cpp
+    src/main/vsdk/toolkit/render/framebuffer/FramebufferGizmo2DDrawListRenderer.cpp
+    src/main/vsdk/toolkit/render/gizmo/Gizmo2DDrawList.cpp
+    src/main/vsdk/toolkit/render/gizmo/Gizmo2DProjector.cpp
+    src/main/vsdk/toolkit/render/gizmo/InputGizmo2DPainter.cpp
+    src/main/vsdk/toolkit/render/gizmo/RotateGizmo2DPainter.cpp
+    src/main/vsdk/toolkit/render/gizmo/CameraControlGizmo2DPainter.cpp
+    src/main/vsdk/toolkit/render/gizmo/ScaleGizmo2DPainter.cpp
+    src/main/vsdk/toolkit/render/gizmo/TranslateGizmo2DPainter.cpp
     src/main/vsdk/toolkit/gui/framebuffer/FramebufferMenuBar.cpp
     src/main/vsdk/toolkit/gui/framebuffer/FramebufferMenuReader.cpp
     src/main/vsdk/toolkit/gui/framebuffer/FramebufferPainter.cpp
@@ -432,6 +501,9 @@ set(VITRAL_BASE_SOURCES
     src/main/vsdk/toolkit/gui/gizmo/TranslateGizmoInteractionTechnique.cpp
     src/main/vsdk/toolkit/gui/gizmo/RotateGizmo.cpp
     src/main/vsdk/toolkit/gui/gizmo/RotateGizmoInteractionTechnique.cpp
+    src/main/vsdk/toolkit/gui/gizmo/CameraControlGizmo.cpp
+    src/main/vsdk/toolkit/gui/gizmo/CameraControlGizmoAnimation.cpp
+    src/main/vsdk/toolkit/gui/gizmo/CameraControlGizmoInteractionTechnique.cpp
     src/main/vsdk/toolkit/gui/gizmo/ScaleGizmo.cpp
     src/main/vsdk/toolkit/gui/gizmo/ScaleGizmoInteractionTechnique.cpp
 )
@@ -469,8 +541,14 @@ if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
     src/main/vsdk/toolkit/environment/scene/SceneSolid.cpp
     src/main/vsdk/toolkit/environment/scene/SimpleBody.cpp
     src/main/vsdk/toolkit/environment/geometry/element/GeometryBounds.cpp
+    src/main/vsdk/toolkit/environment/geometry/element/PlanarFace.cpp
     src/main/java/lang/Double.cpp
     PROPERTIES COMPILE_OPTIONS "-fno-fast-math;-ffp-contract=off")
+  # Without semantic interposition, PlanarFace's ray kernel (rayHit and the
+  # functions it calls) is inlined inside the file instead of called through
+  # the PLT of the shared library; this changes no arithmetic
+  set_property(SOURCE src/main/vsdk/toolkit/environment/geometry/element/PlanarFace.cpp
+    APPEND PROPERTY COMPILE_OPTIONS "-fno-semantic-interposition")
 endif()
 add_library(vitral_base SHARED ${VITRAL_BASE_SOURCES})
 
@@ -489,6 +567,12 @@ target_include_directories(vitral_base PUBLIC src src/main)
 if(CMAKE_CXX_COMPILER_ID MATCHES "Clang|GNU")
     target_compile_options(vitral_base PUBLIC -ffp-contract=off)
 endif()
+
+# The library carries the ray tracing hot paths (solvers, noise, patches,
+# height fields), so it must be optimized like its clients. PRIVATE: clients
+# choose their own level. Without this, a client that adds base/ as a
+# subdirectory without CMAKE_BUILD_TYPE compiles the library with no -O flag.
+target_compile_options(vitral_base PRIVATE -O3)
 
 # Link optional libraries and set compile definitions
 if(WITH_JPEG)
@@ -538,19 +622,36 @@ if(VITRAL_BUILD_TESTS)
   set(gtest_force_shared_crt ON CACHE BOOL "" FORCE)
   FetchContent_MakeAvailable(googletest)
 
+  # Test support (oracles, fixtures, fuzz drivers), shared by the default
+  # and the slow test executables
+  set(VITRAL_BASE_TEST_SUPPORT_SOURCES
+    src/test/PolyhedralBoundedSolidVolumeOracle.cpp
+    src/test/PolyhedralBoundedSolidTestFixtures.cpp
+    src/test/CsgSampleCorpusFixtures.cpp
+    src/test/PrismFixtures.cpp
+    src/test/CompositeShapeOracle.cpp
+    src/test/BooleanOracleFuzz.cpp
+    src/test/BooleanCompositeOracleFuzz.cpp
+    src/test/BooleanVolumeIdentityFuzz.cpp
+    src/test/NearDegenerateBooleanFuzz.cpp
+  )
   add_executable(vitral_base_tests
     src/test/normal_map_texture_tests.cpp
     src/test/vector_tests.cpp
     src/test/quaternion_tests.cpp
     src/test/matrix_nxm_tests.cpp
     src/test/matrix4x4_tests.cpp
+    src/test/matrix2x2_tests.cpp
     src/test/parallel_raytracer_tests.cpp
+    src/test/parallel_raytracer_stress_tests.cpp
     src/test/raytracer_depth_buffer_tests.cpp
     src/test/entity_tests.cpp
     src/test/generic_editor_tests.cpp
     src/test/dialog_persistence_tests.cpp
+    src/test/circular_array_list_tests.cpp
     src/test/java_emulation_tests.cpp
     src/test/image_persistence_tests.cpp
+    src/test/image_persistence_rgbe_tests.cpp
     src/test/GeometryWorkspaceTestWorker.cpp
     src/test/RayCrossingTestCollector.cpp
     src/test/CsgTestOperand.cpp
@@ -568,9 +669,16 @@ if(VITRAL_BUILD_TESTS)
     src/test/heightfield_solid_tests.cpp
     src/test/subdivided_bezier_patch_tests.cpp
     src/test/microfaceted_material_csv_tests.cpp
+    src/test/phong_material_tests.cpp
+    src/test/phong_scattering_tests.cpp
+    src/test/planar_face_tests.cpp
+    src/test/spatial_index_tests.cpp
+    src/test/kd_tree_tests.cpp
     src/test/ray_affine_contract_tests.cpp
     src/test/ray_crossing_tests.cpp
     src/test/bounding_volume_hierarchy_tests.cpp
+    src/test/triangle_acceleration_tests.cpp
+    src/test/refraction_tests.cpp
     src/test/reader_mit_triangles_tests.cpp
     src/test/reader_mit_scene_commands_tests.cpp
     src/test/csg_point_workspace_tests.cpp
@@ -578,6 +686,8 @@ if(VITRAL_BUILD_TESTS)
     src/test/TessellationMeshCheck.cpp
     src/test/triangle_mesh_contract_tests.cpp
     src/test/sphere_polyhedral_cache_tests.cpp
+    src/test/hidden_surface_renderer_tests.cpp
+    src/test/viewport_set_render_modes_tests.cpp
     src/test/box_cone_containment_tests.cpp
     src/test/voxel_volume_tests.cpp
     src/test/polyhedral_bounded_solid_containment_tests.cpp
@@ -589,6 +699,35 @@ if(VITRAL_BUILD_TESTS)
     src/test/polyhedral_bounded_solid_set_connect_finish_tests.cpp
     src/test/polyhedral_bounded_solid_booleans_reference_pairs_tests.cpp
     src/test/polyhedral_bounded_solid_kurlander_bowl_tests.cpp
+    src/test/boolean_composite_oracle_fuzz_gate_tests.cpp
+    src/test/boolean_volume_identity_fuzz_gate_tests.cpp
+    src/test/near_degenerate_boolean_fuzz_gate_tests.cpp
+    src/test/polyhedral_bounded_solid_face_geometry_tests.cpp
+    src/test/polyhedral_bounded_solid_structural_copy_tests.cpp
+    src/test/set_operand_aligner_tests.cpp
+    src/test/interior_overlap_predicate_tests.cpp
+    src/test/set_op_contract_tests.cpp
+    src/test/set_op_result_path_tests.cpp
+    src/test/set_op_determinism_tests.cpp
+    src/test/set_op_reentrancy_tests.cpp
+    src/test/set_op_whole_shell_tests.cpp
+    src/test/set_op_connect_ring_invariant_tests.cpp
+    src/test/lamina_policy_tests.cpp
+    src/test/validation_does_not_modify_tests.cpp
+    src/test/polyhedral_bounded_solid_splitter_degenerate_plane_tests.cpp
+    src/test/splitter_oracle_fuzz_tests.cpp
+    src/test/splitter_general_plane_oracle_fuzz_tests.cpp
+    src/test/polyhedral_bounded_solid_euler_operators_tests.cpp
+    src/test/polyhedral_bounded_solid_euler_operators_edge_cases_tests.cpp
+    src/test/euler_operator_sequence_fuzz_tests.cpp
+    src/test/set_op_finish_and_connect_invariants_tests.cpp
+    src/test/boolean_volume_oracle_tests.cpp
+    src/test/tube_tests.cpp
+    src/test/brep_export_variants_tests.cpp
+    src/test/prism_tests.cpp
+    src/test/camera_control_gizmo_tests.cpp
+    src/test/camera_control_gizmo_2d_painter_tests.cpp
+    ${VITRAL_BASE_TEST_SUPPORT_SOURCES}
     src/test/freetype2_font_reader_tests.cpp
   )
   target_link_libraries(vitral_base_tests PRIVATE vitral_base GTest::gtest_main)
@@ -601,4 +740,21 @@ if(VITRAL_BUILD_TESTS)
   endif()
   include(GoogleTest)
   gtest_discover_tests(vitral_base_tests DISCOVERY_TIMEOUT 60)
+
+  # Slow tests (Java `@Tag("slow")`, excluded from Gradle's `test` task and
+  # run by `slowTest`). Always built; registered with ctest, with the label
+  # `slow`, only when VITRAL_SLOW_TESTS is ON, so the default ctest run stays
+  # fast. See `cpp/scripts/testAllWithSlowCases.sh`.
+  option(VITRAL_SLOW_TESTS "Register the slow tests with ctest" OFF)
+  add_executable(vitral_base_slow_tests
+    src/test/boolean_oracle_fuzz_gate_tests.cpp
+    src/test/rigid_motion_invariance_gate_tests.cpp
+    src/test/csg_kurlander_bowl_full_model_tests.cpp
+    ${VITRAL_BASE_TEST_SUPPORT_SOURCES}
+  )
+  target_link_libraries(vitral_base_slow_tests PRIVATE vitral_base GTest::gtest_main)
+  if(VITRAL_SLOW_TESTS)
+    gtest_discover_tests(vitral_base_slow_tests DISCOVERY_TIMEOUT 60
+      PROPERTIES LABELS slow)
+  endif()
 endif()

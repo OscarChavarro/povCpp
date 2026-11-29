@@ -1070,13 +1070,13 @@ void SubdividedBezierPatch::getBounds(GeometryBounds& result) const
     if (!result.setFinite(low, high)) result.setIndeterminate();
 }
 
-bool SubdividedBezierPatch::doIntersectionFirstHit(const Ray& ray, RayHit* hit)
+bool SubdividedBezierPatch::doIntersectionFirstHit(const Ray& ray, RayHit* hit) const
 {
     return queryFirstHit(ray, RayCrossingQuery(POVRAY_MINIMUM_DEPTH, java::Double::POSITIVE_INFINITY), hit) ==
         RayFirstHitStatus::Hit;
 }
 
-void SubdividedBezierPatch::doExtraInformation(const Ray& ray, double t, RayHit* hit)
+void SubdividedBezierPatch::doExtraInformation(const Ray& ray, double t, RayHit* hit) const
 {
     if (!hit) return;
     hit->beginDetailEvaluation();
@@ -1101,7 +1101,7 @@ void SubdividedBezierPatch::doExtraInformation(const Ray& ray, double t, RayHit*
     }
 }
 
-double* SubdividedBezierPatch::getMinMax()
+double* SubdividedBezierPatch::getMinMax() const
 {
     GeometryBounds bounds;
     getBounds(bounds);

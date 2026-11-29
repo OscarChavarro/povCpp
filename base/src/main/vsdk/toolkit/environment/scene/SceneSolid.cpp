@@ -35,6 +35,12 @@ SceneSolid::~SceneSolid()
 
 bool SceneSolid::denotesPlacedGeometry() const { return false; }
 
+bool SceneSolid::doIntersectionFirstHit(const Ray& inOutRay, RayHit* outHit,
+    RayQueryWorkspace*) const
+{
+    return doIntersectionFirstHit(inOutRay, outHit);
+}
+
 bool SceneSolid::isStructuralTraversalSafe() const { return denotesPlacedGeometry(); }
 
 bool SceneSolid::queryDenotedSolid(const Geometry*& intrinsic, bool& inverted) const

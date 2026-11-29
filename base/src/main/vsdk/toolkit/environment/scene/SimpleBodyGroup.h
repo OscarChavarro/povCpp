@@ -42,7 +42,7 @@ public:
     Matrix4x4d getTransformationMatrix() const;
 
     Ray* doIntersectionFirstHit(const Ray& inOutRay);
-    double* getMinMax();
+    double* getMinMax() const;
 };
 
 #endif

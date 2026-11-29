@@ -157,7 +157,7 @@ BakedTrace::traceSimpleBodyAllCrossings(
 
     auto traceInGeometrySpace = [&](RayWithTracingState *geometryRayPtr) -> bool {
         java::PriorityQueue<IntersectionCandidate> * const localDepthQueue =
-            ray->getIntersectionQueuePool()->pop(128);
+            ray->getIntersectionQueuePool()->pop();
         const bool foundAny = baked->getCsgProgramIndex() >= 0 ?
             (CsgOperandTrace::traceAllCrossings(
                  scene.csgPrograms[baked->getCsgProgramIndex()],
@@ -263,7 +263,7 @@ BakedTrace::traceSimpleBodyFirstHit(
     }
 
     java::PriorityQueue<IntersectionCandidate> * const depthQueue =
-        ray->getIntersectionQueuePool()->pop(128);
+        ray->getIntersectionQueuePool()->pop();
     const bool hasHit = baked->emitCrossings(
         geometryRayPtr, depthQueue, baked->getGeometryMaterial()) && depthQueue->size() > 0;
     if (!hasHit) {
@@ -391,7 +391,7 @@ BakedTrace::traceCompositeAllCrossingsInCompositeSpace(
     }
 
     java::PriorityQueue<IntersectionCandidate> * const localDepthQueue =
-        ray->getIntersectionQueuePool()->pop(128);
+        ray->getIntersectionQueuePool()->pop();
     bool accepted = false;
     // Preserve RayCastingComposite::doIntersectionForAllRayCrossings child traversal
     // order exactly; changing equal-depth ordering changes some legacy scenes.
@@ -481,7 +481,7 @@ BakedTrace::traceCompositeFirstHit(
     RaySharedCache &cache)
 {
     java::PriorityQueue<IntersectionCandidate> * const depthQueue =
-        ray->getIntersectionQueuePool()->pop(128);
+        ray->getIntersectionQueuePool()->pop();
     bool hit = false;
     if (traceCompositeAllCrossings(scene, composite, ray, depthQueue, cache) &&
         depthQueue->size() > 0) {

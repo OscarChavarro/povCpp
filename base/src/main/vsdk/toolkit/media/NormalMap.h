@@ -3,6 +3,7 @@
 
 #include "java/util/ArrayList.h"
 #include "vsdk/toolkit/media/MediaEntity.h"
+class ArrayAllocator;
 class Vector3Dd;
 class IndexedColorImageUncompressed;
 class RGBImageUncompressed;
@@ -17,7 +18,10 @@ class NormalMap : public MediaEntity {
 private:
     int xSize;
     int ySize;
-    java::ArrayList<Vector3Dd*> data;
+    // Three values (x, y, z) per texel, row by row
+    java::ArrayList<double> data;
+    // Allocates `data` (not owned)
+    ArrayAllocator *arrayAllocator;
 
     Vector3Dd* bumpMapScale;
 
@@ -25,6 +29,16 @@ public:
     NormalMap();
     NormalMap(const NormalMap& other);
     virtual ~NormalMap();
+
+    /**
+    The allocator of the normal array (not owned): the normals the map holds
+    move to an array of the given allocator now, and the next `init` uses it
+    too
+    */
+    void setArrayAllocator(ArrayAllocator *inArrayAllocator);
+    /** @return the allocator, `HeapArrayAllocator` by default */
+    ArrayAllocator *getArrayAllocator() const;
+    virtual int getSizeInBytes() const override;
 
     bool init(int width, int height);
 

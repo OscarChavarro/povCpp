@@ -14,10 +14,10 @@ public:
         RayCrossingSink& sink) const override;
     RayFirstHitStatus queryFirstHit(const Ray& ray, const RayCrossingQuery& query,
         RayHit* hit, RayBoundary* boundary = nullptr) const override;
-    bool doIntersectionFirstHit(const Ray& ray, RayHit* hit) override;
-    void doExtraInformation(const Ray& ray, double t, RayHit* hit) override;
+    bool doIntersectionFirstHit(const Ray& ray, RayHit* hit) const override;
+    void doExtraInformation(const Ray& ray, double t, RayHit* hit) const override;
     GeometryContainment classifyPoint(const Vector3Dd& point, double tolerance) const override;
     void getBounds(GeometryBounds& bounds) const override;
-    double* getMinMax() override;
+    double* getMinMax() const override;
 };
 #endif

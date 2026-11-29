@@ -8,6 +8,8 @@
 #include "vsdk/toolkit/environment/geometry/element/Ray.h"
 #include "vsdk/toolkit/environment/geometry/element/RayHit.h"
 #include "vsdk/toolkit/environment/geometry/surface/InfinitePlane.h"
+#include "vsdk/toolkit/environment/geometry/surface/QuadMesh.h"
+#include "java/util/ArrayList.txx"
 InfinitePlane::InfinitePlane(const InfinitePlane& other) { clone(other); }
 
 InfinitePlane::InfinitePlane(double a_, double b_, double c_, double d_)
@@ -105,7 +107,7 @@ RayFirstHitStatus InfinitePlane::queryFirstHit(const Ray& ray, const RayCrossing
     if (result) {
         result->setHitDistance(depth);
         if (result->shouldStoreRay()) result->setRay(ray.withT(depth));
-        if (result->needsAnySurfaceData()) const_cast<InfinitePlane*>(this)->doExtraInformation(ray, depth, result);
+        if (result->needsAnySurfaceData()) doExtraInformation(ray, depth, result);
     }
     return RayFirstHitStatus::Hit;
 }
@@ -121,7 +123,7 @@ RayFirstHitStatus InfinitePlane::querySurfaceDetail(const Ray& ray, const RayBou
     if (status != RayFirstHitStatus::Hit) return status;
     hit->setHitDistance(boundary.t);
     if (hit->shouldStoreRay()) hit->setRay(ray.withT(boundary.t));
-    const_cast<InfinitePlane*>(this)->doExtraInformation(ray, boundary.t, hit);
+    doExtraInformation(ray, boundary.t, hit);
     if (boundary.normalReversed && hit->needsNormal() &&
         (hit->getAvailableDetailMask() & RayHit::DETAIL_NORMAL))
         hit->normal = hit->normal.multiply(-1);
@@ -136,7 +138,7 @@ Vector3Dd InfinitePlane::surfaceNormal() const
     return normal.normalized();
 }
 
-Ray* InfinitePlane::doIntersectionFirstHit(const Ray& inout_rayo)
+Ray* InfinitePlane::doIntersectionFirstHit(const Ray& inout_rayo) const
 {
     double denominator = a*inout_rayo.getDirection().x() + b*inout_rayo.getDirection().y() + c*inout_rayo.getDirection().z();
     if (std::abs(denominator) < VSDK::EPSILON) return nullptr;
@@ -145,7 +147,7 @@ Ray* InfinitePlane::doIntersectionFirstHit(const Ray& inout_rayo)
     return new Ray(inout_rayo.withT(t));
 }
 
-bool InfinitePlane::doIntersectionFirstHit(const Ray& inRay, RayHit* outHit)
+bool InfinitePlane::doIntersectionFirstHit(const Ray& inRay, RayHit* outHit) const
 {
     Ray* hit = doIntersectionFirstHit(inRay);
     if (hit == nullptr) return false;
@@ -192,7 +194,7 @@ int InfinitePlane::doContainmentTest(const Vector3Dd& p, double distanceToleranc
     return op;
 }
 
-void InfinitePlane::doExtraInformation(const Ray& inRay, double inT, RayHit* outData)
+void InfinitePlane::doExtraInformation(const Ray& inRay, double inT, RayHit* outData) const
 {
     if (outData == nullptr) return;
     outData->beginDetailEvaluation();
@@ -205,7 +207,7 @@ void InfinitePlane::doExtraInformation(const Ray& inRay, double inT, RayHit* out
     if (outData->needsNormal()) outData->markDetailAvailable(RayHit::DETAIL_NORMAL);
 }
 
-double* InfinitePlane::getMinMax()
+double* InfinitePlane::getMinMax() const
 {
     double* minmax = new double[6];
     for (int i = 0; i < 3; i++) minmax[i] = -1e308;
@@ -271,3 +273,54 @@ double InfinitePlane::getB() const { return b; }
 void InfinitePlane::setB(double b_) { b = b_; }
 double InfinitePlane::getC() const { return c; }
 void InfinitePlane::setC(double c_) { c = c_; }
+
+QuadMesh* InfinitePlane::exportToQuadMesh(const Vector3Dd& near, double size,
+    int tiles) const
+{
+    double length = java::Math::sqrt(a*a + b*b + c*c);
+    if ( !(length > 0) || tiles < 1 ) {
+        return nullptr;
+    }
+    Vector3Dd n = getNormal();
+    Vector3Dd origin = n.multiply(-d / length);
+    Vector3Dd reference = java::Math::abs(n.z()) < 0.9 ?
+        Vector3Dd(0, 0, 1) : Vector3Dd(1, 0, 0);
+    Vector3Dd u = reference.crossProduct(n).normalized();
+    Vector3Dd v = n.crossProduct(u).normalized();
+    double cell = size / tiles;
+    Vector3Dd offset = projectPoint(near).subtract(origin);
+    // std::rint, in the default rounding mode, is Java Math.rint
+    double cu = std::rint(offset.dotProduct(u) / cell) * cell;
+    double cv = std::rint(offset.dotProduct(v) / cell) * cell;
+    Vector3Dd corner = origin.add(u.multiply(cu - size/2))
+        .add(v.multiply(cv - size/2));
+    int vertices = tiles + 1;
+    QuadMesh* mesh = new QuadMesh();
+    int i;
+    int j;
+    int index;
+
+    mesh->initVertexPositionsArray(vertices*vertices);
+    java::ArrayList<double>& positions = mesh->getVertexPositions();
+    for ( i = 0; i < vertices; i++ ) {
+        for ( j = 0; j < vertices; j++ ) {
+            Vector3Dd p = corner.add(u.multiply(i * cell))
+                .add(v.multiply(j * cell));
+            index = i*vertices + j;
+            positions[3*index] = p.x();
+            positions[3*index+1] = p.y();
+            positions[3*index+2] = p.z();
+        }
+    }
+    mesh->initQuadArrays(tiles*tiles);
+    index = 0;
+    for ( i = 0; i < tiles; i++ ) {
+        for ( j = 0; j < tiles; j++ ) {
+            // Counterclockwise seen from the normal
+            mesh->setQuadAt(index, i*vertices + j, (i+1)*vertices + j,
+                (i+1)*vertices + j+1, i*vertices + j+1);
+            index++;
+        }
+    }
+    return mesh;
+}

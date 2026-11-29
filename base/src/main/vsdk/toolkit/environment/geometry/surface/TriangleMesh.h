@@ -3,8 +3,9 @@
 
 #include "java/lang/String.h"
 #include "java/util/ArrayList.h"
-#include "vsdk/toolkit/environment/geometry/surface/TriangleMeshIntersectionIndex.h"
+#include "vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/TriangleAccelerationStructure.h"
 #include "vsdk/toolkit/environment/geometry/surface/Surface.h"
+class ArrayAllocator;
 class Vertex;
 class Triangle;
 class SimpleMaterial;
@@ -37,18 +38,25 @@ private:
     java::ArrayList< java::ArrayList<int> > textureRanges;
     java::ArrayList< java::ArrayList<int> > materialRanges;
 
-    TriangleMeshIntersectionIndex intersectionTriangleIndex;
     bool ownsMaterials;
+    // Optional ray acceleration structure, see prepareAccelerationStructure
+    TriangleAccelerationStructureSlot accelerationStructure;
+    // Allocates the vertex and triangle arrays and, through the structures
+    // built by prepareAccelerationStructure, their arrays (not owned)
+    ArrayAllocator *arrayAllocator;
 
-    void interpolateTriangleData(int triangleIndex, double u, double v, RayHit* outHit, const Vector3Dd& rayDirection);
-    void fillMaterialAndTexture(int triangleIndex, RayHit* outHit);
-    bool doIntersectionInternal(const Ray& inRay, RayHit* outHit, int* outTriangleIndex);
+    void interpolateTriangleData(int triangleIndex, double u, double v, RayHit* outHit, const Vector3Dd& rayDirection) const;
+    Vector3Dd faceNormal(int triangleIndex) const;
+    void fillMaterialAndTexture(int triangleIndex, RayHit* outHit) const;
+    bool doIntersectionInternal(const Ray& inRay, RayHit* outHit, int* outTriangleIndex,
+        RayQueryWorkspace* workspace) const;
+    void fillTriangleHit(const Ray& inRay, int triangle, double t, double u, double v, RayHit* outHit) const;
     bool getTrianglePoints(int index, Vector3Dd& p0, Vector3Dd& p1, Vector3Dd& p2) const;
     void fillTypedDetail(const Ray& ray, double t, int face, double u, double v,
         const Vector3Dd& p0, const Vector3Dd& p1, const Vector3Dd& p2,
         bool normalReversed, RayHit* hit) const;
 
-    double* calculateMinMaxPositions();
+    double* calculateMinMaxPositions() const;
 
     void appendVertices(const java::ArrayList<double>& ev);
     void appendTriangles(const java::ArrayList<int>& et);
@@ -66,6 +74,7 @@ private:
 public:
     TriangleMesh();
     TriangleMesh(const TriangleMesh& other);
+    TriangleMesh& operator=(const TriangleMesh& other) = default;
     ~TriangleMesh();
 
     TriangleMesh* clone() const;
@@ -140,16 +149,63 @@ public:
     void calculateNormals();
     void reorientateNormals();
 
-    int doIntersectionInformation() const;
+    /**
+    Makes `doIntersectionFirstHit` use the given method: builds its
+    acceleration structure (single threaded) unless one of the same method
+    is already built for the current sizes; `BRUTE_FORCE` releases it. Also
+    computes missing triangle normals. Call it before tracing from several
+    threads: afterwards, calls with the same method only read. The result of
+    the intersection does not depend on the method.
 
-    Ray* doIntersectionFirstHit(const Ray& inOut_Ray);
-    virtual bool doIntersectionFirstHit(const Ray& inRay, RayHit* outHit);
-    bool doIntersectionFirstHit(const Ray& inRay, RayHit* outHit, int* outTriangleIndex);
-    virtual void doExtraInformation(const Ray& inRay, double inT, RayHit* outData);
+    The structure is a snapshot: the mutators of this class release it, but
+    writes through the non const array getters (`getVertexPositions`,
+    `getTriangleIndexes`) do not, so call `releaseAccelerationStructure` or
+    this method again after them.
+    */
+    void prepareAccelerationStructure(TriangleMeshAccelerationMethod method);
+    void releaseAccelerationStructure();
 
-    virtual int doContainmentTest(const Vector3Dd& p, double distanceTolerance);
+    /**
+    The allocator of the arrays of the mesh (not owned): the vertex and
+    triangle arrays it holds move to arrays of the given allocator now (as
+    `ZBuffer` and `HeightFieldSolid` do), and the ones it creates from now on
+    (vertex and triangle arrays and the arrays of the acceleration structures
+    it builds) use it too. An acceleration structure already built keeps its
+    arrays: set the allocator before preparing the mesh. Vertex selections are
+    not numeric arrays, and stay where they are.
+    */
+    void setArrayAllocator(ArrayAllocator *inArrayAllocator);
+    /** @return the allocator of the mesh, `HeapArrayAllocator` by default */
+    ArrayAllocator *getArrayAllocator() const;
+    /**
+    Bytes of the mesh: its vertex and triangle arrays and its acceleration
+    structure; materials, textures and ranges count as references only
+    @return size in bytes
+    */
+    virtual int getSizeInBytes() const override;
+    /** True when the triangle normals are computed and the acceleration
+    structure, if any, matches the current sizes: the queries then only
+    read prepared data. An unprepared mesh still answers (brute force loop,
+    normals evaluated per hit), and its queries never complete it. */
+    bool isPrepared() const;
+    /** Current structure, null when the brute force loop is used */
+    const TriangleAccelerationStructure* getAccelerationStructure() const;
+    /** When a structure built for the current sizes exists: writes what
+    `getMinMax` would return, without walking the vertices, and returns
+    true */
+    bool getPreparedMinMax(double* outMinMax) const;
+
+    Ray* doIntersectionFirstHit(const Ray& inOut_Ray) const;
+    bool doIntersectionFirstHit(const Ray& inRay, RayHit* outHit) const override;
+    bool doIntersectionFirstHit(const Ray& inRay, RayHit* outHit,
+        RayQueryWorkspace* workspace) const override;
+    bool doIntersectionFirstHit(const Ray& inRay, RayHit* outHit, int* outTriangleIndex,
+        RayQueryWorkspace* workspace) const;
+    void doExtraInformation(const Ray& inRay, double inT, RayHit* outData) const override;
+
+    int doContainmentTest(const Vector3Dd& p, double distanceTolerance) override;
     void getBounds(GeometryBounds& result) const override;
-    virtual double* getMinMax();
+    double* getMinMax() const override;
 
     TriangleMeshGroup* exportToTriangleMeshGroup();
 

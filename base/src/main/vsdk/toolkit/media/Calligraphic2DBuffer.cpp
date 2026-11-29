@@ -3,6 +3,7 @@
 #include "vsdk/toolkit/media/Calligraphic2DBuffer.h"
 #include "vsdk/toolkit/media/RGBImageUncompressed.h"
 #include "vsdk/toolkit/media/RGBPixel.h"
+#include "vsdk/toolkit/render/raster/Rasterizer2D.h"
 Calligraphic2DBuffer::Calligraphic2DBuffer() {
 }
 
@@ -23,6 +24,18 @@ void Calligraphic2DBuffer::add2DLine(double x0, double y0, double x1, double y1)
     lineData.add(0.0);     // G
     lineData.add(0.0);     // B
     lineData.add(1.0);     // Width
+}
+
+bool Calligraphic2DBuffer::get2DLine(int i, double& outX0, double& outY0,
+                                     double& outX1, double& outY1) const {
+    if (i < 0 || i >= getNumLines()) {
+        return false;
+    }
+    outX0 = lineData.get(8*i);
+    outY0 = lineData.get(8*i+1);
+    outX1 = lineData.get(8*i+2);
+    outY1 = lineData.get(8*i+3);
+    return true;
 }
 
 Vector3Dd* Calligraphic2DBuffer::get2DLinePoint0(int i) const {
@@ -64,6 +77,7 @@ void Calligraphic2DBuffer::exportRgbImage(RGBImageUncompressed* inOutRasterViewp
         y0 = (int)((yt - 1) * (1.0 - ((e0->y() + 1.0) / 2.0)));
         x1 = (int)((xt - 1) * ((e1->x() + 1.0) / 2.0));
         y1 = (int)((yt - 1) * (1.0 - ((e1->y() + 1.0) / 2.0)));
+        Rasterizer2D::drawLine(inOutRasterViewport, x0, y0, x1, y1, pixel);
 
         delete e0;
         delete e1;

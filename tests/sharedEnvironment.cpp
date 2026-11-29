@@ -435,7 +435,7 @@ int main() {
     RayCastingQueryAdapter triangleContext(triangleRay);
     triangleContext.ray.setPrimaryRay(true);
     for (int i = 0; i < 2; ++i) {
-        java::PriorityQueue<IntersectionCandidate>* queue = triangleContext.pool.pop(8);
+        java::PriorityQueue<IntersectionCandidate>* queue = triangleContext.pool.pop();
         const int hit = triangleMesh.doIntersectionForAllRayCrossings(&triangleContext.ray, queue);
         const bool correct = hit && queue->size() == 1 && queue->peek().getIntersection().t == 2;
         triangleContext.pool.push(queue);
@@ -445,7 +445,7 @@ int main() {
     RayCastingQueryAdapter shiftedTriangleContext(
         Ray::fromAffine(Vector3Dd(0.5,0.5,6), Vector3Dd(0,0,-2)));
     shiftedTriangleContext.ray.setPrimaryRay(true);
-    java::PriorityQueue<IntersectionCandidate>* shiftedQueue = shiftedTriangleContext.pool.pop(8);
+    java::PriorityQueue<IntersectionCandidate>* shiftedQueue = shiftedTriangleContext.pool.pop();
     const int shiftedHit = cachedTriangleCopy.doIntersectionForAllRayCrossings(
         &shiftedTriangleContext.ray, shiftedQueue);
     const bool shiftedCorrect = shiftedHit && shiftedQueue->size() == 1 &&
@@ -656,6 +656,17 @@ int main() {
     // the same expressions. Agreement is required where the policies are the
     // same; documented policy differences are asserted explicitly.
     {
+        // The certified membership test classifies a leaf through its view
+        // (PovrayBody::classifyPointCertified), which applies invert and
+        // clipped_by. The SIGN test, VITRAL's default, asks the bare geometry
+        // and so misses an inverted subtrahend (the Morgan shell below).
+        struct MembershipTestScope {
+            CsgMembershipTest previous;
+            explicit MembershipTestScope(CsgMembershipTest test) :
+                previous(CsgCrossingMembershipFilter::getMembershipTest())
+            { CsgCrossingMembershipFilter::setMembershipTest(test); }
+            ~MembershipTestScope() { CsgCrossingMembershipFilter::setMembershipTest(previous); }
+        } certifiedMembership(CsgMembershipTest::CERTIFIED_BALL);
         const Ray xRay=Ray::fromAffine(Vector3Dd(-5,0,0),Vector3Dd(1,0,0));
         const RayCrossingQuery window(0.001,20);
         Matrix4x4d* shiftA=new Matrix4x4d(Matrix4x4d().translation(1.5,0,0).transpose());

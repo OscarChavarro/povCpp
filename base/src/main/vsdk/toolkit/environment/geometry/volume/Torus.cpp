@@ -7,8 +7,28 @@
 #include "vsdk/toolkit/environment/geometry/element/Ray.h"
 #include "vsdk/toolkit/environment/geometry/element/RayHit.h"
 #include "vsdk/toolkit/environment/geometry/volume/Torus.h"
+#include "vsdk/toolkit/common/linealAlgebra/Matrix4x4d.h"
+#include "vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/PolyhedralBoundedSolid.h"
+#include "vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/PolyhedralBoundedSolidEulerConstructions.h"
+#include "vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/PolyhedralBoundedSolidEulerOperators.h"
+#include "vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/PolyhedralBoundedSolidTopologyEditing.h"
+#include "vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/PolyhedralBoundedSolidValidationEngine.h"
+#include "vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/nodes/_PolyhedralBoundedSolidFace.h"
+#include "vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/nodes/_PolyhedralBoundedSolidVertex.h"
+
+//= References:                                                             =
+//= [WAGN2004] Wagner, Max. "Ray/Torus Intersection". CS400 course homework =
+//= report for CS400 class                                                  =
+//= [MANT1988] Mantyla Martti. "An Introduction To Solid Modeling",         =
+//=     Computer Science Press, 1988.                                       =
+
 Torus::Torus(double inMajorRadius, double inMinorRadius)
-    : majorRadius(inMajorRadius), minorRadius(inMinorRadius) {}
+    : majorRadius(inMajorRadius), minorRadius(inMinorRadius) {
+    addControlSpecification("double;majorRadius;(0, INFINITE)",
+        &Torus::getMajorRadius, &Torus::setMajorRadius);
+    addControlSpecification("double;minorRadius;(0, INFINITE)",
+        &Torus::getMinorRadius, &Torus::setMinorRadius);
+}
 
 double Torus::getMajorRadius() const { return majorRadius; }
 void Torus::setMajorRadius(double rMajor) { majorRadius = rMajor; }
@@ -23,7 +43,7 @@ namespace {
 const double ROOT_VALIDATION_TOLERANCE = 1.0e-6;
 }
 
-Ray* Torus::doIntersectionFirstHit(const Ray& inOutRay) {
+Ray* Torus::doIntersectionFirstHit(const Ray& inOutRay) const {
     Vector3Dd origin = inOutRay.getOrigin();
 
     Ray ray = inOutRay.withDirection(inOutRay.getDirection().normalized());
@@ -170,7 +190,7 @@ bool Torus::isOnSurface(const Vector3Dd& origin, const Vector3Dd& direction,
     return std::fabs(distanceToCircle - minorRadius) <= tolerance;
 }
 
-bool Torus::doIntersectionFirstHit(const Ray& inRay, RayHit* outHit) {
+bool Torus::doIntersectionFirstHit(const Ray& inRay, RayHit* outHit) const {
     Ray* hit = doIntersectionFirstHit(inRay);
     if (hit == nullptr) return false;
 
@@ -183,7 +203,7 @@ bool Torus::doIntersectionFirstHit(const Ray& inRay, RayHit* outHit) {
     return true;
 }
 
-void Torus::doExtraInformation(const Ray& inRay, double inT, RayHit* outHit) {
+void Torus::doExtraInformation(const Ray& inRay, double inT, RayHit* outHit) const {
     if (outHit == nullptr) return;
 
     Vector3Dd p = inRay.getOrigin().add(inRay.getDirection().multiply(inT));
@@ -216,7 +236,72 @@ void Torus::doExtraInformation(const Ray& inRay, double inT, RayHit* outHit) {
     }
 }
 
-double* Torus::getMinMax() {
+PolyhedralBoundedSolid* Torus::exportToPolyhedralBoundedSolid()
+{
+    return buildPolyhedralBoundedSolid(DEFAULT_MAJOR_DIVISIONS,
+        DEFAULT_MINOR_DIVISIONS);
+}
+
+PolyhedralBoundedSolid* Torus::exportToPolyhedralBoundedSolid(
+    int majorDivisions, int minorDivisions)
+{
+    int normalizedMajorDivisions = java::Math::max(MIN_MAJOR_DIVISIONS,
+        majorDivisions);
+    int normalizedMinorDivisions = java::Math::max(MIN_MINOR_DIVISIONS,
+        minorDivisions);
+
+    if ( normalizedMajorDivisions == DEFAULT_MAJOR_DIVISIONS &&
+         normalizedMinorDivisions == DEFAULT_MINOR_DIVISIONS ) {
+        return exportToPolyhedralBoundedSolid();
+    }
+
+    return buildPolyhedralBoundedSolid(normalizedMajorDivisions,
+        normalizedMinorDivisions);
+}
+
+PolyhedralBoundedSolid* Torus::buildPolyhedralBoundedSolid(
+    int majorDivisions, int minorDivisions)
+{
+    PolyhedralBoundedSolid* solid;
+    Matrix4x4d T;
+    Matrix4x4d R;
+    Matrix4x4d M;
+    Matrix4x4d step;
+    int i;
+
+    //- Section lamina, from the XY plane to the XZ plane -------------
+    solid = PolyhedralBoundedSolidEulerConstructions::createCircularLamina(
+        0.0, 0.0, minorRadius, 0.0, minorDivisions);
+    T = Matrix4x4d();
+    T = T.translation(majorRadius, 0.0, 0.0);
+    R = Matrix4x4d();
+    R = R.axisRotation(-M_PI/2.0, 1, 0, 0);
+    M = T.multiply(R);
+    for ( i = 0; i < solid->getVerticesList().size(); i++ ) {
+        solid->getVerticesList().get(i)->position =
+            M.multiply(solid->getVerticesList().get(i)->position);
+    }
+
+    //- Rotational sweep of face 1 about the Z axis -------------------
+    step = Matrix4x4d();
+    step = step.axisRotation(2.0*M_PI / ((double)majorDivisions),
+        0, 0, 1);
+    for ( i = 0; i < majorDivisions; i++ ) {
+        PolyhedralBoundedSolidEulerConstructions::translationalSweepExtrudeFace(
+            solid, solid->findFace(1), step);
+    }
+
+    //- Close the ring: glue the swept face to the starting one -------
+    _PolyhedralBoundedSolidFace* headFace = solid->findFace(2);
+    _PolyhedralBoundedSolidFace* tailFace = solid->findFace(1);
+    PolyhedralBoundedSolidEulerOperators::lkfmrh(solid, headFace, tailFace);
+    PolyhedralBoundedSolidTopologyEditing::loopGlue(solid, headFace->id);
+    PolyhedralBoundedSolidValidationEngine::validateIntermediate(solid);
+
+    return solid;
+}
+
+double* Torus::getMinMax() const {
     double* m = new double[6];
     double ext = majorRadius + minorRadius;
     m[0] = -ext; m[1] = -ext; m[2] = -minorRadius;

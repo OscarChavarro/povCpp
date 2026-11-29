@@ -83,6 +83,6 @@ CsgOperandTrace::traceAllCrossings(
 // out-of-line copy in every translation unit, leaving TUs that only forward-
 // declare the pool (e.g. BakedCompositeTracing.cpp) with an unresolved symbol.
 template java::PriorityQueue<IntersectionCandidate> *
-    PriorityQueuePool<IntersectionCandidate>::pop(int);
+    PriorityQueuePool<IntersectionCandidate>::pop();
 template void
     PriorityQueuePool<IntersectionCandidate>::push(java::PriorityQueue<IntersectionCandidate> *);

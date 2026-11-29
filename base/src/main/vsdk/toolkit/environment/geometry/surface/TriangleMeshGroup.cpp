@@ -2,25 +2,52 @@
 
 #include "java/lang/String.h"
 #include "java/util/ArrayList.txx"
+#include "vsdk/toolkit/common/memoryManagement/HeapArrayAllocator.h"
+#include "vsdk/toolkit/common/statistics/RaytraceStatistics.h"
 #include "vsdk/toolkit/environment/geometry/element/Ray.h"
 #include "vsdk/toolkit/environment/geometry/element/RayHit.h"
+#include "vsdk/toolkit/environment/geometry/RayQueryWorkspace.h"
 #include "vsdk/toolkit/environment/geometry/surface/TriangleMesh.h"
 #include "vsdk/toolkit/environment/geometry/surface/TriangleMeshGroup.h"
+#include "vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/TriangleAccelerationStructure.h"
 TriangleMeshGroup::TriangleMeshGroup()
-    : intersectionMeshIndex(-1), intersectionTriangleIndex(-1)
+    : arrayAllocator(HeapArrayAllocator::getInstance()), preparedMeshCount(-1)
 {
 }
 
 TriangleMeshGroup::TriangleMeshGroup(const java::ArrayList<TriangleMesh>& meshes)
-    : meshes(meshes), intersectionMeshIndex(-1), intersectionTriangleIndex(-1)
+    : meshes(meshes), arrayAllocator(HeapArrayAllocator::getInstance()),
+      preparedMeshCount(-1)
 {
 }
 
 TriangleMeshGroup::TriangleMeshGroup(const TriangleMeshGroup& group)
     : meshes(group.meshes),
-      intersectionMeshIndex(group.intersectionMeshIndex),
-      intersectionTriangleIndex(group.intersectionTriangleIndex)
+      meshHierarchy(group.meshHierarchy),
+      arrayAllocator(group.arrayAllocator),
+      preparedMeshCount(group.preparedMeshCount)
 {
+    for (int i = 0; i < 6; i++) preparedBounds[i] = group.preparedBounds[i];
+}
+
+void TriangleMeshGroup::setArrayAllocator(ArrayAllocator *inArrayAllocator)
+{
+    arrayAllocator = inArrayAllocator;
+}
+
+ArrayAllocator *TriangleMeshGroup::getArrayAllocator() const
+{
+    return arrayAllocator;
+}
+
+int TriangleMeshGroup::getSizeInBytes() const
+{
+    int size = meshHierarchy.getSizeInBytes() + LONG_SIZE_IN_BYTES +
+        6 * DOUBLE_SIZE_IN_BYTES + 4 * POINTER_SIZE_IN_BYTES;
+    for ( long int i = 0; i < meshes.size(); i++ ) {
+        size += POINTER_SIZE_IN_BYTES + meshes[i].getSizeInBytes();
+    }
+    return size;
 }
 
 java::ArrayList<TriangleMesh>& TriangleMeshGroup::getMeshes()
@@ -28,14 +55,85 @@ java::ArrayList<TriangleMesh>& TriangleMeshGroup::getMeshes()
     return meshes;
 }
 
+void TriangleMeshGroup::prepareAccelerationStructures(TriangleMeshAccelerationMethod method)
+{
+    bool changed = false;
+    for (long int i = 0; i < meshes.size(); i++) {
+        const TriangleAccelerationStructure* before = meshes[i].getAccelerationStructure();
+        meshes[i].prepareAccelerationStructure(method);
+        if (meshes[i].getAccelerationStructure() != before) changed = true;
+    }
+    if (method == TriangleMeshAccelerationMethod::BRUTE_FORCE) {
+        if (preparedMeshCount != -1) preparedMeshCount = -1;
+        return;
+    }
+    // Nothing written when already prepared: safe from tracing threads.
+    if (!changed && preparedMeshCount == meshes.size()) return;
+    buildMeshHierarchy();
+}
+
+void TriangleMeshGroup::buildMeshHierarchy()
+{
+    preparedMeshCount = -1;
+    double bounds[6];
+    if (!getPreparedMinMax(bounds)) return;  // some mesh has no structure
+    // [WALD2007] top level: one padded box per mesh, from its cached bounds.
+    java::ArrayList<double> boxes(6 * (meshes.size() > 0 ? meshes.size() : 1));
+    for (long int i = 0; i < meshes.size(); i++) {
+        double mm[6];
+        meshes[i].getPreparedMinMax(mm);
+        TriangleAccelerationStructure::padBox(mm, mm + 3);
+        for (int k = 0; k < 6; k++) boxes.add(mm[k]);
+    }
+    meshHierarchy.setArrayAllocator(arrayAllocator);
+    meshHierarchy.build(boxes);
+    for (int k = 0; k < 6; k++) preparedBounds[k] = bounds[k];
+    preparedMeshCount = meshes.size();
+}
+
+const BinnedSahHierarchy* TriangleMeshGroup::getMeshHierarchy() const
+{
+    return preparedMeshCount == meshes.size() ? &meshHierarchy : 0;
+}
+
+bool TriangleMeshGroup::getPreparedMinMax(double* outMinMax) const
+{
+    if (preparedMeshCount >= 0 && preparedMeshCount == meshes.size()) {
+        for (int k = 0; k < 6; k++) outMinMax[k] = preparedBounds[k];
+        return true;
+    }
+    // Same combination as computeMinMaxPositions, from cached mesh bounds.
+    if (meshes.size() == 0) return false;
+    double minX = 0, minY = 0, minZ = 0, maxX = 0, maxY = 0, maxZ = 0;
+    for (long int i = 0; i < meshes.size(); i++) {
+        double mm[6];
+        if (!meshes[i].getPreparedMinMax(mm)) return false;
+        if (i == 0) {
+            minX = mm[0]; minY = mm[1]; minZ = mm[2];
+            maxX = mm[3]; maxY = mm[4]; maxZ = mm[5];
+        }
+        if (mm[0] < minX) minX = mm[0];
+        if (mm[1] < minY) minY = mm[1];
+        if (mm[2] < minZ) minZ = mm[2];
+        if (mm[3] > maxX) maxX = mm[3];
+        if (mm[4] > maxY) maxY = mm[4];
+        if (mm[5] > maxZ) maxZ = mm[5];
+    }
+    outMinMax[0] = minX; outMinMax[1] = minY; outMinMax[2] = minZ;
+    outMinMax[3] = maxX; outMinMax[4] = maxY; outMinMax[5] = maxZ;
+    return true;
+}
+
 void TriangleMeshGroup::setMeshes(const java::ArrayList<TriangleMesh>& inMeshes)
 {
     meshes = inMeshes;
+    preparedMeshCount = -1;
 }
 
 void TriangleMeshGroup::addMesh(const TriangleMesh& mesh)
 {
     meshes.add(mesh);
+    preparedMeshCount = -1;
 }
 
 TriangleMesh& TriangleMeshGroup::getMeshAt(int index)
@@ -47,7 +145,7 @@ TriangleMesh& TriangleMeshGroup::getMeshAt(int index)
 @return a new 6 valued double array containing the coordinates of a min-max
 bounding box for current geometry.
 */
-double* TriangleMeshGroup::computeMinMaxPositions()
+double* TriangleMeshGroup::computeMinMaxPositions() const
 {
     double* minMax = new double[6];
 
@@ -91,7 +189,7 @@ double* TriangleMeshGroup::computeMinMaxPositions()
     return minMax;
 }
 
-double* TriangleMeshGroup::getMinMax()
+double* TriangleMeshGroup::getMinMax() const
 {
     return computeMinMaxPositions();
 }
@@ -107,7 +205,7 @@ Note that for each position in this array:
     4 - max (y)
     5 - max (z)
 */
-void TriangleMeshGroup::calculateMinMaxPositions()
+void TriangleMeshGroup::calculateMinMaxPositions() const
 {
     double* mm = computeMinMaxPositions();
     delete [] mm;
@@ -120,7 +218,7 @@ Geometry.doIntersectionFirstHit.
 @param inOut_Ray
 @return true if given ray intersects current TriangleMeshGroup
 */
-Ray* TriangleMeshGroup::doIntersectionFirstHit(const Ray& inOut_Ray)
+Ray* TriangleMeshGroup::doIntersectionFirstHit(const Ray& inOut_Ray) const
 {
     RayHit hit(RayHit::DETAIL_NONE, true);
     if (doIntersectionFirstHit(inOut_Ray, &hit) && hit.getRay() != 0) {
@@ -129,39 +227,89 @@ Ray* TriangleMeshGroup::doIntersectionFirstHit(const Ray& inOut_Ray)
     return 0;
 }
 
-bool TriangleMeshGroup::doIntersectionFirstHit(const Ray& inRay, RayHit* outHit)
-{
-    double minT = 1e308;
+/**
+Closest hit over the meshes of a group: the leaf test of the top level
+hierarchy and, called for every mesh in order, the linear loop. Keeps the
+first (lowest index) mesh among equal distances, as the linear loop does.
+*/
+class _TriangleMeshGroupClosestHit : public BinnedSahLeafVisitor {
+  public:
+    const java::ArrayList<TriangleMesh>& meshes;
+    const Ray& ray;
+    RayQueryWorkspace* workspace;
     RayHit bestHit;
-    bool hasBestHit = false;
-    int bestMesh = -1;
-    int bestTriangle = -1;
-    int triangleInformation = -1;
+    bool hasBestHit;
+    int bestMesh;
+    int bestTriangle;
 
-    for (long int i = 0; i < meshes.size(); i++) {
-        TriangleMesh& mesh = meshes[i];
+    _TriangleMeshGroupClosestHit(const java::ArrayList<TriangleMesh>& inMeshes, const Ray& inRay,
+        RayQueryWorkspace* inWorkspace)
+        : meshes(inMeshes), ray(inRay), workspace(inWorkspace), hasBestHit(false),
+          bestMesh(-1), bestTriangle(-1) {}
+
+    void reset()
+    {
+        hasBestHit = false;
+        bestMesh = -1;
+        bestTriangle = -1;
+    }
+
+    void visit(int mesh, double& inOutBestT)
+    {
         RayHit meshHit;
-        if (mesh.doIntersectionFirstHit(inRay, &meshHit, &triangleInformation) &&
-            meshHit.getRay() != 0 && meshHit.getRay()->getT() < minT) {
-            minT = meshHit.getRay()->getT();
+        int triangle = -1;
+        if (!meshes[mesh].doIntersectionFirstHit(ray, &meshHit, &triangle, workspace) || meshHit.getRay() == 0)
+            return;
+        const double t = meshHit.getRay()->getT();
+        if (t < inOutBestT || (t == inOutBestT && hasBestHit && mesh < bestMesh)) {
+            inOutBestT = t;
             bestHit.clone(meshHit);
-            bestMesh = (int)i;
-            bestTriangle = triangleInformation;
+            bestMesh = mesh;
+            bestTriangle = triangle;
             hasBestHit = true;
         }
     }
+};
 
-    if (!hasBestHit) {
-        intersectionMeshIndex = -1;
-        intersectionTriangleIndex = -1;
+bool TriangleMeshGroup::doIntersectionFirstHit(const Ray& inRay, RayHit* outHit) const
+{
+    return doIntersectionFirstHit(inRay, outHit, nullptr);
+}
+
+bool TriangleMeshGroup::doIntersectionFirstHit(const Ray& inRay, RayHit* outHit,
+    RayQueryWorkspace* workspace) const
+{
+    RayQueryWorkspace temporary;
+    RayQueryWorkspace* scratch = workspace != nullptr ? workspace : &temporary;
+    _TriangleMeshGroupClosestHit closest(meshes, inRay, scratch);
+    double minT = 1e308;
+    bool traversed = false;
+    if (preparedMeshCount >= 0 && preparedMeshCount == meshes.size()) {
+        traversed = meshHierarchy.traverseClosest(inRay, closest, minT,
+            &scratch->getBinnedSah(), BinnedSahTraversalWorkspace::MESH_LEVEL);
+        if (!traversed) closest.reset();  // stack overflow: linear loop below
+    }
+    if (!traversed) {
+        minT = 1e308;
+        for (long int i = 0; i < meshes.size(); i++) closest.visit((int)i, minT);
+    }
+    if (workspace == nullptr) {
+        // The counts of a temporary workspace reach the totals now
+        RaytraceStatistics::merge(temporary.getStatistics());
+    }
+
+    if (!closest.hasBestHit) {
+        if (outHit != 0) {
+            outHit->setMeshIndex(-1);
+            outHit->setTriangleIndex(-1);
+        }
         return false;
     }
 
-    intersectionMeshIndex = bestMesh;
-    intersectionTriangleIndex = bestTriangle;
-
     if (outHit != 0) {
-        outHit->clone(bestHit);
+        outHit->clone(closest.bestHit);
+        outHit->setMeshIndex(closest.bestMesh);
+        outHit->setTriangleIndex(closest.bestTriangle);
     }
     return true;
 }
@@ -173,20 +321,26 @@ Geometry.doExtraInformation.
 @param inT
 @param outData
 */
-void TriangleMeshGroup::doExtraInformation(const Ray& inRay, double inT, RayHit* outData)
+void TriangleMeshGroup::doExtraInformation(const Ray& inRay, double inT, RayHit* outData) const
 {
     if (outData == 0) {
         return;
     }
+    // The mesh of the first-hit query, when outData carries it: only that
+    // mesh is asked (TriangleMesh::doExtraInformation then tests only the
+    // triangle), as the closest hit visitor would have filled it
+    const int mesh = outData->getMeshIndex();
+    if (mesh >= 0 && mesh < meshes.size()) {
+        RayHit meshHit;
+        meshHit.setTriangleIndex(outData->getTriangleIndex());
+        meshes[mesh].doExtraInformation(inRay, inT, &meshHit);
+        if (meshHit.getRay() != 0 && meshHit.getTriangleIndex() >= 0) {
+            outData->clone(meshHit);
+            outData->setMeshIndex(mesh);
+            return;
+        }
+    }
     doIntersectionFirstHit(inRay.withT(inT), outData);
-}
-
-int* TriangleMeshGroup::doIntersectionInformation()
-{
-    int* info = new int[2];
-    info[0] = intersectionMeshIndex;
-    info[1] = intersectionTriangleIndex;
-    return info;
 }
 
 /*

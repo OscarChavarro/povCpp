@@ -9,6 +9,7 @@
 #include "vsdk/toolkit/environment/geometry/element/RayHit.h"
 #include "vsdk/toolkit/environment/geometry/element/RaySolidClassification.h"
 #include "vsdk/toolkit/environment/geometry/volume/ImplicitSolid.h"
+#include "vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/PolyhedralBoundedSolidFieldConstructions.h"
 
 RayFirstHitStatus ImplicitSolid::collectRoots(const Ray& ray, const RayCrossingQuery& query,
     java::ArrayList<double>& distances, Vector3Dd& start, Vector3Dd& unit,
@@ -167,7 +168,7 @@ RayFirstHitStatus ImplicitSolid::queryFirstHit(const Ray& ray, const RayCrossing
     if (hit) {
         hit->setHitDistance(t);
         if (hit->shouldStoreRay()) hit->setRay(ray.withT(t));
-        if (hit->needsAnySurfaceData()) const_cast<ImplicitSolid*>(this)->doExtraInformation(ray, t, hit);
+        if (hit->needsAnySurfaceData()) doExtraInformation(ray, t, hit);
     }
     return RayFirstHitStatus::Hit;
 }
@@ -181,7 +182,7 @@ RayFirstHitStatus ImplicitSolid::querySurfaceDetail(const Ray& ray,
     if (boundary.getInstanceCount() != 0) return RayFirstHitStatus::Unsupported;
     hit->setHitDistance(boundary.t);
     if (hit->shouldStoreRay()) hit->setRay(ray.withT(boundary.t));
-    const_cast<ImplicitSolid*>(this)->doExtraInformation(ray, boundary.t, hit);
+    doExtraInformation(ray, boundary.t, hit);
     if (boundary.normalReversed && hit->needsNormal() &&
         (hit->getAvailableDetailMask() & RayHit::DETAIL_NORMAL))
         hit->normal = hit->normal.multiply(-1);
@@ -286,13 +287,13 @@ GeometryContainment ImplicitSolid::classifyPoint(const Vector3Dd& point, double 
         GeometryContainment::Outside : GeometryContainment::Boundary;
 }
 
-bool ImplicitSolid::doIntersectionFirstHit(const Ray& ray, RayHit* hit)
+bool ImplicitSolid::doIntersectionFirstHit(const Ray& ray, RayHit* hit) const
 {
     return queryFirstHit(ray, RayCrossingQuery(1e-9, java::Double::POSITIVE_INFINITY), hit) ==
         RayFirstHitStatus::Hit;
 }
 
-void ImplicitSolid::doExtraInformation(const Ray& ray, double t, RayHit* hit)
+void ImplicitSolid::doExtraInformation(const Ray& ray, double t, RayHit* hit) const
 {
     if (!hit) return;
     hit->beginDetailEvaluation();
@@ -318,7 +319,7 @@ int ImplicitSolid::doContainmentTest(const Vector3Dd& point, double tolerance)
     throw java::IllegalStateException("Implicit solid containment cannot be represented by the legacy integer result");
 }
 
-double* ImplicitSolid::getMinMax()
+double* ImplicitSolid::getMinMax() const
 {
     GeometryBounds bounds;
     getBounds(bounds);
@@ -326,4 +327,38 @@ double* ImplicitSolid::getMinMax()
         return new double[6]{bounds.getMinimum().x(), bounds.getMinimum().y(), bounds.getMinimum().z(),
             bounds.getMaximum().x(), bounds.getMaximum().y(), bounds.getMaximum().z()};
     return new double[6]{-1e308,-1e308,-1e308,1e308,1e308,1e308};
+}
+
+//= Boundary representation =============================================
+
+PolyhedralBoundedSolid* ImplicitSolid::exportToPolyhedralBoundedSolid()
+{
+    return exportToPolyhedralBoundedSolid(DEFAULT_POLYGONIZATION_DIVISIONS);
+}
+
+PolyhedralBoundedSolid* ImplicitSolid::exportToPolyhedralBoundedSolid(
+    int divisions)
+{
+    GeometryBounds bounds;
+    getBounds(bounds);
+    if ( bounds.getKind() == GeometryBounds::Kind::Finite ) {
+        return PolyhedralBoundedSolidFieldConstructions::createFromBoundedScalarField(
+            [this](const Vector3Dd& p) { return evaluateField(p); },
+            bounds.getMinimum(), bounds.getMaximum(),
+            java::Math::max(1, divisions));
+    }
+    if ( bounds.getKind() == GeometryBounds::Kind::Unbounded ) {
+        double c = DEFAULT_CLIPPING_HALF_SIZE;
+        return exportToPolyhedralBoundedSolid(divisions,
+            Vector3Dd(-c, -c, -c), Vector3Dd(c, c, c));
+    }
+    return nullptr;
+}
+
+PolyhedralBoundedSolid* ImplicitSolid::exportToPolyhedralBoundedSolid(
+    int divisions, const Vector3Dd& minimum, const Vector3Dd& maximum)
+{
+    return PolyhedralBoundedSolidFieldConstructions::createFromScalarField(
+        [this](const Vector3Dd& p) { return evaluateField(p); }, minimum,
+        maximum, java::Math::max(1, divisions));
 }

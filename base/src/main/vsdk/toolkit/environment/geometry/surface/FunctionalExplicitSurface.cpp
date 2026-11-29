@@ -7,6 +7,7 @@
 #include "vsdk/toolkit/environment/geometry/element/RayHit.h"
 #include "vsdk/toolkit/environment/geometry/surface/FunctionalExplicitSurface.h"
 #include "vsdk/toolkit/environment/geometry/surface/TriangleMesh.h"
+#include "vsdk/toolkit/environment/geometry/surface/QuadMesh.h"
 FunctionalExplicitSurface::FunctionalExplicitSurface(const java::String& fxy)
     : xyFunction(0), internalTriangleMesh(0)
 {
@@ -141,7 +142,7 @@ Geometry.getMinMax.
 @return a new 6 valued double array containing the coordinates of a min-max
 bounding box for current geometry.
 */
-double* FunctionalExplicitSurface::getMinMax() { return internalTriangleMesh ? internalTriangleMesh->getMinMax() : 0; }
+double* FunctionalExplicitSurface::getMinMax() const { return internalTriangleMesh ? internalTriangleMesh->getMinMax() : 0; }
 
 /*
 Check the general interface contract in superclass method
@@ -152,7 +153,7 @@ evaluate directly from algebraic function surface!
 @param inOut_Ray
 @return true if given ray intersects current FunctionalExplicitSurface
 */
-Ray* FunctionalExplicitSurface::doIntersectionFirstHit(const Ray& inOut_Ray)
+Ray* FunctionalExplicitSurface::doIntersectionFirstHit(const Ray& inOut_Ray) const
 {
     if (internalTriangleMesh == 0) return 0;
     RayHit hit;
@@ -160,7 +161,7 @@ Ray* FunctionalExplicitSurface::doIntersectionFirstHit(const Ray& inOut_Ray)
     return 0;
 }
 
-bool FunctionalExplicitSurface::doIntersectionFirstHit(const Ray& inRay, RayHit* outHit)
+bool FunctionalExplicitSurface::doIntersectionFirstHit(const Ray& inRay, RayHit* outHit) const
 {
     return internalTriangleMesh ? internalTriangleMesh->doIntersectionFirstHit(inRay, outHit) : false;
 }
@@ -172,7 +173,7 @@ Geometry.doExtraInformation.
 @param inT
 @param outData
 */
-void FunctionalExplicitSurface::doExtraInformation(const Ray& inRay, double inT, RayHit* outData)
+void FunctionalExplicitSurface::doExtraInformation(const Ray& inRay, double inT, RayHit* outData) const
 {
     if (internalTriangleMesh == 0 || outData == 0) return;
     RayHit hit;
@@ -191,4 +192,43 @@ over the line.
 int FunctionalExplicitSurface::doContainmentTest(const Vector3Dd& p, double distanceTolerance)
 {
     return internalTriangleMesh ? internalTriangleMesh->doContainmentTest(p, distanceTolerance) : OUTSIDE;
+}
+
+QuadMesh* FunctionalExplicitSurface::exportToQuadMesh()
+{
+    // Java null arrays are the empty lists of the C++ port
+    if ( internalTriangleMesh == nullptr ||
+         internalTriangleMesh->getVertexPositions().isEmpty() ||
+         internalTriangleMesh->getTriangleIndexes().isEmpty() ) {
+        return nullptr;
+    }
+    java::ArrayList<double>& source = internalTriangleMesh->getVertexPositions();
+    int n = (tesselationHintX+1)*(tesselationHintY+1);
+    QuadMesh* mesh;
+    int ix;
+    int iy;
+    int index;
+
+    if ( source.size() < 3*n ) {
+        return nullptr;
+    }
+    mesh = new QuadMesh();
+    mesh->initVertexPositionsArray(n);
+    java::ArrayList<double>& positions = mesh->getVertexPositions();
+    for ( index = 0; index < 3*n; index++ ) {
+        positions[index] = source[index];
+    }
+    mesh->initQuadArrays(tesselationHintX*tesselationHintY);
+    index = 0;
+    for ( iy = 0; iy < tesselationHintY; iy++ ) {
+        for ( ix = 0; ix < tesselationHintX; ix++ ) {
+            mesh->setQuadAt(index,
+                coord(tesselationHintX, tesselationHintY, ix, iy),
+                coord(tesselationHintX, tesselationHintY, ix+1, iy),
+                coord(tesselationHintX, tesselationHintY, ix+1, iy+1),
+                coord(tesselationHintX, tesselationHintY, ix, iy+1));
+            index++;
+        }
+    }
+    return mesh;
 }

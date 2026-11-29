@@ -109,7 +109,7 @@ DirectLightShader::shade(const PovRayMaterial *texture, const Vector3Dd *interse
         (int)bakedScene.statistics->getQuadricViewpointSlotCount(),
         (int)bakedScene.statistics->getPlaneViewpointSlotCount());
 
-    localDepthQueue = eye->getIntersectionQueuePool()->pop(128);
+    localDepthQueue = eye->getIntersectionQueuePool()->pop();
     lightSourceRay.setShadowRay(true);
     lightSourceRay.setPrimaryRay(false);
     // Shadow rays only ever need doIntersectionForAllRayCrossings()'s hitDistance (ShadowShader

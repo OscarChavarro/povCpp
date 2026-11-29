@@ -28,7 +28,7 @@ public:
 
     template<class Traversable>
     bool findCrossing(Traversable* geometry, double t, IntersectionCandidate& result) {
-        auto* queue = pool.pop(128);
+        auto* queue = pool.pop();
         geometry->doIntersectionForAllRayCrossings(&ray, queue);
         bool found = false;
         double best = 1e-7 * (1.0 + std::abs(t));

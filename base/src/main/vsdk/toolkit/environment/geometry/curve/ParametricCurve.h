@@ -48,8 +48,18 @@ public:
     bool evaluate(int endingSegment, double t, Vector3Dd& outPoint) const;
     java::ArrayList<Vector3Dd> calculatePoints(int endingPointForSegment, bool withBrokenRects) const;
 
-    virtual double* getMinMax() override;
+    virtual double* getMinMax() const override;
     virtual int doContainmentTest(const Vector3Dd& p, double distanceTolerance) override;
+
+    /**
+    Check the general interface contract in superclass method
+    Curve::exportToCalligraphic3DBuffer. Each curve segment is approximated by
+    the polyline of `calculatePoints` (with `getApproximationSteps()` steps),
+    as when it is drawn with a 3D graphics API; break points start a new
+    piece of the curve.
+    @return a new buffer with the segments approximating the curve
+    */
+    virtual Calligraphic3DBuffer* exportToCalligraphic3DBuffer() override;
 
 private:
     static const int INITIAL_APPROXIMATION_STEPS = 50;

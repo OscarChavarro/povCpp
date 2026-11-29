@@ -19,6 +19,8 @@
 #include "vsdk/toolkit/environment/material/SimpleMaterial.h"
 #include "vsdk/toolkit/environment/geometry/element/Ray.h"
 #include "vsdk/toolkit/environment/geometry/element/RayHit.h"
+#include "vsdk/toolkit/environment/geometry/surface/TriangleMesh.h"
+#include "vsdk/toolkit/environment/geometry/surface/TriangleMeshGroup.h"
 #include "vsdk/toolkit/environment/background/Background.h"
 #include "vsdk/toolkit/environment/camera/Camera.h"
 #include "vsdk/toolkit/environment/camera/CameraSnapshot.h"
@@ -28,6 +30,7 @@
 #include "vsdk/toolkit/render/raytracing/RasterTileArea.h"
 #include "vsdk/toolkit/render/raytracing/RasterTileGenerator.h"
 #include "vsdk/toolkit/render/raytracing/SimpleRaytracer.h"
+#include "vsdk/toolkit/render/raytracing/SnellRefraction.h"
 #include "vsdk/toolkit/render/shaders/Shader.h"
 #include "vsdk/toolkit/render/shaders/ShaderSelector.h"
 SimpleRaytracer::SimpleRaytracer() : workspace(MAX_RECURSION_LEVEL)
@@ -40,6 +43,9 @@ bool SimpleRaytracer::hasNonAmbientLights(java::ArrayList<Light*>& lights)
 bool SimpleRaytracer::isReflective(SimpleMaterial* material)
 { return material != 0 && material->getReflectionCoefficient() > 0; }
 
+bool SimpleRaytracer::isTransmissive(SimpleMaterial* material)
+{ return material != 0 && material->getRefractionCoefficient() > 0; }
+
 RenderContext SimpleRaytracer::buildRenderContext(const RendererConfiguration* qualitySelection,java::ArrayList<Light*>& lights)
 {
     Shader* localShader = ShaderSelector::select(qualitySelection);
@@ -51,7 +57,7 @@ RenderContext SimpleRaytracer::buildRenderContext(const RendererConfiguration* q
 
 int SimpleRaytracer::buildSurfaceDetailMask(SimpleMaterial* material, Image* texture, NormalMap* normalMap, const RenderContext& renderContext)
 {
-    bool objectReflective = isReflective(material);
+    bool objectReflective = isReflective(material) || isTransmissive(material);
     bool needsPoint = renderContext.localLightingEnabled || objectReflective;
     bool needsNormal = needsPoint;
     bool needsUv = (renderContext.textureEnabled && texture != 0) || ((renderContext.localLightingEnabled || objectReflective) && normalMap != 0);
@@ -106,10 +112,13 @@ Ray SimpleRaytracer::generateRay(const CameraSnapshot* c, int x, int y)
     return Ray(c->getEyePosition(), direction);
 }
 
-void SimpleRaytracer::prepareSurfaceHit(SimpleBody* nearestObject, const SceneObjectRenderData& objectData, const Ray& hitRay, RayHit* outHit)
+void SimpleRaytracer::prepareSurfaceHit(SimpleBody* nearestObject, const SceneObjectRenderData& objectData, const Ray& hitRay, const RayHit& firstHit, RayHit* outHit)
 {
     outHit->reset(objectData.detailMask);
     outHit->setRay(hitRay);
+    // The primitive of the first-hit query, so the geometry need not search it again
+    outHit->setMeshIndex(firstHit.getMeshIndex());
+    outHit->setTriangleIndex(firstHit.getTriangleIndex());
     if ( objectData.detailMask != RayHit::DETAIL_NONE ) {
         nearestObject->doExtraInformation(hitRay, hitRay.getT(), outHit);
         outHit->setRay(hitRay);
@@ -139,55 +148,114 @@ ColorRgb SimpleRaytracer::evaluateIlluminationModel(RayHit* info,double viewX,do
             Vector3Dd reflect(rx, ry, rz);
             Vector3Dd poffset(info->point.x() + VSDK::EPSILON*rx, info->point.y() + VSDK::EPSILON*ry, info->point.z() + VSDK::EPSILON*rz);
             Ray reflectedRay(poffset, reflect);
-
-            RayHit* reflectedHit = &workspace.reflectionHits[recursionLevel];
-            int nearestObjectIndex = selectNearestThingInRayDirection(reflectedRay, objects, reflectedHit, &workspace.traversalCandidateHit);
-            if ( nearestObjectIndex >= 0 ) {
-                SimpleBody* nearestObject = objects.get(nearestObjectIndex);
-                const SceneObjectRenderData& objectData = cache.objects.get(nearestObjectIndex);
-                RayHit* subInfo = &workspace.shadingHits[recursionLevel + 1];
-                Ray reflectedHitRay = reflectedRay.withT(reflectedHit->getHitDistance());
-                prepareSurfaceHit(nearestObject, objectData, reflectedHitRay, subInfo);
-                ColorRgb rcolor = evaluateIlluminationModel(subInfo, -reflectedRay.getDirection().x(), -reflectedRay.getDirection().y(), -reflectedRay.getDirection().z(), lights, objects, cache, background, resolveMaterial(subInfo, objectData), renderContext, recursions - 1, recursionLevel + 1);
-                outR += rcolor.r() * kr; outG += rcolor.g() * kr; outB += rcolor.b() * kr;
-            }
-            else {
-                ColorRgb reflectedBackground = background->colorInDireccion(reflect);
-                outR += reflectedBackground.r() * kr; outG += reflectedBackground.g() * kr; outB += reflectedBackground.b() * kr;
-            }
+            ColorRgb rcolor = shadeSecondaryRay(reflectedRay, lights, objects, cache, background, renderContext, recursions, recursionLevel);
+            outR += rcolor.r() * kr; outG += rcolor.g() * kr; outB += rcolor.b() * kr;
         }
+    }
+
+    double kt = material->getRefractionCoefficient();
+    if ( kt > 0 && recursions > 0 ) {
+        ColorRgb tcolor = shadeTransmission(info, viewX, viewY, viewZ, surfaceNormal, lights, objects, cache, background, material, renderContext, recursions, recursionLevel);
+        outR += tcolor.r() * kt; outG += tcolor.g() * kt; outB += tcolor.b() * kt;
     }
 
     return ColorRgb(outR > 1 ? 1 : outR, outG > 1 ? 1 : outG, outB > 1 ? 1 : outB);
 }
 
-int SimpleRaytracer::selectNearestThingInRayDirection(const Ray& inRay,java::ArrayList<SimpleBody*>& bodies,RayHit* outHit,RayHit* candidateHit)
+ColorRgb SimpleRaytracer::shadeSecondaryRay(const Ray& ray,java::ArrayList<Light*>& lights,java::ArrayList<SimpleBody*>& objects,const SceneRenderCache& cache,Background* background,RenderContext& renderContext,int recursions,int recursionLevel)
 {
-    double nearestDistance = 1e308; int nearestIndex = -1;
+    RayHit* secondaryHit = &workspace.reflectionHits[recursionLevel];
+    int nearestObjectIndex = selectNearestThingInRayDirection(ray, objects, secondaryHit, &workspace.traversalCandidateHit,
+        &workspace.rayQuery);
+    if ( nearestObjectIndex < 0 ) return background->colorInDireccion(ray.getDirection());
+    SimpleBody* nearestObject = objects.get(nearestObjectIndex);
+    const SceneObjectRenderData& objectData = cache.objects.get(nearestObjectIndex);
+    RayHit* subInfo = &workspace.shadingHits[recursionLevel + 1];
+    Ray hitRay = ray.withT(secondaryHit->getHitDistance());
+    prepareSurfaceHit(nearestObject, objectData, hitRay, *secondaryHit, subInfo);
+    return evaluateIlluminationModel(subInfo, -ray.getDirection().x(), -ray.getDirection().y(), -ray.getDirection().z(), lights, objects, cache, background, resolveMaterial(subInfo, objectData), renderContext, recursions - 1, recursionLevel + 1);
+}
+
+/**
+Transmitted branch of the illumination model [WHIT1980]: the direction comes
+from Snell's law, n1 sin(i) = n2 sin(t), with n1 the index of the medium the
+ray travels in and n2 that of the medium past the surface. A ray arriving on
+the side opposite to the surface normal leaves the solid, so n2 is the index
+of the enclosing medium (`TraceWorkspace::mediumIndices`). Without a real
+solution the light is totally reflected inside the current medium.
+*/
+ColorRgb SimpleRaytracer::shadeTransmission(RayHit* info,double viewX,double viewY,double viewZ,const Vector3Dd& surfaceNormal,java::ArrayList<Light*>& lights,java::ArrayList<SimpleBody*>& objects,const SceneRenderCache& cache,Background* background,SimpleMaterial* material,RenderContext& renderContext,int recursions,int recursionLevel)
+{
+    java::ArrayList<double>& media = workspace.mediumIndices;
+    double nx = surfaceNormal.x(), ny = surfaceNormal.y(), nz = surfaceNormal.z();
+    double length = std::sqrt(nx*nx + ny*ny + nz*nz);
+    double vlength = std::sqrt(viewX*viewX + viewY*viewY + viewZ*viewZ);
+    if ( length <= 0 || vlength <= 0 ) return ColorRgb(0, 0, 0);
+    nx /= length; ny /= length; nz /= length;
+    double vx = viewX/vlength, vy = viewY/vlength, vz = viewZ/vlength;
+    double cosI = vx*nx + vy*ny + vz*nz;
+    bool entering = cosI > 0;
+    if ( !entering ) { nx = -nx; ny = -ny; nz = -nz; cosI = -cosI; }
+
+    double currentIndex = media.size() > 0 ? media.get(media.size() - 1) : 1.0;
+    double materialIndex = material->getIndexOfRefraction();
+    double n1, n2;
+    if ( entering ) { n1 = currentIndex; n2 = materialIndex; }
+    else { n1 = materialIndex; n2 = media.size() > 1 ? media.get(media.size() - 2) : 1.0; }
+    Vector3Dd towardViewer(vx, vy, vz);
+    Vector3Dd normal(nx, ny, nz);
+    Vector3Dd direction;
+    bool totalInternalReflection = !SnellRefraction::refract(towardViewer, normal, n1 / n2, &direction);
+    if ( totalInternalReflection ) {
+        direction = SnellRefraction::reflect(towardViewer, normal);
+    }
+    double dx = direction.x(), dy = direction.y(), dz = direction.z();
+    Vector3Dd origin(info->point.x() + VSDK::EPSILON*dx, info->point.y() + VSDK::EPSILON*dy, info->point.z() + VSDK::EPSILON*dz);
+    Ray transmittedRay(origin, Vector3Dd(dx, dy, dz));
+
+    // The medium stack follows the ray: entering pushes the solid's index,
+    // leaving pops it; both are undone once the branch is traced.
+    double removedIndex = 0;
+    bool pushed = false, popped = false;
+    if ( !totalInternalReflection ) {
+        if ( entering ) { media.add(materialIndex); pushed = true; }
+        else if ( media.size() > 0 ) { removedIndex = media.get(media.size() - 1); media.remove(media.size() - 1); popped = true; }
+    }
+    ColorRgb color = shadeSecondaryRay(transmittedRay, lights, objects, cache, background, renderContext, recursions, recursionLevel);
+    if ( pushed ) media.remove(media.size() - 1);
+    if ( popped ) media.add(removedIndex);
+    return color;
+}
+
+int SimpleRaytracer::selectNearestThingInRayDirection(const Ray& inRay,java::ArrayList<SimpleBody*>& bodies,RayHit* outHit,RayHit* candidateHit,
+    RayQueryWorkspace* rayQuery)
+{
+    double nearestDistance = 1e308; int nearestIndex = -1; int nearestMesh = -1; int nearestTriangle = -1;
     candidateHit->setStoreRay(false);
-    RaytraceStatistics::recordSceneTraversal();
+    rayQuery->getStatistics().recordSceneTraversal();
     for ( long int i=0; i<bodies.size(); i++ ) {
         candidateHit->resetForDistanceOnly();
-        RaytraceStatistics::recordObjectIntersectionTest();
-        if ( bodies.get(i)->doIntersectionFirstHit(inRay, candidateHit) ) {
+        rayQuery->getStatistics().recordObjectIntersectionTest();
+        if ( bodies.get(i)->doIntersectionFirstHit(inRay, candidateHit, rayQuery) ) {
             double d = candidateHit->getHitDistance();
-            if ( d < nearestDistance && d > VSDK::EPSILON ) { nearestDistance = d; nearestIndex = (int)i; }
+            if ( d < nearestDistance && d > VSDK::EPSILON ) { nearestDistance = d; nearestIndex = (int)i; nearestMesh = candidateHit->getMeshIndex(); nearestTriangle = candidateHit->getTriangleIndex(); }
         }
     }
-    if ( nearestIndex >= 0 && outHit != 0 ) { outHit->resetForDistanceOnly(); outHit->setHitDistance(nearestDistance); }
+    if ( nearestIndex >= 0 && outHit != 0 ) { outHit->resetForDistanceOnly(); outHit->setHitDistance(nearestDistance); outHit->setMeshIndex(nearestMesh); outHit->setTriangleIndex(nearestTriangle); }
     return nearestIndex;
 }
 
 ColorRgb SimpleRaytracer::followRayPath(const Ray& inRay,java::ArrayList<SimpleBody*>& bodies,java::ArrayList<Light*>& lights,Background* background,RenderContext& renderContext,const SceneRenderCache& cache)
 {
     RayHit* hitInfo = &workspace.nearestHit;
-    int nearestIndex = selectNearestThingInRayDirection(inRay, bodies, hitInfo, &workspace.traversalCandidateHit);
+    int nearestIndex = selectNearestThingInRayDirection(inRay, bodies, hitInfo, &workspace.traversalCandidateHit,
+        &workspace.rayQuery);
     if ( nearestIndex >= 0 ) {
         SimpleBody* nearestObject = bodies.get(nearestIndex);
         const SceneObjectRenderData& objectData = cache.objects.get(nearestIndex);
         Ray primaryHitRay = inRay.withT(hitInfo->getHitDistance());
         RayHit* shadingInfo = &workspace.shadingHits[0];
-        prepareSurfaceHit(nearestObject, objectData, primaryHitRay, shadingInfo);
+        prepareSurfaceHit(nearestObject, objectData, primaryHitRay, *hitInfo, shadingInfo);
         return evaluateIlluminationModel(shadingInfo, -inRay.getDirection().x(), -inRay.getDirection().y(), -inRay.getDirection().z(), lights, bodies, cache, background, resolveMaterial(shadingInfo, objectData), renderContext, MAX_RECURSION_LEVEL, 0);
     }
     // No hit: the primary distance is read to export depth buffers
@@ -217,8 +285,22 @@ void SimpleRaytracer::execute(RGBImageUncompressed* inoutViewport,const Renderer
 void SimpleRaytracer::execute(RGBImageUncompressed* inoutViewport,const RendererConfiguration* q,SimpleSceneSnapshot* sceneSnapshot,ProgressMonitor* liveReport,ZBuffer* outDepthmap,const DepthBufferEncoder* depthEncoder,int limx1,int limy1,int limx2,int limy2)
 { execute(inoutViewport, q, sceneSnapshot->getSimpleBodies(), sceneSnapshot->getLights(), sceneSnapshot->getBackground(), sceneSnapshot->getCameraSnapshot(), liveReport, depthEncoder != 0 ? outDepthmap : 0, depthEncoder, limx1, limy1, limx2, limy2); }
 
+void SimpleRaytracer::prepareAccelerationStructures(java::ArrayList<SimpleBody*>& bodies, const RendererConfiguration* q)
+{
+    const TriangleMeshAccelerationMethod method = q != 0 ?
+        q->getMeshAccelerationMethod() : RendererConfiguration().getMeshAccelerationMethod();
+    for ( long int i=0; i<bodies.size(); i++ ) {
+        Geometry* geometry = bodies.get(i)->getGeometry();
+        TriangleMesh* mesh = dynamic_cast<TriangleMesh*>(geometry);
+        if ( mesh != 0 ) { mesh->prepareAccelerationStructure(method); continue; }
+        TriangleMeshGroup* group = dynamic_cast<TriangleMeshGroup*>(geometry);
+        if ( group != 0 ) group->prepareAccelerationStructures(method);
+    }
+}
+
 void SimpleRaytracer::execute(RGBImageUncompressed* inoutViewport,const RendererConfiguration* q,java::ArrayList<SimpleBody*>& bodies,java::ArrayList<Light*>& lights,Background* bg,const CameraSnapshot* cameraSnapshot,ProgressMonitor* liveReport,ZBuffer* outDepthmap,const DepthBufferEncoder* depthEncoder,int limx1,int limy1,int limx2,int limy2)
 {
+    prepareAccelerationStructures(bodies, q);
     RenderContext renderContext = buildRenderContext(q, lights);
     SceneRenderCache cache;
     for ( long int i=0; i<bodies.size(); i++ ) {
@@ -244,7 +326,7 @@ void SimpleRaytracer::execute(RGBImageUncompressed* inoutViewport,const Renderer
             assertSceneUnmodifiedDuringRender(versions, bodies);
             if ( liveReport ) liveReport->update(0, inoutViewport->getYSize(), y);
             for ( int x = tile.getStartX(); x < tile.getEndX(); x++ ) {
-                RaytraceStatistics::recordPrimaryRay();
+                workspace.rayQuery.getStatistics().recordPrimaryRay();
                 Ray ray = generateRay(cameraSnapshot, x, y);
                 ColorRgb color = followRayPath(ray, bodies, lights, bg, renderContext, cache);
                 if ( outDepthmap ) outDepthmap->setDepth(x, y, depthEncoder->encode(ray.getOrigin(), ray.getDirection(), workspace.nearestHit.getHitDistance()));
@@ -253,6 +335,8 @@ void SimpleRaytracer::execute(RGBImageUncompressed* inoutViewport,const Renderer
             }
         }
     }
+    // The counts of this thread reach the totals once per call
+    RaytraceStatistics::merge(workspace.rayQuery.getStatistics());
     if ( liveReport ) liveReport->end();
     delete renderContext.localShader;
 }

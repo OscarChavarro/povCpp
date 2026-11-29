@@ -38,7 +38,7 @@ CsgMorganRulesEvaluator::intersectionCrossings(
     Material *materialOverride)
 {
     java::PriorityQueue<IntersectionCandidate> *localDepthQueue =
-        ray->getIntersectionQueuePool()->pop(128);
+        ray->getIntersectionQueuePool()->pop();
 
     bool anyIntersectionFound = false;
 

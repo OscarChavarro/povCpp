@@ -1,7 +1,8 @@
-#ifndef VITRAL_JAVA_LANG_MATH_H
-#define VITRAL_JAVA_LANG_MATH_H
+#ifndef __VITRAL_JAVA_LANG_MATH__
+#define __VITRAL_JAVA_LANG_MATH__
 
 #include <cmath>
+#include <stdlib.h>
 namespace java {
 class Math {
   public:
@@ -32,6 +33,8 @@ class Math {
     static float pow(float a, float e);
     static double abs(double a);
     static float abs(float a);
+    static int abs(int a);
+    static long abs(long a);
     static int min(int a, int b);
     static int max(int a, int b);
     static float min(float a, float b);
@@ -176,12 +179,24 @@ Math::pow(double a, double e) {
 
 inline double
 Math::abs(double a) {
-    return a < 0.0 ? -a : a;
+    // Same as java.lang.Math.abs: -0.0 yields +0.0 and NaN stays NaN
+    return (a <= 0.0) ? 0.0 - a : a;
 }
 
 inline float
 Math::abs(float a) {
-    return a < 0.0 ? -a : a;
+    // Same as java.lang.Math.abs: -0.0f yields +0.0f and NaN stays NaN
+    return (a <= 0.0f) ? 0.0f - a : a;
+}
+
+inline int
+Math::abs(int a) {
+    return ::abs(a);
+}
+
+inline long
+Math::abs(long a) {
+    return ::labs(a);
 }
 
 inline int

@@ -6,9 +6,10 @@
 #include "vsdk/toolkit/environment/geometry/element/RayHit.h"
 #include "vsdk/toolkit/environment/geometry/element/Vertex.h"
 #include "vsdk/toolkit/environment/geometry/surface/TriangleStripMesh.h"
+#include "vsdk/toolkit/environment/geometry/surface/TriangleMesh.h"
 TriangleStripMesh::TriangleStripMesh() : name("default") {}
 
-double* TriangleStripMesh::calculateMinMaxPositions()
+double* TriangleStripMesh::calculateMinMaxPositions() const
 {
     double* minMax = new double[6];
     double minX = 1e308, minY = 1e308, minZ = 1e308;
@@ -26,7 +27,7 @@ double* TriangleStripMesh::calculateMinMaxPositions()
     return minMax;
 }
 
-double* TriangleStripMesh::getMinMax() { return calculateMinMaxPositions(); }
+double* TriangleStripMesh::getMinMax() const { return calculateMinMaxPositions(); }
 
 const java::ArrayList<Vertex>& TriangleStripMesh::getVertexes() const { return vertexes; }
 Vertex TriangleStripMesh::getVertexAt(int index) const { return vertexes.get(index); }
@@ -53,7 +54,7 @@ static bool intersectTriangle(const Ray& ray, const Vector3Dd& v0, const Vector3
     return false;
 }
 
-Ray* TriangleStripMesh::doIntersectionFirstHit(const Ray& inOut_Ray)
+Ray* TriangleStripMesh::doIntersectionFirstHit(const Ray& inOut_Ray) const
 {
     RayHit hit;
     if (doIntersectionFirstHit(inOut_Ray, &hit) && hit.getRay() != nullptr) {
@@ -62,14 +63,14 @@ Ray* TriangleStripMesh::doIntersectionFirstHit(const Ray& inOut_Ray)
     return nullptr;
 }
 
-bool TriangleStripMesh::doIntersectionFirstHit(const Ray& inRay, RayHit* outHit)
+bool TriangleStripMesh::doIntersectionFirstHit(const Ray& inRay, RayHit* outHit) const
 {
     bool found = false;
     double bestT = 1e308;
     Vector3Dd bestN;
 
     for (long int s = 0; s < strips.size(); s++) {
-        java::ArrayList<int>& strip = strips[s];
+        const java::ArrayList<int>& strip = strips[s];
         if (strip.size() < 3) continue;
         for (long int i = 2; i < strip.size(); i++) {
             int i0 = strip[i-2], i1 = strip[i-1], i2 = strip[i];
@@ -100,8 +101,59 @@ bool TriangleStripMesh::doIntersectionFirstHit(const Ray& inRay, RayHit* outHit)
     return true;
 }
 
-void TriangleStripMesh::doExtraInformation(const Ray& inRay, double inT, RayHit* outData)
+void TriangleStripMesh::doExtraInformation(const Ray& inRay, double inT, RayHit* outData) const
 {
     if (outData == nullptr) return;
     outData->point = inRay.getOrigin().add(inRay.getDirection().multiply(inT));
+}
+
+TriangleMesh* TriangleStripMesh::exportToTriangleMesh()
+{
+    // Java null arrays are the empty lists of the C++ port
+    if ( vertexes.isEmpty() || strips.isEmpty() ) {
+        return nullptr;
+    }
+    TriangleMesh* mesh = new TriangleMesh();
+    int count = 0;
+    int i;
+    int j;
+
+    for ( i = 0; i < strips.size(); i++ ) {
+        if ( strips[i].size() > 2 ) {
+            count += (int)strips[i].size() - 2;
+        }
+    }
+    mesh->initVertexPositionsArray((int)vertexes.size());
+    java::ArrayList<double>& positions = mesh->getVertexPositions();
+    for ( i = 0; i < vertexes.size(); i++ ) {
+        positions[3*i] = vertexes[i].position.x();
+        positions[3*i+1] = vertexes[i].position.y();
+        positions[3*i+2] = vertexes[i].position.z();
+    }
+    java::ArrayList<int> all;
+    for ( i = 0; i < 3*count; i++ ) {
+        all.add(0);
+    }
+    count = 0;
+    for ( i = 0; i < strips.size(); i++ ) {
+        const java::ArrayList<int>& strip = strips[i];
+        for ( j = 2; j < strip.size(); j++ ) {
+            int p0 = (j % 2 == 0) ? strip[j-2] : strip[j-1];
+            int p1 = (j % 2 == 0) ? strip[j-1] : strip[j-2];
+            int p2 = strip[j];
+            if ( p0 == p1 || p1 == p2 || p0 == p2 ) {
+                continue;
+            }
+            all[3*count] = p0;
+            all[3*count+1] = p1;
+            all[3*count+2] = p2;
+            count++;
+        }
+    }
+    mesh->initTriangleArrays(count);
+    java::ArrayList<int>& indexes = mesh->getTriangleIndexes();
+    for ( i = 0; i < 3*count; i++ ) {
+        indexes[i] = all[i];
+    }
+    return mesh;
 }

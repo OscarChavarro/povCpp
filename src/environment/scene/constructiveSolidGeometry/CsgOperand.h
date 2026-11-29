@@ -116,7 +116,7 @@ class CsgOperand : public PovrayBody {
         }
 
         java::PriorityQueue<IntersectionCandidate> *localDepthQueue =
-            ray->getIntersectionQueuePool()->pop(128);
+            ray->getIntersectionQueuePool()->pop();
         // Build a local-space ray clone only when this operand actually carries
         // a transform. The clone is consumed solely by the geometry call below,
         // so when there is no transform the geometry can intersect the parent

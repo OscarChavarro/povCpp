@@ -3,6 +3,7 @@
 #include "java/lang/Math.h"
 #include "java/lang/IllegalStateException.h"
 #include "java/util/ArrayList.txx"
+#include "vsdk/toolkit/common/memoryManagement/HeapArrayAllocator.h"
 #include "vsdk/toolkit/common/numerics/FloatingInterval.h"
 #include "vsdk/toolkit/environment/geometry/element/GeometryBounds.h"
 #include "vsdk/toolkit/environment/geometry/element/Ray.h"
@@ -10,25 +11,60 @@
 #include "vsdk/toolkit/environment/geometry/element/RayCrossing.h"
 #include "vsdk/toolkit/environment/geometry/element/RayHit.h"
 #include "vsdk/toolkit/environment/geometry/element/RaySolidClassification.h"
+#include "vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/PolyhedralBoundedSolidMeshConstructions.h"
 #include "vsdk/toolkit/environment/geometry/volume/Box.h"
 #include "vsdk/toolkit/environment/geometry/volume/HeightFieldSolid.h"
+
+/** `values`, in a new array of the allocator */
+static void
+copyHeights(ArrayAllocator *allocator, const java::ArrayList<float> &values,
+    java::ArrayList<float> &outArray)
+{
+    java::ArrayList<float> copy;
+    allocator->allocateFloat32(copy, values.size());
+    for (long int i = 0; i < values.size(); i++) {
+        copy[i] = values[i];
+    }
+    outArray = copy;
+}
+
+void HeightFieldSolid::setArrayAllocator(ArrayAllocator *inArrayAllocator)
+{
+    arrayAllocator = inArrayAllocator;
+    copyHeights(arrayAllocator, heights, heights);
+}
+
+ArrayAllocator *HeightFieldSolid::getArrayAllocator() const
+{
+    return arrayAllocator;
+}
+
+int HeightFieldSolid::getSizeInBytes() const
+{
+    return (int)heights.size() * FLOAT_SIZE_IN_BYTES +
+        (int)blocks.size() * (2 * DOUBLE_SIZE_IN_BYTES + POINTER_SIZE_IN_BYTES) +
+        4 * LONG_SIZE_IN_BYTES + 2 * DOUBLE_SIZE_IN_BYTES +
+        2 * VECTOR3D_SIZE_IN_BYTES + 3 * POINTER_SIZE_IN_BYTES + BYTE_SIZE_IN_BYTES;
+}
 
 HeightFieldSolid::HeightFieldSolid(long columnCount, long rowCount, const Vector3Dd& minimumCorner,
     const Vector3Dd& maximumCorner) :
     columns(columnCount < 2 ? 2 : columnCount), rows(rowCount < 2 ? 2 : rowCount), heights(),
+    arrayAllocator(HeapArrayAllocator::getInstance()),
     minimum(minimumCorner), maximum(maximumCorner), blockSize(0), inverseBlockSize(0),
     blockColumns(0), blockRows(0), blocks(), blocksValid(false)
 {
-    heights.reserve(columns*rows);
-    for (long i = 0; i < columns*rows; i++) heights.add(0.0f);
+    arrayAllocator->allocateFloat32(heights, columns*rows);
 }
 
 HeightFieldSolid::HeightFieldSolid(const HeightFieldSolid& other) :
-    Solid(other), columns(other.columns), rows(other.rows), heights(other.heights),
+    Solid(other), columns(other.columns), rows(other.rows), heights(),
+    arrayAllocator(other.arrayAllocator),
     minimum(other.minimum), maximum(other.maximum), blockSize(other.blockSize),
     inverseBlockSize(other.inverseBlockSize), blockColumns(other.blockColumns),
     blockRows(other.blockRows), blocks(other.blocks), blocksValid(other.blocksValid)
 {
+    copyHeights(arrayAllocator, other.heights, heights);
 }
 
 HeightFieldSolid& HeightFieldSolid::operator=(const HeightFieldSolid& other)
@@ -37,7 +73,8 @@ HeightFieldSolid& HeightFieldSolid::operator=(const HeightFieldSolid& other)
         Solid::operator=(other);
         columns = other.columns;
         rows = other.rows;
-        heights = other.heights;
+        arrayAllocator = other.arrayAllocator;
+        copyHeights(arrayAllocator, other.heights, heights);
         minimum = other.minimum;
         maximum = other.maximum;
         blockSize = other.blockSize;
@@ -416,8 +453,8 @@ int HeightFieldSolid::intersectHfNode(const Vector3Dd& origin, const Vector3Dd& 
     blockSize = this->blockSize;
     invBlkSize = this->inverseBlockSize;
 
-    xSize = abs((int)(ex * invBlkSize) - (int)(sx * invBlkSize));
-    zSize = abs((int)(ez * invBlkSize) - (int)(sz * invBlkSize));
+    xSize = java::Math::abs((int)(ex * invBlkSize) - (int)(sx * invBlkSize));
+    zSize = java::Math::abs((int)(ez * invBlkSize) - (int)(sz * invBlkSize));
     length = xSize + zSize;
 
     curr = &temp1;
@@ -1067,13 +1104,13 @@ void HeightFieldSolid::getBounds(GeometryBounds& result) const
     if (!result.setFinite(minimum, Vector3Dd(maximum.x(), top, maximum.z()))) result.setIndeterminate();
 }
 
-bool HeightFieldSolid::doIntersectionFirstHit(const Ray& ray, RayHit* hit)
+bool HeightFieldSolid::doIntersectionFirstHit(const Ray& ray, RayHit* hit) const
 {
     return queryFirstHit(ray, RayCrossingQuery(1e-9, java::Double::POSITIVE_INFINITY), hit) ==
         RayFirstHitStatus::Hit;
 }
 
-void HeightFieldSolid::doExtraInformation(const Ray& ray, double t, RayHit* hit)
+void HeightFieldSolid::doExtraInformation(const Ray& ray, double t, RayHit* hit) const
 {
     if (!hit) return;
     hit->beginDetailEvaluation();
@@ -1099,7 +1136,7 @@ int HeightFieldSolid::doContainmentTest(const Vector3Dd& point, double tolerance
     throw java::IllegalStateException("Height field containment cannot be represented by the legacy integer result");
 }
 
-double* HeightFieldSolid::getMinMax()
+double* HeightFieldSolid::getMinMax() const
 {
     GeometryBounds bounds;
     getBounds(bounds);
@@ -1107,4 +1144,137 @@ double* HeightFieldSolid::getMinMax()
         return new double[6]{bounds.getMinimum().x(), bounds.getMinimum().y(), bounds.getMinimum().z(),
             bounds.getMaximum().x(), bounds.getMaximum().y(), bounds.getMaximum().z()};
     return new double[6]{-1e308,-1e308,-1e308,1e308,1e308,1e308};
+}
+
+//= Boundary representation =============================================
+
+PolyhedralBoundedSolid* HeightFieldSolid::exportToPolyhedralBoundedSolid()
+{
+    if ( !isValid() ) {
+        return nullptr;
+    }
+    java::ArrayList<double> xs = boxGridCoordinates(minimum.x(), maximum.x());
+    java::ArrayList<double> zs = boxGridCoordinates(minimum.z(), maximum.z());
+    int nx = (int)xs.size();
+    int nz = (int)zs.size();
+    double bottom = minimum.y();
+    double lowest = bottom + 1.0e-3 * (maximum.y() - minimum.y());
+    java::ArrayList<Vector3Dd> positions;
+    java::ArrayList<java::ArrayList<int> > polygons;
+
+    // Surface vertices (i, k) at index i + nx*k
+    for ( int k = 0; k < nz; k++ ) {
+        for ( int i = 0; i < nx; i++ ) {
+            double h = evaluateHeight(xs[i], zs[k]);
+            h = java::Math::max(lowest, java::Math::min(maximum.y(), h));
+            positions.add(Vector3Dd(xs[i], h, zs[k]));
+        }
+    }
+    // Bottom corners
+    int b00 = (int)positions.size();
+    positions.add(Vector3Dd(xs[0], bottom, zs[0]));
+    int b10 = (int)positions.size();
+    positions.add(Vector3Dd(xs[nx - 1], bottom, zs[0]));
+    int b01 = (int)positions.size();
+    positions.add(Vector3Dd(xs[0], bottom, zs[nz - 1]));
+    int b11 = (int)positions.size();
+    positions.add(Vector3Dd(xs[nx - 1], bottom, zs[nz - 1]));
+
+    Vector3Dd up(0, 1, 0);
+    for ( int k = 0; k < nz - 1; k++ ) {
+        for ( int i = 0; i < nx - 1; i++ ) {
+            int v00 = i + nx * k;
+            int v10 = (i + 1) + nx * k;
+            int v01 = i + nx * (k + 1);
+            int v11 = (i + 1) + nx * (k + 1);
+            java::ArrayList<int> first;
+            first.add(v00);
+            first.add(v01);
+            first.add(v10);
+            addPolygon(positions, polygons, first, up);
+            java::ArrayList<int> second;
+            second.add(v10);
+            second.add(v01);
+            second.add(v11);
+            addPolygon(positions, polygons, second, up);
+        }
+    }
+
+    // Sides: the profile of the surface and two bottom corners
+    java::ArrayList<int> side;
+    for ( int k = 0; k < nz; k++ ) {
+        side.add(nx * k);
+    }
+    side.add(b01);
+    side.add(b00);
+    addPolygon(positions, polygons, side, Vector3Dd(-1, 0, 0));
+    side = java::ArrayList<int>();
+    for ( int k = 0; k < nz; k++ ) {
+        side.add((nx - 1) + nx * k);
+    }
+    side.add(b11);
+    side.add(b10);
+    addPolygon(positions, polygons, side, Vector3Dd(1, 0, 0));
+    side = java::ArrayList<int>();
+    for ( int i = 0; i < nx; i++ ) {
+        side.add(i);
+    }
+    side.add(b10);
+    side.add(b00);
+    addPolygon(positions, polygons, side, Vector3Dd(0, 0, -1));
+    side = java::ArrayList<int>();
+    for ( int i = 0; i < nx; i++ ) {
+        side.add(i + nx * (nz - 1));
+    }
+    side.add(b11);
+    side.add(b01);
+    addPolygon(positions, polygons, side, Vector3Dd(0, 0, 1));
+    java::ArrayList<int> base;
+    base.add(b00);
+    base.add(b10);
+    base.add(b11);
+    base.add(b01);
+    addPolygon(positions, polygons, base, Vector3Dd(0, -1, 0));
+
+    return PolyhedralBoundedSolidMeshConstructions::createFromPolygonMesh(
+        positions, polygons);
+}
+
+java::ArrayList<double> HeightFieldSolid::boxGridCoordinates(double low,
+    double high)
+{
+    java::ArrayList<double> list;
+    list.add(low);
+    for ( double c = java::Math::floor(low) + 1; c < high; c += 1.0 ) {
+        if ( c - low > 1.0e-9 && high - c > 1.0e-9 ) {
+            list.add(c);
+        }
+    }
+    list.add(high);
+    return list;
+}
+
+void HeightFieldSolid::addPolygon(const java::ArrayList<Vector3Dd>& positions,
+    java::ArrayList<java::ArrayList<int> >& polygons,
+    java::ArrayList<int> polygon, const Vector3Dd& outward)
+{
+    double x = 0;
+    double y = 0;
+    double z = 0;
+    long n = polygon.size();
+    for ( long i = 0; i < n; i++ ) {
+        const Vector3Dd& p = positions[polygon[i]];
+        const Vector3Dd& q = positions[polygon[(i + 1) % n]];
+        x += (p.y() - q.y()) * (p.z() + q.z());
+        y += (p.z() - q.z()) * (p.x() + q.x());
+        z += (p.x() - q.x()) * (p.y() + q.y());
+    }
+    if ( Vector3Dd(x, y, z).dotProduct(outward) < 0 ) {
+        for ( long i = 0, j = n - 1; i < j; i++, j-- ) {
+            int tmp = polygon[i];
+            polygon[i] = polygon[j];
+            polygon[j] = tmp;
+        }
+    }
+    polygons.add(polygon);
 }

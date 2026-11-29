@@ -16,7 +16,14 @@ Arrow::Arrow(double bl, double hl, double br, double hr)
     : baseLength(bl), headLength(hl), baseRadius(br), headRadius(hr) {
     baseCylinder = new Cone(baseRadius, baseRadius, baseLength);
     headCone = new Cone(headRadius, 0, headLength);
-    lastElement = baseCylinder;
+    addControlSpecification("double;baseLength;(0, INFINITE)",
+        &Arrow::getBaseLength, &Arrow::setBaseLength);
+    addControlSpecification("double;headLength;(0, INFINITE)",
+        &Arrow::getHeadLength, &Arrow::setHeadLength);
+    addControlSpecification("double;baseRadius;(0, INFINITE)",
+        &Arrow::getBaseRadius, &Arrow::setBaseRadius);
+    addControlSpecification("double;headRadius;(0, INFINITE)",
+        &Arrow::getHeadRadius, &Arrow::setHeadRadius);
 }
 
 Arrow::~Arrow() {
@@ -33,7 +40,7 @@ void Arrow::setBaseRadius(double val) { baseRadius = val; baseCylinder->setBotto
 double Arrow::getHeadRadius() const { return headRadius; }
 void Arrow::setHeadRadius(double val) { headRadius = val; headCone->setBottomRadius(val); }
 
-Ray* Arrow::doIntersectionFirstHit(const Ray& inOutRay) {
+Ray* Arrow::doIntersectionFirstHit(const Ray& inOutRay) const {
     Vector3Dd tr(0,0,-baseLength);
     Ray headRay(inOutRay.getOrigin().add(tr), inOutRay.getDirection());
     Ray baseRay(inOutRay);
@@ -44,12 +51,10 @@ Ray* Arrow::doIntersectionFirstHit(const Ray& inOutRay) {
     Ray* result = nullptr;
     if ((baseHit != nullptr && headHit == nullptr) ||
         (baseHit != nullptr && headHit != nullptr && baseHit->getT() < headHit->getT())) {
-        lastElement = baseCylinder;
         result = new Ray(inOutRay.withT(baseHit->getT()));
     }
     else if ((baseHit == nullptr && headHit != nullptr) ||
              (baseHit != nullptr && headHit != nullptr && headHit->getT() < baseHit->getT())) {
-        lastElement = headCone;
         result = new Ray(inOutRay.withT(headHit->getT()));
     }
 
@@ -58,7 +63,7 @@ Ray* Arrow::doIntersectionFirstHit(const Ray& inOutRay) {
     return result;
 }
 
-bool Arrow::doIntersectionDistanceOnly(const Ray& inRay, RayHit* outHit) {
+bool Arrow::doIntersectionDistanceOnly(const Ray& inRay, RayHit* outHit) const {
     Vector3Dd shiftedHeadOrigin(inRay.getOrigin().x(), inRay.getOrigin().y(), inRay.getOrigin().z() - baseLength);
     Ray shiftedHeadRay(shiftedHeadOrigin, inRay.getDirection(), inRay.getT());
 
@@ -86,7 +91,7 @@ bool Arrow::doIntersectionDistanceOnly(const Ray& inRay, RayHit* outHit) {
     return true;
 }
 
-bool Arrow::doIntersectionFirstHit(const Ray& inRay, RayHit* outHit) {
+bool Arrow::doIntersectionFirstHit(const Ray& inRay, RayHit* outHit) const {
     if (outHit == nullptr || !outHit->needsAnySurfaceData()) {
         return doIntersectionDistanceOnly(inRay, outHit);
     }
@@ -117,13 +122,13 @@ bool Arrow::doIntersectionFirstHit(const Ray& inRay, RayHit* outHit) {
     return true;
 }
 
-void Arrow::doExtraInformation(const Ray& inRay, double inT, RayHit* outData) {
+void Arrow::doExtraInformation(const Ray& inRay, double inT, RayHit* outData) const {
     if (outData == nullptr) return;
     RayHit hit;
     if (doIntersectionFirstHit(inRay.withT(inT), &hit)) outData->clone(hit);
 }
 
-double* Arrow::getMinMax() {
+double* Arrow::getMinMax() const {
     double* m = new double[6];
     double r = baseRadius > headRadius ? baseRadius : headRadius;
     m[0]=-r; m[1]=-r; m[2]=0; m[3]=r; m[4]=r; m[5]=baseLength+headLength;
