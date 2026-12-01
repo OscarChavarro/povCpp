@@ -18,6 +18,7 @@ double ShadowTransmittance::evaluate(
 
     RayHit* shadowCandidateHit = workspace->shadowCandidateHit();
     shadowCandidateHit->setStoreRay(false);
+    workspace->rayStatistics.recordShadowRay();
 
     double factor = 1.0;
     for ( long int i = 0; i < objects.size(); i++ ) {

@@ -15,7 +15,7 @@ MirrorReflectionShader::shade(const PovRayMaterial *texture, const Vector3Dd *in
     double normalComponent;
 
     if (texture->getObjectReflection() != 0.0) {
-        traceService->getStatistics()->incrementReflectedRaysTraced();
+        traceService->getStatistics()->getRayStatistics()->recordReflectedRay();
         normalComponent = ray->getDirection().dotProduct(*surfaceNormal);
         if (normalComponent < 0.0) {
             localNormal = *surfaceNormal;

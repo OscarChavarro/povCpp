@@ -144,7 +144,7 @@ DirectLightShader::shade(const PovRayMaterial *texture, const Vector3Dd *interse
                     continue;
                 }
 
-                stats.incrementShadowRayTests();
+                stats.getRayStatistics()->recordShadowRay();
                 if (traceShadowObject(
                     bakedScene,
                     objectIndex,
@@ -161,7 +161,7 @@ DirectLightShader::shade(const PovRayMaterial *texture, const Vector3Dd *interse
                 !intersectionFound && i >= 0;
                 i--) {
                 const int objectIndex = unboundedShadowObjects[i];
-                stats.incrementShadowRayTests();
+                stats.getRayStatistics()->recordShadowRay();
                 if (traceShadowObject(
                     bakedScene,
                     objectIndex,

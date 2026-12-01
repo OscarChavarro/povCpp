@@ -114,3 +114,44 @@ TEST(ParallelRaytracerTest, given_defaultConstructor_when_created_then_usesOneTh
     EXPECT_EQ(raytracer.getNumberOfThreads(), 1);
 #endif
 }
+
+TEST(ParallelRaytracerTest, given_scene_when_raytracingInParallel_then_rayStatisticsEqualSerial) {
+    // Arrange
+    int width = 97;
+    int height = 61;
+    SimpleScene scene;
+    fillScene(&scene);
+    SimpleSceneSnapshot* snapshot = scene.exportToSimpleSceneSnapshot(width, height);
+    RendererConfiguration quality;
+    RGBImageUncompressed image;
+    ParallelRaytracer parallelRaytracer(4);
+    image.init(width, height);
+
+    // Action
+    SimpleRaytracer serialRaytracer;
+    serialRaytracer.execute(&image, &quality, snapshot, 0, 0);
+    parallelRaytracer.execute(&image, &quality, snapshot, false);
+    // Each call reports its own rays, not the sum of the calls
+    parallelRaytracer.execute(&image, &quality, snapshot, false);
+    parallelRaytracer.dispose();
+
+    // Assert: diffuse bodies spawn no secondary rays, so there is one
+    // nearest-hit ray per pixel, plus shadow rays from the lit points
+    const RenderRayStatistics& serial = serialRaytracer.getRayStatistics();
+    const RenderRayStatistics& parallel = parallelRaytracer.getRayStatistics();
+    EXPECT_EQ(serial.getRays(), (long long)width * height);
+    EXPECT_GT(serial.getShadowRays(), 0);
+    EXPECT_EQ(serial.getReflectedRays(), 0);
+    EXPECT_EQ(serial.getRefractedRays(), 0);
+    EXPECT_EQ(serial.getTransmittedRays(), 0);
+    EXPECT_EQ(parallel.getRays(), serial.getRays());
+    EXPECT_EQ(parallel.getShadowRays(), serial.getShadowRays());
+    EXPECT_EQ(parallel.getReflectedRays(), serial.getReflectedRays());
+    EXPECT_EQ(parallel.getRefractedRays(), serial.getRefractedRays());
+    EXPECT_EQ(parallel.getTransmittedRays(), serial.getTransmittedRays());
+
+    serialRaytracer.clearRayStatistics();
+    EXPECT_EQ(serialRaytracer.getRayStatistics().getRays(), 0);
+
+    delete snapshot;
+}

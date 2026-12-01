@@ -3,6 +3,7 @@
 
 #include "java/util/ArrayList.h"
 #include "vsdk/toolkit/common/color/ColorRgb.h"
+#include "vsdk/toolkit/common/statistics/RenderRayStatistics.h"
 #include "vsdk/toolkit/environment/geometry/element/RayHit.h"
 #include "vsdk/toolkit/environment/geometry/RayQueryWorkspace.h"
 class TraceWorkspace {
@@ -20,6 +21,8 @@ public:
     java::ArrayList<double> mediumIndices;
     /** Scratch of the ray queries (traversal stacks) */
     RayQueryWorkspace rayQuery;
+    /** Rays traced with this workspace, by purpose (always counted) */
+    RenderRayStatistics rayStatistics;
 
     TraceWorkspace();
     explicit TraceWorkspace(int maxRecursionLevel);

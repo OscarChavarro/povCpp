@@ -71,6 +71,15 @@ public:
     virtual ~SimpleRaytracer() {}
 
     /**
+    Rays traced by the `execute` calls of this raytracer since it was
+    created or cleared: nearest-hit rays (camera and secondary), shadow rays
+    (one per light sample) and the reflected, refracted and transmitted
+    rays spawned at the surfaces.
+    */
+    const RenderRayStatistics& getRayStatistics() const;
+    void clearRayStatistics();
+
+    /**
     Builds (single threaded) the ray acceleration structures of the triangle
     meshes of the bodies for `RendererConfiguration::getMeshAccelerationMethod`
     (null configuration: the default method). `execute` calls it; a

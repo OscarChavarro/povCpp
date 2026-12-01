@@ -25,7 +25,7 @@ TransmissionRefractionShader::shade(PovRayMaterial *texture, const Vector3Dd *in
         newRay.setConfig(ray->getConfig());
         newRay.setIntersectionQueuePool(ray->getIntersectionQueuePool());
         traceLevel++;
-        traceService->getStatistics()->incrementTransmittedRaysTraced();
+        traceService->getStatistics()->getRayStatistics()->recordTransmittedRay();
         tempColor.setR(0.0); tempColor.setG(0.0); tempColor.setB(0.0); tempColor.setA(0);
         newRay.setQuadricConstantsCached(false);
         traceService->trace(&newRay, &tempColor);
@@ -34,7 +34,7 @@ TransmissionRefractionShader::shade(PovRayMaterial *texture, const Vector3Dd *in
         color->setG(color->getG() + tempColor.getG());
         color->setB(color->getB() + tempColor.getB());
     } else {
-        traceService->getStatistics()->incrementRefractedRaysTraced();
+        traceService->getStatistics()->getRayStatistics()->recordRefractedRay();
         normalComponent = ray->getDirection().dotProduct(*surfaceNormal);
         if (normalComponent <= 0.0) {
             localNormal = Vector3Dd(

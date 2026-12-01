@@ -1,4 +1,4 @@
-vitral 8d6d191fd0e1f12228a339df42522da25538eb0f
-committed 2026-11-29T19:57:27+01:00
+vitral 29d98de32016651b556fd37005dd6e98f14e7424
+committed 2026-11-30T15:37:30+01:00
 path cpp/base
-selection latest VITRAL commit not newer than this commit
+selection latest VITRAL commit plus its uncommitted cpp/base changes of 2026-12-01 (RenderRayStatistics and the ray counters of SimpleRaytracer/ParallelRaytracer); update this pin when VITRAL commits them

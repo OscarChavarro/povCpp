@@ -391,7 +391,7 @@ RenderEngine::trace(RenderWorker &localWorker, RayWithTracingState *localRay, Co
     IntersectionCandidate newIntersection;
     bool intersectionFound;
 
-    localWorker.getTraceService()->getStatistics()->incrementNumberOfRays();
+    localWorker.getTraceService()->getStatistics()->getRayStatistics()->recordRay();
     color->setR(0.0); color->setG(0.0); color->setB(0.0); color->setA(0);
 
     intersectionFound = false;

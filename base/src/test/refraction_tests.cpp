@@ -145,3 +145,48 @@ TEST(RefractionRender, given_glassWithIndexOfAir_when_raytracing_then_sphereIsIn
     EXPECT_NE(corner.getR(), center.getR());
     delete snapshot;
 }
+
+TEST(RefractionRender, given_clearAndGlassSpheres_when_raytracing_then_secondaryRaysAreCounted) {
+    int width = 41;
+    int height = 41;
+    SimpleScene scene;
+    Camera* camera = new Camera();
+    camera->setPosition(Vector3Dd(-5, -5, 5));
+    camera->setRotation(Matrix4x4d().eulerAnglesRotation(
+        java::Math::toRadians(45), java::Math::toRadians(-35), 0));
+    SimpleBackground* background = new SimpleBackground();
+    background->setColor(0.2, 0.6, 0.4);
+    scene.addCamera(camera);
+    scene.addBackground(background);
+    scene.addLight(new AmbientLight(ColorRgb(1, 1, 1)));
+    SimpleMaterial clear;
+    clear = clear.withRefractionCoefficient(1.0).withIndexOfRefraction(1.0);
+    scene.addBody(createSphere(Vector3Dd(0, 0, 0), clear));
+    RendererConfiguration quality;
+    RGBImageUncompressed image;
+    image.init(width, height);
+
+    // Index of air: the rays cross the sphere without bending
+    SimpleSceneSnapshot* snapshot = scene.exportToSimpleSceneSnapshot(width, height);
+    SimpleRaytracer raytracer;
+    raytracer.execute(&image, &quality, snapshot, 0, 0);
+    delete snapshot;
+    RenderRayStatistics clearRays = raytracer.getRayStatistics();
+    EXPECT_GT(clearRays.getTransmittedRays(), 0);
+    EXPECT_EQ(clearRays.getRefractedRays(), 0);
+    EXPECT_EQ(clearRays.getReflectedRays(), 0);
+    // Every secondary ray is traced for its nearest hit as the camera rays
+    EXPECT_EQ(clearRays.getRays(), (long long)width * height + clearRays.getTransmittedRays());
+
+    // Glass: the same paths are bent (and may be totally reflected inside)
+    raytracer.clearRayStatistics();
+    scene.getSimpleBodies()[0]->setMaterial(new SimpleMaterial(glass(1.0)));
+    snapshot = scene.exportToSimpleSceneSnapshot(width, height);
+    raytracer.execute(&image, &quality, snapshot, 0, 0);
+    delete snapshot;
+    const RenderRayStatistics& glassRays = raytracer.getRayStatistics();
+    EXPECT_GT(glassRays.getRefractedRays(), 0);
+    EXPECT_EQ(glassRays.getTransmittedRays(), 0);
+    EXPECT_EQ(glassRays.getRays(), (long long)width * height + glassRays.getReflectedRays()
+        + glassRays.getRefractedRays() + glassRays.getTransmittedRays());
+}

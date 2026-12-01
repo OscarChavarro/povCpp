@@ -67,6 +67,62 @@ TEST(AxisAlignedBoundingBox, CombinationsAndUnboundedState) {
     EXPECT_FALSE(a.containsPointWithTolerance(Vector3Dd(2.2, 1, 1), 0.1));
 }
 
+TEST(AxisAlignedBoundingBox, MeasuresMarginsCornersAndPlaneSides) {
+    AxisAlignedBoundingBox b(Vector3Dd(1, -1, 1), Vector3Dd(3, 1, 4));
+    EXPECT_DOUBLE_EQ(3.0, b.maxExtent());
+    EXPECT_DOUBLE_EQ(2.0, AxisAlignedBoundingBox(Vector3Dd(0, 0, 0), Vector3Dd(2, 2, 1)).maxExtent());
+
+    // Extents (2, 2, 3) at half: margins 1.25 (the minimum), 1.25 and 1.5
+    AxisAlignedBoundingBox grown = b.expandedByRelativeMargin(0.5, 1.25);
+    EXPECT_EQ(Vector3Dd(-0.25, -2.25, -0.5), grown.getMin());
+    EXPECT_EQ(Vector3Dd(4.25, 2.25, 5.5), grown.getMax());
+
+    Vector3Dd c[8];
+    b.corners(c);
+    EXPECT_EQ(Vector3Dd(1, -1, 1), c[0]);
+    EXPECT_EQ(Vector3Dd(3, -1, 1), c[1]);
+    EXPECT_EQ(Vector3Dd(1, 1, 1), c[2]);
+    EXPECT_EQ(Vector3Dd(3, 1, 4), c[7]);
+
+    AxisAlignedBoundingBox touching(Vector3Dd(3, 1, 4), Vector3Dd(5, 5, 5));
+    AxisAlignedBoundingBox apart(Vector3Dd(3.5, 0, 0), Vector3Dd(5, 5, 5));
+    EXPECT_FALSE(b.isDisjointFrom(touching));
+    EXPECT_TRUE(b.isDisjointFrom(apart));
+    EXPECT_TRUE(apart.isDisjointFrom(b));
+
+    // Plane x = 3: the box lies on its back side, touching it
+    EXPECT_TRUE(b.isBehindPlane(Vector3Dd(1, 0, 0), -3.0));
+    EXPECT_FALSE(b.isBehindPlane(Vector3Dd(1, 0, 0), -2.5));
+    EXPECT_TRUE(b.isBehindPlane(Vector3Dd(-1, 0, 0), 0.5));
+}
+
+TEST(AxisAlignedBoundingBox, ClipRaySegmentReturnsTheClippedInterval) {
+    AxisAlignedBoundingBox box(Vector3Dd(2, -1, -1), Vector3Dd(4, 1, 1));
+    Ray ray(Vector3Dd(0, 0, 0), Vector3Dd(1, 0, 0));
+
+    double tMin = 0.0;
+    double tMax = 10.0;
+    EXPECT_TRUE(box.clipRaySegment(ray, &tMin, &tMax, 0.0));
+    EXPECT_DOUBLE_EQ(2.0, tMin);
+    EXPECT_DOUBLE_EQ(4.0, tMax);
+
+    tMin = 0.0;
+    tMax = 1.5;
+    EXPECT_FALSE(box.clipRaySegment(ray, &tMin, &tMax, 0.0));
+
+    // Inside the box the whole interval survives: not reported as a crossing
+    tMin = 2.5;
+    tMax = 3.0;
+    EXPECT_FALSE(box.clipRaySegment(ray, &tMin, &tMax, 0.0));
+
+    // A zero direction component tests the origin against that slab
+    Ray above(Vector3Dd(0, 2, 0), Vector3Dd(1, 0, 0));
+    tMin = 0.0;
+    tMax = 10.0;
+    EXPECT_FALSE(box.clipRaySegment(above, &tMin, &tMax, 0.0));
+    EXPECT_FALSE(box.clipRaySegment(ray, nullptr, &tMax, 0.0));
+}
+
 TEST(AxisAlignedBoundingBox, TransformedCornersEncloseThePlacedBox) {
     Matrix4x4d translation;
     translation = translation.translation(10, 0, 0);

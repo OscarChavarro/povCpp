@@ -655,9 +655,12 @@ semantics.
 ## 12. Statistics and hot-path allocation
 
 povCpp `PovRayRenderStatistics` (`src/render/shaders/PovRayRenderStatistics.h`)
-is per-render/per-task and records POV-specific counters: ray totals, shadow
-tests, reflected/refracted/transmitted rays and related values, plus two
-embedded sub-objects: `SolidTextureStatistics` for texture-specific counts,
+is per-render/per-task and records POV-specific counters (pixels,
+super-sampled pixels, time) plus three embedded sub-objects: VITRAL's
+`RenderRayStatistics` for the ray totals, shadow ray tests and
+reflected/refracted/transmitted rays (shared with VITRAL's `SimpleRaytracer`
+and RenderPark since 2026-12-01; POV-Ray counts one shadow ray per tested
+object), `SolidTextureStatistics` for texture-specific counts,
 and `GeometryStatistics` (`base/src/main/vsdk/toolkit/common/statistics/`,
 alongside `SolidTextureStatistics`, built into `vitral_base`) for the
 per-primitive test/success pair counters and bounding/clipping region
@@ -669,7 +672,8 @@ already threads through the whole shader call chain (`RayShaderPipeline` →
 `TransmissionRefractionShader`).
 
 VITRAL `RaytraceStatistics` exposes static recorders for ray categories and
-object intersection tests.
+object intersection tests (acceleration structure profiling, switched on by
+a property); the always-on ray counts by purpose are `RenderRayStatistics`.
 
 povCpp uses `PriorityQueuePool<IntersectionCandidate>` to avoid allocating a
 new queue for every intersection operation. VITRAL uses reusable hit/workspace
@@ -683,9 +687,9 @@ with `SolidTextureStatistics` in the shared `base/` location, but unlike
 `GeometryStatistics` yet: it is positioned for sharing, not yet actually
 shared.
 
-Required alignment item: no direct 1:1 statistics mapping exists. A shared
-statistics layer needs a common event taxonomy against VITRAL's
-`RaytraceStatistics`.
+Alignment: the ray counts by purpose map 1:1 to `RenderRayStatistics`
+(each task owns one, reduced with `add`). The per-primitive counters and the
+profiling recorders of `RaytraceStatistics` still have no common taxonomy.
 
 ---
 
@@ -706,7 +710,7 @@ statistics layer needs a common event taxonomy against VITRAL's
 | Renderer config | derives from VITRAL base plus POV flags | base display/render vocabulary | partially aligned |
 | Bounding API | `BoundingVolumeHierarchy *createBoundingVolume()` on `Geometry` | `double* getMinMax()` on `Geometry` | owner aligned; contract/return type divergent |
 | Camera storage | VITRAL `CameraSnapshot` | `CameraSnapshot` | shared storage, generator semantics differ |
-| Statistics (render-level) | `PovRayRenderStatistics`, per-instance/per-task POV counters | static raytrace recorders | divergent |
+| Statistics (render-level) | `PovRayRenderStatistics`, per-task, rays in VITRAL `RenderRayStatistics` | `RenderRayStatistics` per `TraceWorkspace`, summed by `ParallelRaytracer` | aligned (ray counts); POV pixel/time counters local |
 | Statistics (per-primitive) | `GeometryStatistics`, colocated in `base/` with `SolidTextureStatistics` | static raytrace recorders | positioned for sharing, not yet consumed by VITRAL-side code |
 
 ---

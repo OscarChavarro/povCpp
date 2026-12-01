@@ -37,6 +37,16 @@ SimpleRaytracer::SimpleRaytracer() : workspace(MAX_RECURSION_LEVEL)
 {
 }
 
+const RenderRayStatistics& SimpleRaytracer::getRayStatistics() const
+{
+    return workspace.rayStatistics;
+}
+
+void SimpleRaytracer::clearRayStatistics()
+{
+    workspace.rayStatistics.clear();
+}
+
 bool SimpleRaytracer::hasNonAmbientLights(java::ArrayList<Light*>& lights)
 { for (long int i=0;i<lights.size();i++) if (lights.get(i) && !lights.get(i)->isAmbient()) return true; return false; }
 
@@ -148,6 +158,7 @@ ColorRgb SimpleRaytracer::evaluateIlluminationModel(RayHit* info,double viewX,do
             Vector3Dd reflect(rx, ry, rz);
             Vector3Dd poffset(info->point.x() + VSDK::EPSILON*rx, info->point.y() + VSDK::EPSILON*ry, info->point.z() + VSDK::EPSILON*rz);
             Ray reflectedRay(poffset, reflect);
+            workspace.rayStatistics.recordReflectedRay();
             ColorRgb rcolor = shadeSecondaryRay(reflectedRay, lights, objects, cache, background, renderContext, recursions, recursionLevel);
             outR += rcolor.r() * kr; outG += rcolor.g() * kr; outB += rcolor.b() * kr;
         }
@@ -208,6 +219,11 @@ ColorRgb SimpleRaytracer::shadeTransmission(RayHit* info,double viewX,double vie
     bool totalInternalReflection = !SnellRefraction::refract(towardViewer, normal, n1 / n2, &direction);
     if ( totalInternalReflection ) {
         direction = SnellRefraction::reflect(towardViewer, normal);
+        workspace.rayStatistics.recordReflectedRay();
+    } else if ( n1 != n2 ) {
+        workspace.rayStatistics.recordRefractedRay();
+    } else {
+        workspace.rayStatistics.recordTransmittedRay();
     }
     double dx = direction.x(), dy = direction.y(), dz = direction.z();
     Vector3Dd origin(info->point.x() + VSDK::EPSILON*dx, info->point.y() + VSDK::EPSILON*dy, info->point.z() + VSDK::EPSILON*dz);
@@ -232,6 +248,7 @@ int SimpleRaytracer::selectNearestThingInRayDirection(const Ray& inRay,java::Arr
 {
     double nearestDistance = 1e308; int nearestIndex = -1; int nearestMesh = -1; int nearestTriangle = -1;
     candidateHit->setStoreRay(false);
+    workspace.rayStatistics.recordRay();
     rayQuery->getStatistics().recordSceneTraversal();
     for ( long int i=0; i<bodies.size(); i++ ) {
         candidateHit->resetForDistanceOnly();

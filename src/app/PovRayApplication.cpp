@@ -38,9 +38,10 @@ PovRayApplication::printStatistics(
         frame.getScreenHeight());
     printProgress(buffer);
 
+    const RenderRayStatistics *rays = stats.getRayStatistics();
     snprintf(buffer, sizeof(buffer),
-        "# Rays:  %10ld     # Pixels:  %10ld  # Pixels super-sampled: %10ld",
-        stats.getNumberOfRays(), stats.getNumberOfPixels(),
+        "# Rays:  %10lld     # Pixels:  %10ld  # Pixels super-sampled: %10ld",
+        rays->getRays(), stats.getNumberOfPixels(),
         stats.getNumberOfPixelsSuperSampled());
     printProgress(buffer);
 
@@ -77,22 +78,22 @@ PovRayApplication::printStatistics(
         snprintf(buffer, sizeof(buffer), "  Calls to DNoise:  %10ld", stats.getSolidTextureStatistics()->callsToDNoise);
         printProgress(buffer);
     }
-    if (stats.getShadowRayTests()) {
+    if (rays->getShadowRays()) {
         snprintf(buffer, sizeof(buffer),
-            "  Shadow Ray Tests: %10ld      Blocking Objects Found:  %10ld",
-            stats.getShadowRayTests(), 0L);
+            "  Shadow Ray Tests: %10lld      Blocking Objects Found:  %10ld",
+            rays->getShadowRays(), 0L);
         printProgress(buffer);
     }
-    if (stats.getReflectedRaysTraced()) {
-        snprintf(buffer, sizeof(buffer), "  Reflected Rays:    %10ld", stats.getReflectedRaysTraced());
+    if (rays->getReflectedRays()) {
+        snprintf(buffer, sizeof(buffer), "  Reflected Rays:    %10lld", rays->getReflectedRays());
         printProgress(buffer);
     }
-    if (stats.getRefractedRaysTraced()) {
-        snprintf(buffer, sizeof(buffer), "  Refracted Rays:    %10ld", stats.getRefractedRaysTraced());
+    if (rays->getRefractedRays()) {
+        snprintf(buffer, sizeof(buffer), "  Refracted Rays:    %10lld", rays->getRefractedRays());
         printProgress(buffer);
     }
-    if (stats.getTransmittedRaysTraced()) {
-        snprintf(buffer, sizeof(buffer), "  Transmitted Rays: %10ld", stats.getTransmittedRaysTraced());
+    if (rays->getTransmittedRays()) {
+        snprintf(buffer, sizeof(buffer), "  Transmitted Rays: %10lld", rays->getTransmittedRays());
         printProgress(buffer);
     }
 

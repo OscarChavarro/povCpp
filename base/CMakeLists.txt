@@ -144,6 +144,7 @@ set(VITRAL_BASE_SOURCES
     src/main/vsdk/toolkit/common/logging/Logger.cpp
     src/main/vsdk/toolkit/common/statistics/RaytraceStatistics.cpp
     src/main/vsdk/toolkit/common/statistics/RaytraceCounters.cpp
+    src/main/vsdk/toolkit/common/statistics/RenderRayStatistics.cpp
     src/main/vsdk/toolkit/common/memoryManagement/ArrayAllocator.cpp
     src/main/vsdk/toolkit/common/memoryManagement/HeapArrayAllocator.cpp
     src/main/vsdk/toolkit/common/statistics/SolidTextureStatistics.cpp
@@ -642,6 +643,7 @@ if(VITRAL_BUILD_TESTS)
     src/test/matrix_nxm_tests.cpp
     src/test/matrix4x4_tests.cpp
     src/test/matrix2x2_tests.cpp
+    src/test/render_ray_statistics_tests.cpp
     src/test/parallel_raytracer_tests.cpp
     src/test/parallel_raytracer_stress_tests.cpp
     src/test/raytracer_depth_buffer_tests.cpp
@@ -649,7 +651,9 @@ if(VITRAL_BUILD_TESTS)
     src/test/generic_editor_tests.cpp
     src/test/dialog_persistence_tests.cpp
     src/test/circular_array_list_tests.cpp
+    src/test/java_array_list_tests.cpp
     src/test/java_emulation_tests.cpp
+    src/test/java_hash_map_tests.cpp
     src/test/image_persistence_tests.cpp
     src/test/image_persistence_rgbe_tests.cpp
     src/test/GeometryWorkspaceTestWorker.cpp

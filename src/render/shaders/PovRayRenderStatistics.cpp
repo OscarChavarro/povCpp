@@ -30,13 +30,9 @@ PovRayRenderStatistics::PovRayRenderStatistics(java::ArrayList<PovRayRenderStati
         geometryStatisticsParts.add(
             const_cast<GeometryStatistics*>(&part->geometryStatistics));
 
+        rayStatistics.add(part->rayStatistics);
         numberOfPixels += part->numberOfPixels;
-        numberOfRays += part->numberOfRays;
         numberOfPixelsSuperSampled += part->numberOfPixelsSuperSampled;
-        shadowRayTests += part->shadowRayTests;
-        reflectedRaysTraced += part->reflectedRaysTraced;
-        refractedRaysTraced += part->refractedRaysTraced;
-        transmittedRaysTraced += part->transmittedRaysTraced;
         usedTime += part->usedTime;
     }
 
@@ -54,13 +50,9 @@ void
 PovRayRenderStatistics::reset()
 {
     numberOfPixels = 0L;
-    numberOfRays = 0L;
     numberOfPixelsSuperSampled = 0L;
     geometryStatistics.reset();
     solidTextureStatistics.reset();
-    shadowRayTests = 0L;
-    reflectedRaysTraced = 0L;
-    refractedRaysTraced = 0L;
-    transmittedRaysTraced = 0L;
+    rayStatistics.clear();
     usedTime = 0.0;
 }

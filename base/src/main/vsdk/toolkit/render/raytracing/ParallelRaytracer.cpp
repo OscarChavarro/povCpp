@@ -41,6 +41,7 @@ class ParallelRaytracerTileWorker : public java::Callable<java::Void> {
     const RendererConfiguration* rendererConfiguration;
     SimpleSceneSnapshot* sceneSnapshot;
     ProgressMonitor* progressReporter;
+    RenderRayStatistics* rayStatistics; // This worker's slot, read after the join
 
   public:
     ParallelRaytracerTileWorker(java::ConcurrentLinkedQueue<RasterTileArea>* pendingTiles,
@@ -49,14 +50,16 @@ class ParallelRaytracerTileWorker : public java::Callable<java::Void> {
                const DepthBufferEncoder* depthEncoder,
                const RendererConfiguration* rendererConfiguration,
                SimpleSceneSnapshot* sceneSnapshot,
-               ProgressMonitor* progressReporter)
+               ProgressMonitor* progressReporter,
+               RenderRayStatistics* rayStatistics)
         : pendingTiles(pendingTiles),
           resultingImage(resultingImage),
           depthBuffer(depthBuffer),
           depthEncoder(depthEncoder),
           rendererConfiguration(rendererConfiguration),
           sceneSnapshot(sceneSnapshot),
-          progressReporter(progressReporter)
+          progressReporter(progressReporter),
+          rayStatistics(rayStatistics)
     {
     }
 
@@ -78,6 +81,7 @@ class ParallelRaytracerTileWorker : public java::Callable<java::Void> {
                               tile.getEndX(),
                               tile.getEndY());
         }
+        *rayStatistics = raytracer.getRayStatistics();
         return java::Void();
     }
 };
@@ -88,7 +92,8 @@ ParallelRaytracer::ParallelRaytracer()
       depthBufferMode(DepthBufferMode::NONE),
       openGlDepthRangeNear(0.0),
       openGlDepthRangeFar(1.0),
-      depthBuffer(0)
+      depthBuffer(0),
+      rayStatistics()
 {
 }
 
@@ -98,7 +103,8 @@ ParallelRaytracer::ParallelRaytracer(int numberOfThreads)
       depthBufferMode(DepthBufferMode::NONE),
       openGlDepthRangeNear(0.0),
       openGlDepthRangeFar(1.0),
-      depthBuffer(0)
+      depthBuffer(0),
+      rayStatistics()
 {
     if ( numberOfThreads <= 0 ) {
         Logger::reportMessage("ParallelRaytracer", Logger::ERROR, "ParallelRaytracer",
@@ -162,6 +168,11 @@ int ParallelRaytracer::availableProcessors()
 int ParallelRaytracer::getNumberOfThreads() const
 {
     return numberOfThreads;
+}
+
+const RenderRayStatistics& ParallelRaytracer::getRayStatistics() const
+{
+    return rayStatistics;
 }
 
 java::ExecutorService* ParallelRaytracer::getExecutorService()
@@ -287,6 +298,12 @@ void ParallelRaytracer::executeWithEncoder(
     SimpleRaytracer::prepareAccelerationStructures(
         sceneSnapshot->getSimpleBodies(), rendererConfiguration);
 
+    rayStatistics.clear();
+    java::ArrayList<RenderRayStatistics> workerRayStatistics;
+    for ( int i = 0; i < numberOfThreads; i++ ) {
+        workerRayStatistics.add(RenderRayStatistics());
+    }
+
     java::ArrayList<java::Future<java::Void> > futures;
     for ( int i = 0; i < numberOfThreads; i++ ) {
         futures.add(getExecutorService()->submit(new ParallelRaytracerTileWorker(
@@ -296,7 +313,8 @@ void ParallelRaytracer::executeWithEncoder(
             depthEncoder,
             rendererConfiguration,
             sceneSnapshot,
-            progressReporter)));
+            progressReporter,
+            &workerRayStatistics[i])));
     }
 
     bool failed = false;
@@ -311,6 +329,10 @@ void ParallelRaytracer::executeWithEncoder(
                 failure = java::String("Parallel raytracing failed: ").concat(e.getMessage().c_str());
             }
         }
+    }
+
+    for ( int i = 0; i < numberOfThreads; i++ ) {
+        rayStatistics.add(workerRayStatistics[i]);
     }
 
     if ( reportProgress ) {
