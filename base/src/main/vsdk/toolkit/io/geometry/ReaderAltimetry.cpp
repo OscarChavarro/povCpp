@@ -50,7 +50,7 @@ HeightFieldSolid* ReaderAltimetry::importHeightField(const char* fileName)
     char token[128];
     double columns = 0;
     double rows = 0;
-    if ( !readToken(file, token, sizeof(token)) || java::String(token) != "altimetry" ||
+    if ( !readToken(file, token, sizeof(token)) || !java::String(token).equals("altimetry") ||
          !readToken(file, token, sizeof(token)) || !parseNumber(token, columns) ||
          !readToken(file, token, sizeof(token)) || !parseNumber(token, rows) ||
          columns != (double)(long)columns || rows != (double)(long)rows ||

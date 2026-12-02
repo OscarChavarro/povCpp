@@ -19,17 +19,19 @@ public:
     {
         pthread_mutex_init(&mutex_, 0);
         for (long int i = 0; i < (long int)initial.size(); ++i) {
-            data_.addLast(initial[i]);
+            data_.addLast(initial.get(i));
         }
     }
 
     ~ConcurrentLinkedQueue() { pthread_mutex_destroy(&mutex_); }
 
-    void add(const T& item)
+    /// @return true, as Java
+    bool add(const T& item)
     {
         pthread_mutex_lock(&mutex_);
         data_.addLast(item);
         pthread_mutex_unlock(&mutex_);
+        return true;
     }
 
     bool poll(T* out)

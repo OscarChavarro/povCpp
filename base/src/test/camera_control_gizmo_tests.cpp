@@ -92,11 +92,11 @@ TEST(CameraControlGizmoTest, given_gizmo_when_built_then_has26BoxesAndOneTubeWit
     EXPECT_EQ(faces, 6);
     EXPECT_EQ(edges, 12);
     EXPECT_EQ(corners, 8);
-    EXPECT_EQ(gizmo.getFaceLabel(gizmo.findRegion(0, 0, 1)), java::String("TOP"));
-    EXPECT_EQ(gizmo.getFaceLabel(gizmo.findRegion(0, -1, 0)),
-        java::String("FRONT"));
-    EXPECT_EQ(gizmo.regionName(gizmo.findRegion(1, -1, 1)),
-        java::String("TOP FRONT RIGHT"));
+    EXPECT_STREQ(gizmo.getFaceLabel(gizmo.findRegion(0, 0, 1)).c_str(), "TOP");
+    EXPECT_STREQ(gizmo.getFaceLabel(gizmo.findRegion(0, -1, 0)).c_str(),
+        "FRONT");
+    EXPECT_STREQ(gizmo.regionName(gizmo.findRegion(1, -1, 1)).c_str(),
+        "TOP FRONT RIGHT");
 }
 
 TEST(CameraControlGizmoTest, given_frontCamera_when_centerOfGizmoPicked_then_frontFaceIsFound)

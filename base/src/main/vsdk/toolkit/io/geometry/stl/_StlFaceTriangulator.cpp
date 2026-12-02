@@ -63,7 +63,7 @@ java::ArrayList<_StlFacetEmitter::Facet> _StlFaceTriangulator::triangulateFace(
     java::ArrayList<_StlFacetEmitter::Facet> facets;
     int i;
     for ( i = 0; i < (int)triangles.size(); i++ ) {
-        facets.add(buildFacet(face, triangles[i], originalVertices,
+        facets.add(buildFacet(face, triangles.get(i), originalVertices,
             basis.normal, numericContext, i));
     }
     return facets;
@@ -93,7 +93,7 @@ void _StlFaceTriangulator::buildProjectedPolygon(
     // created is deleted)
     long int k;
     for ( k = 0; k < polygon.loops.size(); k++ ) {
-        delete polygon.loops[k];
+        delete polygon.loops.get(k);
     }
     polygon.loops.clear();
 
@@ -126,7 +126,7 @@ void _StlFaceTriangulator::buildProjectedPolygon(
         polygon.nextLoop();
         int j;
         for ( j = 0; j < (int)loopVertices.size(); j++ ) {
-            const ProjectedVertex& vertex = loopVertices[j];
+            const ProjectedVertex& vertex = loopVertices.get(j);
             polygon.addVertex(vertex.x, vertex.y);
             flattenedVertices.add(vertex);
             originalVertices.add(vertex.original);
@@ -240,8 +240,8 @@ double _StlFaceTriangulator::signedArea(
     int i;
     int n = (int)vertices.size();
     for ( i = 0; i < n; i++ ) {
-        const ProjectedVertex& current = vertices[i];
-        const ProjectedVertex& next = vertices[(i + 1) % n];
+        const ProjectedVertex& current = vertices.get(i);
+        const ProjectedVertex& next = vertices.get((i + 1) % n);
         areaTwice += current.x * next.y - next.x * current.y;
     }
     return areaTwice * 0.5;

@@ -104,7 +104,7 @@ void
 CameraControlGizmo2DPainter::clearBreps()
 {
     for ( long i = 0; i < brepParts.size(); i++ ) {
-        delete brepParts[i];
+        delete brepParts.get(i);
     }
     brepParts.clear();
 }

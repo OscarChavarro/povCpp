@@ -23,8 +23,8 @@ void releaseAll(java::ArrayList<PolyhedralBoundedSolid*>& pair,
     PolyhedralBoundedSolid* result)
 {
     delete result;
-    delete pair[0];
-    delete pair[1];
+    delete pair.get(0);
+    delete pair.get(1);
 }
 
 //-------------------------------------------------------------------------
@@ -128,7 +128,7 @@ const ConnectCase BASELINE_CASES[] = {
 
 java::ArrayList<PolyhedralBoundedSolid*> connectPair(const char* name)
 {
-    if ( java::String(name) == "STACKED_BLOCKS" ) {
+    if ( java::String(name).equals("STACKED_BLOCKS") ) {
         return CsgSampleCorpusFixtures::createPair(STACKED_BLOCKS);
     }
     return SimpleTestGeometryLibrary::createTestObjectPairMANT1988_15_1();
@@ -145,7 +145,7 @@ TEST_P(SetOpFinishInvariantsTest, BaselineFixtureSetopRunsNullFacesArePairedByIn
     const FinishFixture& row = GetParam();
     java::ArrayList<PolyhedralBoundedSolid*> pair = finishPair(row.pair);
     PolyhedralBoundedSolid* result = nullptr;
-    EXPECT_NO_THROW(result = Modeler::setOp(pair[0], pair[1], row.operation, false,
+    EXPECT_NO_THROW(result = Modeler::setOp(pair.get(0), pair.get(1), row.operation, false,
         true, false))
         << "[" << row.label << "] finish must pair every null face by index";
     releaseAll(pair, result);
@@ -154,7 +154,7 @@ TEST_P(SetOpFinishInvariantsTest, BaselineFixtureSetopRunsNullFacesArePairedByIn
 TEST_P(SetOpFinishInvariantsTest, BaselineFixtureSetopRunsNoNonPlanarFaceTriangulated) {
     const FinishFixture& row = GetParam();
     java::ArrayList<PolyhedralBoundedSolid*> pair = finishPair(row.pair);
-    PolyhedralBoundedSolid* result = Modeler::setOp(pair[0], pair[1], row.operation,
+    PolyhedralBoundedSolid* result = Modeler::setOp(pair.get(0), pair.get(1), row.operation,
         false, true, false);
     EXPECT_EQ(0, _PolyhedralBoundedSolidSetFinisher
         ::getLastTriangulatedFaceCount())
@@ -169,7 +169,7 @@ INSTANTIATE_TEST_SUITE_P(Baseline, SetOpFinishInvariantsTest,
 TEST_P(SetOpConnectNoLooseInvariantTest, BaselinePairSetopRunsConnectLeavesNoLooseEndpoints) {
     const ConnectCase& row = GetParam();
     java::ArrayList<PolyhedralBoundedSolid*> pair = connectPair(row.pairName);
-    PolyhedralBoundedSolid* result = Modeler::setOp(pair[0], pair[1], row.operation,
+    PolyhedralBoundedSolid* result = Modeler::setOp(pair.get(0), pair.get(1), row.operation,
         false);
     int looseA = _PolyhedralBoundedSolidSetNullEdgesConnector
         ::getLastLooseACount();

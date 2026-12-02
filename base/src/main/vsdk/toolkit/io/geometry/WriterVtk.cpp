@@ -28,7 +28,7 @@ void exportMesh(java::OutputStream& os, TriangleMesh* mesh)
     long i;
     float val;
     for ( i = 0; i < vLength; i++ ) {
-        val = (float)(v[i]*1000.0);
+        val = (float)(v.get(i)*1000.0);
         PersistenceElement::writeFloatBE(os, val);
     }
     line(os, "");
@@ -39,9 +39,9 @@ void exportMesh(java::OutputStream& os, TriangleMesh* mesh)
     int p = 3;
     for ( i = 0; i < tLength/3; i++ ) {
         PersistenceElement::writeLongBE(os, p);
-        PersistenceElement::writeLongBE(os, t[3*i+0]);
-        PersistenceElement::writeLongBE(os, t[3*i+1]);
-        PersistenceElement::writeLongBE(os, t[3*i+2]);
+        PersistenceElement::writeLongBE(os, t.get(3*i+0));
+        PersistenceElement::writeLongBE(os, t.get(3*i+1));
+        PersistenceElement::writeLongBE(os, t.get(3*i+2));
     }
     line(os, "");
 
@@ -53,9 +53,9 @@ void exportMesh(java::OutputStream& os, TriangleMesh* mesh)
              java::String::valueOf(vLength/3));
         line(os, "NORMALS Normals float");
         for ( i = 0; i < vLength/3; i++ ) {
-            PersistenceElement::writeFloatBE(os, (float)(n[3*i+0]));
-            PersistenceElement::writeFloatBE(os, (float)(n[3*i+1]));
-            PersistenceElement::writeFloatBE(os, (float)(n[3*i+2]));
+            PersistenceElement::writeFloatBE(os, (float)(n.get(3*i+0)));
+            PersistenceElement::writeFloatBE(os, (float)(n.get(3*i+1)));
+            PersistenceElement::writeFloatBE(os, (float)(n.get(3*i+2)));
         }
         line(os, "");
     }

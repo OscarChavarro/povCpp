@@ -12,7 +12,7 @@ CsgRaySegmentEvaluator::isUnionOfBarePlanes(CsgOperation operation, const java::
         return false;
     }
     for (long int i = 0; i < operands.size(); i++) {
-        if (operands[i]->getSurfaceFamily() != SurfaceDetailFamily::Plane) {
+        if (operands.get(i)->getSurfaceFamily() != SurfaceDetailFamily::Plane) {
             return false;
         }
     }
@@ -83,7 +83,7 @@ CsgRaySegmentEvaluator::allRayCrossings(
     if (topLevel && isUnionOfBarePlanes(operation, operands)) {
         bool anyFound = false;
         for (long int i = 0; i < operands.size(); i++) {
-            if (operands[i]->doIntersectionForAllRayCrossings(ray, depthQueue, materialOverride)) {
+            if (operands.get(i)->doIntersectionForAllRayCrossings(ray, depthQueue, materialOverride)) {
                 anyFound = true;
             }
         }
@@ -91,17 +91,17 @@ CsgRaySegmentEvaluator::allRayCrossings(
     }
 
     CsgSegmentClassification<IntersectionCandidate> result = buildRaySegments(
-        ray, operands[0], materialOverride);
+        ray, operands.get(0), materialOverride);
     for (long int i = 1; i < operands.size(); i++) {
         const CsgSegmentClassification<IntersectionCandidate> operandSegments =
-            buildRaySegments(ray, operands[i], materialOverride);
+            buildRaySegments(ray, operands.get(i), materialOverride);
         result = CsgSegmentClassification<IntersectionCandidate>::merge(result, operandSegments, operation);
     }
 
     bool intersectionFound = false;
     const java::ArrayList<CsgSegmentEvent<IntersectionCandidate> > &resultEvents = result.getEvents();
     for (long int i = 0; i < resultEvents.size(); i++) {
-        depthQueue->offer(resultEvents[i].getPayload());
+        depthQueue->offer(resultEvents.get(i).getPayload());
         intersectionFound = true;
     }
     return intersectionFound;
@@ -120,13 +120,13 @@ CsgRaySegmentEvaluator::contains(
 
     // Table 3 of [ROTH1982].3.3 folded over the ordered operands, stopping as
     // soon as the remaining operands cannot change the result.
-    bool isInside = operands[0]->doContainmentTest(point, distanceTolerance) != RayCastingContainment::OUTSIDE;
+    bool isInside = operands.get(0)->doContainmentTest(point, distanceTolerance) != RayCastingContainment::OUTSIDE;
     for (long int i = 1; i < operands.size(); i++) {
         if (CsgMembershipRule::isDecided(operation, isInside)) {
             break;
         }
         isInside = CsgMembershipRule::combine(operation, isInside,
-            operands[i]->doContainmentTest(point, distanceTolerance) != RayCastingContainment::OUTSIDE);
+            operands.get(i)->doContainmentTest(point, distanceTolerance) != RayCastingContainment::OUTSIDE);
     }
     return isInside;
 }
@@ -136,12 +136,12 @@ CsgRaySegmentEvaluator::invert(CsgOperation operation, const java::ArrayList<Csg
 {
     if (operation == CsgOperation::INTERSECTION || operation == CsgOperation::UNION) {
         for (long int i = operands.size() - 1; i >= 0; i--) {
-            operands[i]->invert();
+            operands.get(i)->invert();
         }
         return operation == CsgOperation::INTERSECTION ? CsgOperation::UNION : CsgOperation::INTERSECTION;
     }
     if (operands.size() > 0) {
-        operands[0]->invert();
+        operands.get(0)->invert();
     }
     return CsgOperation::UNION;
 }

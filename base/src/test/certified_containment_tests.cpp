@@ -147,8 +147,8 @@ TEST(CertifiedContainmentContract, PlacedFamiliesAreSoundUnderShearReflectionAnd
                     ASSERT_NE(GeometryContainment::InvalidInput, result);
                     ++definite;
                     const int sign = CertifiedContainmentSampler::sampleSign(family, inverse, world, tolerance);
-                    if (result == GeometryContainment::Inside) EXPECT_EQ(-1, sign) << family << " " << placement << " " << step;
-                    if (result == GeometryContainment::Outside) EXPECT_EQ(1, sign) << family << " " << placement << " " << step;
+                    if (result == GeometryContainment::Inside) { EXPECT_EQ(-1, sign) << family << " " << placement << " " << step; }
+                    if (result == GeometryContainment::Outside) { EXPECT_EQ(1, sign) << family << " " << placement << " " << step; }
                 }
             }
         }

@@ -176,10 +176,10 @@ PovRayMaterialBuilder::PovRayMaterialBuilder(const PovRayMaterial *base) :
     }
 
     for (long int i = 0; i < base->getLayers().size(); i++) {
-        layers.add(new PovRayMaterial(*base->getLayers()[i]));
+        layers.add(new PovRayMaterial(*base->getLayers().get(i)));
     }
     for (long int i = 0; i < base->getMaterialMapVariants().size(); i++) {
-        materials.add(new PovRayMaterial(*base->getMaterialMapVariants()[i]));
+        materials.add(new PovRayMaterial(*base->getMaterialMapVariants().get(i)));
     }
 }
 

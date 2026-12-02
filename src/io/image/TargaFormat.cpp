@@ -84,7 +84,7 @@ TargaFormat::open(char *name, int *w, int *h, int bufferSize, int openMode, int 
             if (located == nullptr) {
                 return 0;
             }
-            inputStream = new java::FileInputStream(located->getPath().toCString());
+            inputStream = new java::FileInputStream(located->getPath().c_str());
             delete located;
         }
         for (int i = 0; i < 12; i++) {

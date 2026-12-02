@@ -1,9 +1,9 @@
 #ifndef __RENDER_TILE_CALLABLE__
 #define __RENDER_TILE_CALLABLE__
 
-#include "java/util/concurrent/Void.h"
+#include "java/lang/Void.h"
 
-class RenderTileCallable : public java::Callable<java::Void> {
+class RenderTileCallable : public java::Callable<java::Void *> {
   private:
     RenderEngine *engine;
     RenderTask *task;
@@ -12,7 +12,7 @@ class RenderTileCallable : public java::Callable<java::Void> {
     RenderTileCallable(RenderEngine *engineIn, RenderTask *taskIn)
         : engine(engineIn), task(taskIn) {}
 
-    java::Void call() override;
+    java::Void *call() override;
 };
 
 #endif

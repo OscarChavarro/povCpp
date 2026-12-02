@@ -124,11 +124,11 @@ double Oracle::convexVolume(const java::ArrayList<OracleHalfSpace>& input)
     long m;
 
     for ( m = 0; m < input.size(); m++ ) {
-        const OracleHalfSpace& p = input[m];
+        const OracleHalfSpace& p = input.get(m);
         bool duplicate = false;
         long r;
         for ( r = 0; r < planes.size(); r++ ) {
-            const OracleHalfSpace& q = planes[r];
+            const OracleHalfSpace& q = planes.get(r);
             if ( std::fabs(p[0] - q[0]) < 1e-12 &&
                  std::fabs(p[1] - q[1]) < 1e-12 &&
                  std::fabs(p[2] - q[2]) < 1e-12 &&
@@ -141,7 +141,7 @@ double Oracle::convexVolume(const java::ArrayList<OracleHalfSpace>& input)
         }
     }
     for ( k = 0; k < planes.size(); k++ ) {
-        OracleHalfSpace p = planes[k];
+        OracleHalfSpace p = planes.get(k);
         Vector3Dd n(p[0], p[1], p[2]);
         Vector3Dd helper = std::fabs(p[0]) < 0.9
             ? Vector3Dd(1, 0, 0) : Vector3Dd(0, 1, 0);
@@ -159,13 +159,13 @@ double Oracle::convexVolume(const java::ArrayList<OracleHalfSpace>& input)
             if ( j == k ) {
                 continue;
             }
-            OracleHalfSpace q = planes[j];
+            OracleHalfSpace q = planes.get(j);
             Vector3Dd qn(q[0], q[1], q[2]);
             java::ArrayList<Vector3Dd> clipped;
             long i;
             for ( i = 0; i < polygon.size(); i++ ) {
-                Vector3Dd a = polygon[i];
-                Vector3Dd b = polygon[(i + 1) % polygon.size()];
+                Vector3Dd a = polygon.get(i);
+                Vector3Dd b = polygon.get((i + 1) % polygon.size());
                 double da = qn.dotProduct(a) - q[3];
                 double db = qn.dotProduct(b) - q[3];
                 if ( da <= 0 ) {
@@ -185,8 +185,8 @@ double Oracle::convexVolume(const java::ArrayList<OracleHalfSpace>& input)
         long i;
         for ( i = 0; i < polygon.size(); i++ ) {
             areaVector = areaVector.add(
-                polygon[i].subtract(c).crossProduct(
-                    polygon[(i + 1) % polygon.size()].subtract(c)));
+                polygon.get(i).subtract(c).crossProduct(
+                    polygon.get((i + 1) % polygon.size()).subtract(c)));
         }
         volume += p[3] * std::fabs(areaVector.dotProduct(n)) / 6.0;
     }

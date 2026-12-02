@@ -76,20 +76,20 @@ static java::ArrayList<java::String> splitWhitespace(const java::String& line)
 {
     java::ArrayList<java::String> tokens;
     int i = 0;
-    const int n = line.size();
+    const int n = line.length();
 
     while ( i < n ) {
-        while ( i < n && isspace((unsigned char)line[i]) ) {
+        while ( i < n && isspace((unsigned char)line.charAt(i)) ) {
             i++;
         }
         if ( i >= n ) {
             break;
         }
         int start = i;
-        while ( i < n && !isspace((unsigned char)line[i]) ) {
+        while ( i < n && !isspace((unsigned char)line.charAt(i)) ) {
             i++;
         }
-        tokens.add(line.substr(start, i - start));
+        tokens.add(line.substring(start, start + (i - start)));
     }
     return tokens;
 }
@@ -120,7 +120,7 @@ static bool readHeader(java::InputStream& inputStream, ReaderPlyHeader* header)
         return false;
     }
     java::ArrayList<java::String> tokens = splitWhitespace(line);
-    if ( tokens.size() < 1 || tokens[0] != "ply" ) {
+    if ( tokens.size() < 1 || !tokens.get(0).equals("ply") ) {
         Logger::reportMessage("ReaderPly", Logger::ERROR, "readHeader", "input is not a PLY stream");
         return false;
     }
@@ -132,20 +132,20 @@ static bool readHeader(java::InputStream& inputStream, ReaderPlyHeader* header)
             continue;
         }
 
-        if ( tokens[0] == "end_header" ) {
+        if ( tokens.get(0).equals("end_header") ) {
             return true;
         }
-        if ( tokens[0] == "comment" || tokens[0] == "obj_info" ) {
+        if ( tokens.get(0).equals("comment") || tokens.get(0).equals("obj_info") ) {
             continue;
         }
-        if ( tokens[0] == "format" && tokens.size() >= 2 ) {
-            if ( tokens[1] == "ascii" ) {
+        if ( tokens.get(0).equals("format") && tokens.size() >= 2 ) {
+            if ( tokens.get(1).equals("ascii") ) {
                 header->format = READER_PLY_ASCII;
             }
-            else if ( tokens[1] == "binary_little_endian" ) {
+            else if ( tokens.get(1).equals("binary_little_endian") ) {
                 header->format = READER_PLY_BINARY_LITTLE_ENDIAN;
             }
-            else if ( tokens[1] == "binary_big_endian" ) {
+            else if ( tokens.get(1).equals("binary_big_endian") ) {
                 header->format = READER_PLY_BINARY_BIG_ENDIAN;
             }
             else {
@@ -154,28 +154,28 @@ static bool readHeader(java::InputStream& inputStream, ReaderPlyHeader* header)
             }
             continue;
         }
-        if ( tokens[0] == "element" && tokens.size() >= 3 ) {
+        if ( tokens.get(0).equals("element") && tokens.size() >= 3 ) {
             ReaderPlyElement element;
-            element.name = tokens[1];
-            element.count = atoi(tokens[2].c_str());
+            element.name = tokens.get(1);
+            element.count = atoi(tokens.get(2).c_str());
             header->elements.add(element);
             currentElement = (int)header->elements.size() - 1;
             continue;
         }
-        if ( tokens[0] == "property" && currentElement >= 0 ) {
+        if ( tokens.get(0).equals("property") && currentElement >= 0 ) {
             ReaderPlyProperty property;
-            if ( tokens.size() >= 5 && tokens[1] == "list" ) {
+            if ( tokens.size() >= 5 && tokens.get(1).equals("list") ) {
                 property.isList = true;
-                property.countType = tokens[2];
-                property.valueType = tokens[3];
-                property.name = tokens[4];
+                property.countType = tokens.get(2);
+                property.valueType = tokens.get(3);
+                property.name = tokens.get(4);
             }
             else if ( tokens.size() >= 3 ) {
                 property.isList = false;
-                property.type = tokens[1];
-                property.name = tokens[2];
+                property.type = tokens.get(1);
+                property.name = tokens.get(2);
             }
-            header->elements[currentElement].properties.add(property);
+            header->elements.get(currentElement).properties.add(property);
         }
     }
 
@@ -185,17 +185,17 @@ static bool readHeader(java::InputStream& inputStream, ReaderPlyHeader* header)
 
 static int plyTypeSize(const java::String& type)
 {
-    if ( type == "char" || type == "int8" || type == "uchar" || type == "uint8" ) {
+    if ( type.equals("char") || type.equals("int8") || type.equals("uchar") || type.equals("uint8") ) {
         return 1;
     }
-    if ( type == "short" || type == "int16" || type == "ushort" || type == "uint16" ) {
+    if ( type.equals("short") || type.equals("int16") || type.equals("ushort") || type.equals("uint16") ) {
         return 2;
     }
-    if ( type == "int" || type == "int32" || type == "uint" || type == "uint32" ||
-         type == "float" || type == "float32" ) {
+    if ( type.equals("int") || type.equals("int32") || type.equals("uint") || type.equals("uint32") ||
+         type.equals("float") || type.equals("float32") ) {
         return 4;
     }
-    if ( type == "double" || type == "float64" ) {
+    if ( type.equals("double") || type.equals("float64") ) {
         return 8;
     }
     return 0;
@@ -241,14 +241,14 @@ static long long unsignedToSigned(unsigned long long value, int bytes)
 
 static bool isSignedIntegerType(const java::String& type)
 {
-    return type == "char" || type == "int8" ||
-           type == "short" || type == "int16" ||
-           type == "int" || type == "int32";
+    return type.equals("char") || type.equals("int8") ||
+           type.equals("short") || type.equals("int16") ||
+           type.equals("int") || type.equals("int32");
 }
 
 static bool isFloatType(const java::String& type)
 {
-    return type == "float" || type == "float32" || type == "double" || type == "float64";
+    return type.equals("float") || type.equals("float32") || type.equals("double") || type.equals("float64");
 }
 
 static double readBinaryScalarAsDouble(
@@ -303,7 +303,7 @@ static void addFaceTriangles(
     }
 
     for ( long int i = 2; i < indices.size(); i++ ) {
-        triangles->add(ReaderPlyTriangleIndices(indices[0], indices[i - 1], indices[i]));
+        triangles->add(ReaderPlyTriangleIndices(indices.get(0), indices.get(i - 1), indices.get(i)));
     }
 }
 
@@ -319,23 +319,23 @@ static void readVertexAscii(
     double z = 0.0;
 
     for ( long int i = 0; i < element.properties.size() && tokenIndex < tokens.size(); i++ ) {
-        const ReaderPlyProperty& property = element.properties[i];
+        const ReaderPlyProperty& property = element.properties.get(i);
         if ( property.isList ) {
-            int count = atoi(tokens[tokenIndex].c_str());
+            int count = atoi(tokens.get(tokenIndex).c_str());
             tokenIndex++;
             tokenIndex += count;
             continue;
         }
 
-        double value = atof(tokens[tokenIndex].c_str());
+        double value = atof(tokens.get(tokenIndex).c_str());
         tokenIndex++;
-        if ( property.name == "x" ) {
+        if ( property.name.equals("x") ) {
             x = value;
         }
-        else if ( property.name == "y" ) {
+        else if ( property.name.equals("y") ) {
             y = value;
         }
-        else if ( property.name == "z" ) {
+        else if ( property.name.equals("z") ) {
             z = value;
         }
     }
@@ -352,19 +352,19 @@ static void readFaceAscii(
     int tokenIndex = 0;
 
     for ( long int i = 0; i < element.properties.size() && tokenIndex < tokens.size(); i++ ) {
-        const ReaderPlyProperty& property = element.properties[i];
+        const ReaderPlyProperty& property = element.properties.get(i);
         if ( property.isList ) {
-            int count = atoi(tokens[tokenIndex].c_str());
+            int count = atoi(tokens.get(tokenIndex).c_str());
             tokenIndex++;
             java::ArrayList<int> indices;
             for ( int j = 0; j < count && tokenIndex < tokens.size(); j++ ) {
-                int index = atoi(tokens[tokenIndex].c_str());
+                int index = atoi(tokens.get(tokenIndex).c_str());
                 tokenIndex++;
-                if ( property.name == "vertex_indices" || property.name == "vertex_index" ) {
+                if ( property.name.equals("vertex_indices") || property.name.equals("vertex_index") ) {
                     indices.add(index);
                 }
             }
-            if ( property.name == "vertex_indices" || property.name == "vertex_index" ) {
+            if ( property.name.equals("vertex_indices") || property.name.equals("vertex_index") ) {
                 addFaceTriangles(indices, triangles);
             }
         }
@@ -389,7 +389,7 @@ static void readVertexBinary(
     double z = 0.0;
 
     for ( long int i = 0; i < element.properties.size(); i++ ) {
-        const ReaderPlyProperty& property = element.properties[i];
+        const ReaderPlyProperty& property = element.properties.get(i);
         if ( property.isList ) {
             int count = readBinaryScalarAsInt(inputStream, property.countType, bigEndian);
             for ( int j = 0; j < count; j++ ) {
@@ -399,13 +399,13 @@ static void readVertexBinary(
         }
 
         double value = readBinaryScalarAsDouble(inputStream, property.type, bigEndian);
-        if ( property.name == "x" ) {
+        if ( property.name.equals("x") ) {
             x = value;
         }
-        else if ( property.name == "y" ) {
+        else if ( property.name.equals("y") ) {
             y = value;
         }
-        else if ( property.name == "z" ) {
+        else if ( property.name.equals("z") ) {
             z = value;
         }
     }
@@ -420,17 +420,17 @@ static void readFaceBinary(
     java::ArrayList<ReaderPlyTriangleIndices>* triangles)
 {
     for ( long int i = 0; i < element.properties.size(); i++ ) {
-        const ReaderPlyProperty& property = element.properties[i];
+        const ReaderPlyProperty& property = element.properties.get(i);
         if ( property.isList ) {
             int count = readBinaryScalarAsInt(inputStream, property.countType, bigEndian);
             java::ArrayList<int> indices;
             for ( int j = 0; j < count; j++ ) {
                 int index = readBinaryScalarAsInt(inputStream, property.valueType, bigEndian);
-                if ( property.name == "vertex_indices" || property.name == "vertex_index" ) {
+                if ( property.name.equals("vertex_indices") || property.name.equals("vertex_index") ) {
                     indices.add(index);
                 }
             }
-            if ( property.name == "vertex_indices" || property.name == "vertex_index" ) {
+            if ( property.name.equals("vertex_indices") || property.name.equals("vertex_index") ) {
                 addFaceTriangles(indices, triangles);
             }
         }
@@ -446,7 +446,7 @@ static void skipBinaryElementRecord(
     bool bigEndian)
 {
     for ( long int i = 0; i < element.properties.size(); i++ ) {
-        const ReaderPlyProperty& property = element.properties[i];
+        const ReaderPlyProperty& property = element.properties.get(i);
         if ( property.isList ) {
             int count = readBinaryScalarAsInt(inputStream, property.countType, bigEndian);
             for ( int j = 0; j < count; j++ ) {
@@ -485,9 +485,9 @@ public:
         if ( vertices == 0 ) {
             return out;
         }
-        out->reserve(vertices->size());
+        out->ensureCapacity(vertices->size());
         for ( long int i = 0; i < vertices->size(); i++ ) {
-            Vertex vertex((*vertices)[i]);
+            Vertex vertex((*vertices).get(i));
             out->add(vertex);
         }
         return out;
@@ -513,9 +513,9 @@ public:
         if ( triangles == 0 ) {
             return out;
         }
-        out->reserve(triangles->size());
+        out->ensureCapacity(triangles->size());
         for ( long int i = 0; i < triangles->size(); i++ ) {
-            const ReaderPlyTriangleIndices& t = (*triangles)[i];
+            const ReaderPlyTriangleIndices& t = (*triangles).get(i);
             if ( t.point0 >= 0 && t.point0 < vertexCount &&
                  t.point1 >= 0 && t.point1 < vertexCount &&
                  t.point2 >= 0 && t.point2 < vertexCount ) {
@@ -574,7 +574,7 @@ static void rotateLikeObj(java::ArrayList<Vector3Dd>& vertices)
     rotation = rotation.axisRotation(90.0 * pi / 180.0, Vector3Dd(1, 0, 0));
 
     for ( long int i = 0; i < vertices.size(); i++ ) {
-        vertices[i] = rotation.multiply(vertices[i]);
+        vertices.get(i) = rotation.multiply(vertices.get(i));
     }
 }
 
@@ -599,17 +599,17 @@ ReaderPlyResult* ReaderPly::importGeometry(java::InputStream& inputStream)
     const bool bigEndian = header.format == READER_PLY_BINARY_BIG_ENDIAN;
 
     for ( long int i = 0; i < header.elements.size(); i++ ) {
-        const ReaderPlyElement& element = header.elements[i];
-        if ( element.name == "vertex" ) {
-            vertices.reserve(element.count);
+        const ReaderPlyElement& element = header.elements.get(i);
+        if ( element.name.equals("vertex") ) {
+            vertices.ensureCapacity(element.count);
         }
 
         for ( int j = 0; j < element.count; j++ ) {
             if ( binary ) {
-                if ( element.name == "vertex" ) {
+                if ( element.name.equals("vertex") ) {
                     readVertexBinary(inputStream, element, bigEndian, &vertices);
                 }
-                else if ( element.name == "face" ) {
+                else if ( element.name.equals("face") ) {
                     readFaceBinary(inputStream, element, bigEndian, &triangles);
                 }
                 else {
@@ -619,10 +619,10 @@ ReaderPlyResult* ReaderPly::importGeometry(java::InputStream& inputStream)
             else {
                 java::String line;
                 readPlyAsciiLine(inputStream, &line);
-                if ( element.name == "vertex" ) {
+                if ( element.name.equals("vertex") ) {
                     readVertexAscii(element, line, &vertices);
                 }
-                else if ( element.name == "face" ) {
+                else if ( element.name.equals("face") ) {
                     readFaceAscii(element, line, &triangles);
                 }
                 else {

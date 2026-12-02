@@ -31,13 +31,13 @@ TEST(ReaderMitCommands, ClassicPrimitivesRotationAndCubemapAreRead) {
     reader.importEnvironment(VITRAL_REPOSITORY_ROOT "/etc/geometry/mitscenes/object.ray", &scene);
     java::ArrayList<SimpleBody*>& bodies = scene.getSimpleBodies();
     ASSERT_EQ(12, bodies.size());
-    const Box* cube = dynamic_cast<const Box*>(bodies[1]->getGeometry());
+    const Box* cube = dynamic_cast<const Box*>(bodies.get(1)->getGeometry());
     ASSERT_NE(nullptr, cube);
     EXPECT_DOUBLE_EQ(1.0, cube->getSize().x());
-    EXPECT_DOUBLE_EQ(-2.0, bodies[1]->getPosition().x());
-    EXPECT_NE(nullptr, dynamic_cast<const Cone*>(bodies[2]->getGeometry()));
+    EXPECT_DOUBLE_EQ(-2.0, bodies.get(1)->getPosition().x());
+    EXPECT_NE(nullptr, dynamic_cast<const Cone*>(bodies.get(2)->getGeometry()));
     // `rotation 0 0.3 0` turns every later primitive about its own origin.
-    EXPECT_GT(std::fabs(bodies[1]->getRotation().get(0, 2)) + std::fabs(bodies[1]->getRotation().get(2, 0)), 0.1);
+    EXPECT_GT(std::fabs(bodies.get(1)->getRotation().get(0, 2)) + std::fabs(bodies.get(1)->getRotation().get(2, 0)), 0.1);
     EXPECT_NE(nullptr, dynamic_cast<CubemapBackground*>(scene.getActiveBackground()));
     // The six cubemap faces are scene resources.
     EXPECT_EQ(6, scene.getImages().size());
@@ -52,17 +52,17 @@ TEST(ReaderMitCommands, MeshPolyhedralAndTorusBodiesHaveRealHits) {
         reader.importEnvironment(path.c_str(), &scene);
         java::ArrayList<SimpleBody*>& bodies = scene.getSimpleBodies();
         ASSERT_LE(2, bodies.size()) << scenes[i];
-        SimpleBody* center = bodies[1];
-        if (i == 0) EXPECT_NE(nullptr, dynamic_cast<const QuadMesh*>(center->getGeometry()));
-        if (i == 1) EXPECT_NE(nullptr, dynamic_cast<const PolyhedralBoundedSolid*>(center->getGeometry()));
-        if (i == 2) EXPECT_NE(nullptr, dynamic_cast<const Torus*>(center->getGeometry()));
+        SimpleBody* center = bodies.get(1);
+        if (i == 0) { EXPECT_NE(nullptr, dynamic_cast<const QuadMesh*>(center->getGeometry())); }
+        if (i == 1) { EXPECT_NE(nullptr, dynamic_cast<const PolyhedralBoundedSolid*>(center->getGeometry())); }
+        if (i == 2) { EXPECT_NE(nullptr, dynamic_cast<const Torus*>(center->getGeometry())); }
         // Every object sits at the origin and is hit from above.
         const double height = i == 2 ? 0.13 : 0.0;
         RayHit hit(RayHit::DETAIL_POINT, false);
         const Vector3Dd origin = i == 2 ? Vector3Dd(0.36, 0, 5) : Vector3Dd(0, 0, 5);
         ASSERT_TRUE(center->doIntersectionFirstHit(Ray(origin, Vector3Dd(0, 0, -1)), &hit)) << scenes[i];
         EXPECT_LT(hit.getHitDistance(), 5.0) << scenes[i];
-        if (i == 2) EXPECT_NEAR(5 - height, hit.getHitDistance(), 1e-6);
+        if (i == 2) { EXPECT_NEAR(5 - height, hit.getHitDistance(), 1e-6); }
     }
 }
 
@@ -83,19 +83,19 @@ TEST(ReaderMitCommands, TexturesAndBumpMapsAreSharedSceneResources) {
     std::remove(path.c_str());
     java::ArrayList<SimpleBody*>& bodies = scene.getSimpleBodies();
     ASSERT_EQ(3, bodies.size());
-    ASSERT_NE(nullptr, bodies[0]->getTexture());
-    EXPECT_EQ(bodies[0]->getTexture(), bodies[1]->getTexture());
-    ASSERT_NE(nullptr, bodies[0]->getNormalMap());
-    EXPECT_EQ(bodies[0]->getNormalMap(), bodies[1]->getNormalMap());
-    EXPECT_EQ(nullptr, bodies[2]->getTexture());
-    EXPECT_EQ(nullptr, bodies[2]->getNormalMap());
+    ASSERT_NE(nullptr, bodies.get(0)->getTexture());
+    EXPECT_EQ(bodies.get(0)->getTexture(), bodies.get(1)->getTexture());
+    ASSERT_NE(nullptr, bodies.get(0)->getNormalMap());
+    EXPECT_EQ(bodies.get(0)->getNormalMap(), bodies.get(1)->getNormalMap());
+    EXPECT_EQ(nullptr, bodies.get(2)->getTexture());
+    EXPECT_EQ(nullptr, bodies.get(2)->getNormalMap());
     // A repeated texture file is loaded once.
     EXPECT_EQ(1, scene.getImages().size());
     EXPECT_EQ(1, scene.getNormalMaps().size());
     // Removing a body leaves the shared resources to the scene.
-    delete bodies[0];
+    delete bodies.get(0);
     bodies.remove((long int)0);
-    EXPECT_EQ(scene.getImages()[0], bodies[0]->getTexture());
+    EXPECT_EQ(scene.getImages().get(0), bodies.get(0)->getTexture());
 }
 
 TEST(ReaderMitCommands, ResourcesResolveFromTheSceneDirectory) {
@@ -104,8 +104,8 @@ TEST(ReaderMitCommands, ResourcesResolveFromTheSceneDirectory) {
     // bumpMapping.ray names its files relative to its own directory.
     reader.importEnvironment(VITRAL_REPOSITORY_ROOT "/etc/geometry/mitscenes/bumpMapping.ray", &scene);
     ASSERT_EQ(1, scene.getSimpleBodies().size());
-    EXPECT_NE(nullptr, scene.getSimpleBodies()[0]->getTexture());
-    EXPECT_NE(nullptr, scene.getSimpleBodies()[0]->getNormalMap());
+    EXPECT_NE(nullptr, scene.getSimpleBodies().get(0)->getTexture());
+    EXPECT_NE(nullptr, scene.getSimpleBodies().get(0)->getNormalMap());
 }
 
 TEST(ReaderMitCommands, UnknownAndMalformedCommandsAreRejected) {
@@ -132,22 +132,22 @@ TEST(ReaderMitCommands, PrismsAreParametricBodiesAndCsgOperands) {
     reader.importEnvironment(VITRAL_REPOSITORY_ROOT "/etc/geometry/mitscenes/prism_csg.ray", &scene);
     java::ArrayList<SimpleBody*>& bodies = scene.getSimpleBodies();
     ASSERT_EQ(4, bodies.size());
-    const Prism* star = dynamic_cast<const Prism*>(bodies[1]->getGeometry());
+    const Prism* star = dynamic_cast<const Prism*>(bodies.get(1)->getGeometry());
     ASSERT_NE(nullptr, star);
     EXPECT_EQ(10, star->getNumberOfSides());
     EXPECT_DOUBLE_EQ(0.6, star->getHeight());
-    EXPECT_DOUBLE_EQ(-2.3, bodies[1]->getPosition().x());
-    EXPECT_NE(nullptr, dynamic_cast<CsgBody*>(bodies[2]));
-    EXPECT_NE(nullptr, dynamic_cast<CsgBody*>(bodies[3]));
+    EXPECT_DOUBLE_EQ(-2.3, bodies.get(1)->getPosition().x());
+    EXPECT_NE(nullptr, dynamic_cast<CsgBody*>(bodies.get(2)));
+    EXPECT_NE(nullptr, dynamic_cast<CsgBody*>(bodies.get(3)));
 
     // The star prism is hit on its top cap; its notch between two points is not
     RayHit hit(RayHit::DETAIL_POINT | RayHit::DETAIL_NORMAL, false);
-    ASSERT_TRUE(bodies[1]->doIntersectionFirstHit(Ray(Vector3Dd(-2.3, 0, 5), Vector3Dd(0, 0, -1)), &hit));
+    ASSERT_TRUE(bodies.get(1)->doIntersectionFirstHit(Ray(Vector3Dd(-2.3, 0, 5), Vector3Dd(0, 0, -1)), &hit));
     EXPECT_NEAR(5 - 0.6, hit.getHitDistance(), 1e-9);
-    EXPECT_FALSE(bodies[1]->doIntersectionFirstHit(Ray(Vector3Dd(-2.3 - 0.411449, 0.566312, 5), Vector3Dd(0, 0, -1)), &hit));
+    EXPECT_FALSE(bodies.get(1)->doIntersectionFirstHit(Ray(Vector3Dd(-2.3 - 0.411449, 0.566312, 5), Vector3Dd(0, 0, -1)), &hit));
     // The spherical bite of the difference: the ray down the axis reaches the
     // bottom of the bite, at z = 1.4 - 0.75
-    ASSERT_TRUE(bodies[2]->doIntersectionFirstHit(Ray(Vector3Dd(0, 0, 5), Vector3Dd(0, 0, -1)), &hit));
+    ASSERT_TRUE(bodies.get(2)->doIntersectionFirstHit(Ray(Vector3Dd(0, 0, 5), Vector3Dd(0, 0, -1)), &hit));
     EXPECT_NEAR(5 - 0.65, hit.getHitDistance(), 1e-9);
 }
 

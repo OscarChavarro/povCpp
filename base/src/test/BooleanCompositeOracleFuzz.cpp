@@ -100,7 +100,7 @@ Fuzz::FamilySummary Fuzz::runFamily(Family family)
             runPair(family, i, random);
         long k;
         for ( k = 0; k < results.size(); k++ ) {
-            const CaseResult& r = results[k];
+            const CaseResult& r = results.get(k);
             summary.total++;
             summary.byOutcome[(int)r.outcome]++;
             // Random rigid motions put the operands in general
@@ -176,7 +176,7 @@ void Fuzz::scaleBoxes(java::ArrayList<CompositeBox>& boxes, double scale)
     for ( i = 0; i < boxes.size(); i++ ) {
         int k;
         for ( k = 0; k < 6; k++ ) {
-            boxes[i][k] *= scale;
+            boxes.get(i)[k] *= scale;
         }
     }
 }
@@ -328,8 +328,8 @@ java::ArrayList<Fuzz::CaseResult> Fuzz::runPair(Family family, int index,
 {
     double scale = scaleOf(family);
     ShapeList shapes = pairShapes(family, random);
-    const Shape& a = shapes[0];
-    const Shape& b = shapes[1];
+    const Shape& a = shapes.get(0);
+    const Shape& b = shapes.get(1);
     java::ArrayList<CaseResult> results;
     java::String pairLabel = a.toString() + "/" + b.toString();
     java::String operandProblem;
@@ -401,9 +401,9 @@ java::ArrayList<Fuzz::CaseResult> Fuzz::runChains(Family family, int index,
     java::Random& random)
 {
     ShapeList shapes = chainShapes(random);
-    const Shape& a = shapes[0];
-    const Shape& b = shapes[1];
-    const Shape& c = shapes[2];
+    const Shape& a = shapes.get(0);
+    const Shape& b = shapes.get(1);
+    const Shape& c = shapes.get(2);
     java::String label = a.toString() + "/" + b.toString() + "/" +
         c.toString() + " ";
     java::String operandProblem;
@@ -443,7 +443,7 @@ bool Fuzz::checkOperands(const ShapeList& shapes, java::String* problem)
 {
     long i;
     for ( i = 0; i < shapes.size(); i++ ) {
-        const Shape& s = shapes[i];
+        const Shape& s = shapes.get(i);
         try {
             PolyhedralBoundedSolid* solid = s.toSolid();
             double expected = s.volume();
@@ -476,7 +476,7 @@ PolyhedralBoundedSolid** Fuzz::build(const ShapeList& shapes)
     }
     try {
         for ( i = 0; i < shapes.size(); i++ ) {
-            solids[i] = shapes[i].toSolid();
+            solids[i] = shapes.get(i).toSolid();
         }
     }
     catch ( ... ) {
@@ -581,7 +581,7 @@ Fuzz::CaseResult Fuzz::commutativity(Family family, int index,
         PolyhedralBoundedSolid* secondResult = setOp(ba[1], ba[0], op);
         java::String second = describe(secondResult);
         delete secondResult;
-        r.outcome = first == second ? OK : NOT_COMMUTATIVE;
+        r.outcome = first.equals(second) ? OK : NOT_COMMUTATIVE;
         if ( r.outcome != OK ) {
             r.hasDetail = true;
             r.detail = first + " vs " + second;

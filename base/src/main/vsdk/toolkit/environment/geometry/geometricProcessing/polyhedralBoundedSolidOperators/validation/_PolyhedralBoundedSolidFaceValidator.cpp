@@ -169,10 +169,10 @@ bool _PolyhedralBoundedSolidFaceValidator::hasCloseNonAdjacentEdges(
     java::ArrayList<FaceSegment> segments = collectFaceSegments(face);
     double tolerance = java::Math::max(numericContext.bigEpsilon() * 10.0,
         numericContext.modelScale() * 1.0e-5);
-    for ( size_t i = 0; i < segments.size(); i++ ) {
-        for ( size_t j = i + 1; j < segments.size(); j++ ) {
-            const FaceSegment& a = segments[i];
-            const FaceSegment& b = segments[j];
+    for ( size_t i = 0; i < static_cast<size_t>(segments.size()); i++ ) {
+        for ( size_t j = i + 1; j < static_cast<size_t>(segments.size()); j++ ) {
+            const FaceSegment& a = segments.get(i);
+            const FaceSegment& b = segments.get(j);
             if ( a.sharesEndpointWith(b, numericContext.bigEpsilon()) ) {
                 continue;
             }

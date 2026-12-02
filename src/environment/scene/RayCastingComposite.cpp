@@ -1,3 +1,4 @@
+#include "environment/intersection/ray/IntersectionCandidateCursor.h"
 #include "environment/intersection/ray/IntersectionTolerances.h"
 #include "environment/intersection/hit/IntersectionCandidate.h"
 #include "environment/scene/RayCastingComposite.h"
@@ -11,9 +12,9 @@ void RayCastingComposite::getWorldBounds(GeometryBounds& result) const
 {
     result.setEmpty();
     for (long int i = 0; i < simpleBodies.size(); ++i) {
-        if (simpleBodies[i] == nullptr) { result.setIndeterminate(); return; }
+        if (simpleBodies.get(i) == nullptr) { result.setIndeterminate(); return; }
         GeometryBounds child;
-        simpleBodies[i]->getWorldBounds(child);
+        simpleBodies.get(i)->getWorldBounds(child);
         result = result.enclosing(child);
     }
     // Child bounds are in composite-local coordinates. Only the composite's
@@ -43,7 +44,7 @@ RayCastingComposite::doIntersectionForAllRayCrossings(
     // construction); RAII still destroys it across the early bounding rejection.
     auto intersectInCompositeSpace = [&](RayWithTracingState *compositeRay) -> int {
     for (long int i = this->getBoundingShapes().size() - 1; i >= 0; i--) {
-        boundingShape = this->getBoundingShapes()[i];
+        boundingShape = this->getBoundingShapes().get(i);
         Vector3Dd rayOrigin(compositeRay->getOrigin());
 
         stats.incrementBoundingRegionTests();
@@ -62,12 +63,13 @@ RayCastingComposite::doIntersectionForAllRayCrossings(
     anyIntersectionFound = false;
 
     for (long int i = this->getSimpleBodies().size() - 1; i >= 0; i--) {
-        localObject = this->getSimpleBodies()[i];
+        localObject = this->getSimpleBodies().get(i);
 
         localObject->doIntersectionForAllRayCrossings(compositeRay, localDepthQueue);
     }
 
-    for (IntersectionCandidate& localIntersection : *localDepthQueue) {
+    for (IntersectionCandidateCursor cursor(*localDepthQueue); cursor.hasNext();) {
+        IntersectionCandidate &localIntersection = cursor.next();
         localIntersection.getAttributes().pushDetailOwner(
             localIntersection.getAttributes().getHitBody());
         localIntersection.getAttributes().setHitBody(this);
@@ -86,7 +88,7 @@ RayCastingComposite::doIntersectionForAllRayCrossings(
         // transform (already applied above), not converted back to the
         // composite-local frame.
         for (long int i = this->getClippingShapes().size() - 1; i >= 0; i--) {
-            clippingShape = this->getClippingShapes()[i];
+            clippingShape = this->getClippingShapes().get(i);
             stats.incrementClippingRegionTests();
             if (clippingShape->doContainmentTest(
                     localIntersection.getIntersection().point,
@@ -129,7 +131,7 @@ RayCastingComposite::doContainmentTest(const Vector3Dd &point, double distanceTo
     // (the frame `point` arrives in), not in the composite-local frame used
     // below for child objects.
     for (long int i = this->getBoundingShapes().size() - 1; i >= 0; i--) {
-        boundingShape = this->getBoundingShapes()[i];
+        boundingShape = this->getBoundingShapes().get(i);
 
         if (boundingShape->doContainmentTest(point, distanceTolerance) == RayCastingContainment::OUTSIDE) {
             return RayCastingContainment::OUTSIDE;
@@ -137,7 +139,7 @@ RayCastingComposite::doContainmentTest(const Vector3Dd &point, double distanceTo
     }
 
     for (long int i = this->getClippingShapes().size() - 1; i >= 0; i--) {
-        clippingShape = this->getClippingShapes()[i];
+        clippingShape = this->getClippingShapes().get(i);
 
         if (clippingShape->doContainmentTest(point, distanceTolerance) == RayCastingContainment::OUTSIDE) {
             return RayCastingContainment::OUTSIDE;
@@ -145,7 +147,7 @@ RayCastingComposite::doContainmentTest(const Vector3Dd &point, double distanceTo
     }
 
     for (long int i = this->getSimpleBodies().size() - 1; i >= 0; i--) {
-        localObject = this->getSimpleBodies()[i];
+        localObject = this->getSimpleBodies().get(i);
 
         if (localObject->doContainmentTest(localPoint, distanceTolerance) != RayCastingContainment::OUTSIDE) {
             return RayCastingContainment::INSIDE;
@@ -160,14 +162,14 @@ RayCastingComposite::RayCastingComposite(const RayCastingComposite &other) :
 {
     for (long int i = other.getSimpleBodies().size() - 1; i >= 0; i--) {
         simpleBodies.add(
-            (PovrayBody *)other.getSimpleBodies()[i]->copy());
+            (PovrayBody *)other.getSimpleBodies().get(i)->copy());
     }
 }
 
 RayCastingComposite::~RayCastingComposite()
 {
     for (long int i = 0; i < simpleBodies.size(); i++) {
-        delete simpleBodies[i];
+        delete simpleBodies.get(i);
     }
 }
 
@@ -183,7 +185,7 @@ RayCastingComposite::translate(Vector3Dd *vector)
     applyTranslationToBodyTransform(vector);
     applyOwnedTranslation(vector);
     for (long int i = this->getSimpleBodies().size() - 1; i >= 0; i--) {
-        this->getSimpleBodies()[i]->propagateOwnedTranslation(vector);
+        this->getSimpleBodies().get(i)->propagateOwnedTranslation(vector);
     }
 }
 
@@ -193,7 +195,7 @@ RayCastingComposite::rotate(Vector3Dd *vector)
     applyRotationToBodyTransform(vector);
     applyOwnedRotation(vector);
     for (long int i = this->getSimpleBodies().size() - 1; i >= 0; i--) {
-        this->getSimpleBodies()[i]->propagateOwnedRotation(vector);
+        this->getSimpleBodies().get(i)->propagateOwnedRotation(vector);
     }
 }
 
@@ -203,7 +205,7 @@ RayCastingComposite::scale(Vector3Dd *vector)
     applyScaleToBodyTransform(vector);
     applyOwnedScale(vector);
     for (long int i = this->getSimpleBodies().size() - 1; i >= 0; i--) {
-        this->getSimpleBodies()[i]->propagateOwnedScale(vector);
+        this->getSimpleBodies().get(i)->propagateOwnedScale(vector);
     }
 }
 
@@ -211,7 +213,7 @@ void
 RayCastingComposite::propagateOwnedTranslation(Vector3Dd *vector)
 {
     for (long int i = this->getSimpleBodies().size() - 1; i >= 0; i--) {
-        this->getSimpleBodies()[i]->propagateOwnedTranslation(vector);
+        this->getSimpleBodies().get(i)->propagateOwnedTranslation(vector);
     }
     PovrayBody::propagateOwnedTranslation(vector);
 }
@@ -220,7 +222,7 @@ void
 RayCastingComposite::propagateOwnedRotation(Vector3Dd *vector)
 {
     for (long int i = this->getSimpleBodies().size() - 1; i >= 0; i--) {
-        this->getSimpleBodies()[i]->propagateOwnedRotation(vector);
+        this->getSimpleBodies().get(i)->propagateOwnedRotation(vector);
     }
     PovrayBody::propagateOwnedRotation(vector);
 }
@@ -229,7 +231,7 @@ void
 RayCastingComposite::propagateOwnedScale(Vector3Dd *vector)
 {
     for (long int i = this->getSimpleBodies().size() - 1; i >= 0; i--) {
-        this->getSimpleBodies()[i]->propagateOwnedScale(vector);
+        this->getSimpleBodies().get(i)->propagateOwnedScale(vector);
     }
     PovrayBody::propagateOwnedScale(vector);
 }
@@ -241,17 +243,17 @@ RayCastingComposite::invert()
     PovrayBody *localShape;
 
     for (long int i = this->getSimpleBodies().size() - 1; i >= 0; i--) {
-        localObject = this->getSimpleBodies()[i];
+        localObject = this->getSimpleBodies().get(i);
         localObject->invert();
     }
 
     for (long int i = this->getBoundingShapes().size() - 1; i >= 0; i--) {
-        localShape = this->getBoundingShapes()[i];
+        localShape = this->getBoundingShapes().get(i);
         localShape->invert();
     }
 
     for (long int i = this->getClippingShapes().size() - 1; i >= 0; i--) {
-        localShape = this->getClippingShapes()[i];
+        localShape = this->getClippingShapes().get(i);
         localShape->invert();
     }
 }

@@ -41,12 +41,14 @@ double between(java::Random& random, double lo, double hi)
 java::String byReasonText(const java::TreeMap<java::String, int>& byReason)
 {
     java::String text("{");
-    for ( long i = 0; i < byReason.size(); i++ ) {
+    java::ArrayList<java::String > byReasonKeys(byReason.keySet());
+    java::ArrayList<int > byReasonValues = byReason.values();
+    for ( long i = 0; i < byReasonKeys.size(); i++ ) {
         if ( i > 0 ) {
             text += ", ";
         }
-        text += byReason.getKey(i) + "=" +
-            java::String::valueOf(byReason.getValue(i));
+        text += byReasonKeys.get(i) + "=" +
+            java::String::valueOf(byReasonValues.get(i));
     }
     return text + "}";
 }
@@ -126,7 +128,7 @@ TEST(SplitterGeneralPlaneOracleFuzzTest, NonConvexSolidsAndGeneralPlanesSplitCor
     printf("general-plane split fuzz: %d / %d %s\n", correct, total,
         byReasonText(byReason).c_str());
     for ( long i = 0; i < failures.size(); i++ ) {
-        printf("  %s\n", failures[i].c_str());
+        printf("  %s\n", failures.get(i).c_str());
     }
     EXPECT_GE(correct, MINIMUM_CORRECT)
         << "correct split results must not regress";

@@ -6,12 +6,7 @@
 namespace {
 java::String lowerCase(const char* text)
 {
-    java::String result(text != nullptr ? text : "");
-    for ( int i = 0; i < result.size(); i++ ) {
-        result[i] = static_cast<char>(
-            std::tolower(static_cast<unsigned char>(result[i])));
-    }
-    return result;
+    return java::String(text != nullptr ? text : "").toLowerCase();
 }
 }
 
@@ -27,9 +22,9 @@ bool DialogFileFilter::accepts(const java::String& path, bool directory) const
         return true;
     }
     java::String name(path.c_str());
-    int dot = name.rfind('.');
-    return dot != -1 && dot > 0 && dot < name.size() - 1 &&
-        lowerCase(name.substr(dot + 1).c_str()) == suffix.c_str();
+    int dot = name.lastIndexOf('.');
+    return dot != -1 && dot > 0 && dot < name.length() - 1 &&
+        lowerCase(name.substring(dot + 1).c_str()).equals(suffix.c_str());
 }
 
 const java::String& DialogFileFilter::getSuffix() const

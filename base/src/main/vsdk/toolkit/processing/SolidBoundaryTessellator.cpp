@@ -48,7 +48,7 @@ void SolidBoundaryTessellator::classifyNodesByPoints(long int j, long int k)
         const Vector3Dd p = nodePoint(i, j, k);
         GeometryContainment c = body.classifyPoint(p, 0);
         if (c == GeometryContainment::Unsupported) c = body.classifyPointCertified(p, 0);
-        if (c == GeometryContainment::Inside) inside[nodeIndex(i, j, k)] = INSIDE_NODE;
+        if (c == GeometryContainment::Inside) inside.get(nodeIndex(i, j, k)) = INSIDE_NODE;
         else if (c != GeometryContainment::Outside && c != GeometryContainment::Boundary) report.unknownNodes++;
     }
 }
@@ -57,7 +57,7 @@ bool SolidBoundaryTessellator::classifyNodes()
 {
     const long int total = nodeCounts[0]*nodeCounts[1]*nodeCounts[2];
     inside.clear();
-    inside.reserve(total);
+    inside.ensureCapacity(total);
     for (long int n = 0; n < total; n++) inside.add(OUTSIDE_NODE);
     const double length = (nodeCounts[0] - 1)*cellSize;
     RaySolidClassification classification;
@@ -75,8 +75,8 @@ bool SolidBoundaryTessellator::classifyNodes()
             for (long int i = 1; i < nodeCounts[0] - 1; i++) {
                 const double t = i*cellSize;
                 while (segment < classification.boundaries.size() &&
-                    classification.boundaries[segment].t < t) segment++;
-                if (classification.insideSegments[segment]) inside[nodeIndex(i, j, k)] = INSIDE_NODE;
+                    classification.boundaries.get(segment).t < t) segment++;
+                if (classification.insideSegments.get(segment)) inside.get(nodeIndex(i, j, k)) = INSIDE_NODE;
             }
         }
     }
@@ -109,10 +109,10 @@ bool SolidBoundaryTessellator::firstHit(const Vector3Dd& from, const Vector3Dd& 
 int SolidBoundaryTessellator::crossing(int axis, long int i, long int j, long int k)
 {
     const long int edge = nodeIndex(i, j, k);
-    if (edgeCrossings[axis][edge] >= 0) return edgeCrossings[axis][edge];
+    if (edgeCrossings[axis].get(edge) >= 0) return edgeCrossings[axis].get(edge);
     long int ni = i, nj = j, nk = k;
     if (axis == 0) ni++; else if (axis == 1) nj++; else nk++;
-    const bool firstInside = inside[edge] == INSIDE_NODE;
+    const bool firstInside = inside.get(edge) == INSIDE_NODE;
     const Vector3Dd a = nodePoint(i, j, k), b = nodePoint(ni, nj, nk);
     const Vector3Dd outer = firstInside ? b : a, inner = firstInside ? a : b;
     const bool outerIsBorder = firstInside ? isBorderNode(ni, nj, nk) : isBorderNode(i, j, k);
@@ -136,14 +136,14 @@ int SolidBoundaryTessellator::crossing(int axis, long int i, long int j, long in
     const int index = (int)crossingPoints.size();
     crossingPoints.add(point);
     crossingNormals.add(normal);
-    edgeCrossings[axis][edge] = index;
+    edgeCrossings[axis].get(edge) = index;
     return index;
 }
 
 int SolidBoundaryTessellator::cellVertex(long int i, long int j, long int k)
 {
     const long int cell = cellIndex(i, j, k);
-    if (cellVertices[cell] >= 0) return cellVertices[cell];
+    if (cellVertices.get(cell) >= 0) return cellVertices.get(cell);
     Vector3Dd sum(0, 0, 0), normalSum(0, 0, 0);
     int count = 0;
     for (int axis = 0; axis < 3; axis++) {
@@ -155,10 +155,10 @@ int SolidBoundaryTessellator::cellVertex(long int i, long int j, long int k)
                 else { ei += a; ej += b; }
                 long int fi = ei, fj = ej, fk = ek;
                 if (axis == 0) fi++; else if (axis == 1) fj++; else fk++;
-                if (inside[nodeIndex(ei, ej, ek)] == inside[nodeIndex(fi, fj, fk)]) continue;
+                if (inside.get(nodeIndex(ei, ej, ek)) == inside.get(nodeIndex(fi, fj, fk))) continue;
                 const int c = crossing(axis, ei, ej, ek);
-                sum = sum.add(crossingPoints[c]);
-                normalSum = normalSum.add(crossingNormals[c]);
+                sum = sum.add(crossingPoints.get(c));
+                normalSum = normalSum.add(crossingNormals.get(c));
                 count++;
             }
         }
@@ -191,7 +191,7 @@ int SolidBoundaryTessellator::cellVertex(long int i, long int j, long int k)
     const int index = (int)vertexPoints.size();
     vertexPoints.add(point);
     vertexNormals.add(normal);
-    cellVertices[cell] = index;
+    cellVertices.get(cell) = index;
     return index;
 }
 
@@ -207,8 +207,8 @@ void SolidBoundaryTessellator::emitQuads(int axis)
                 if (index[axis] + 1 >= nodeCounts[axis]) continue;
                 long int next[3] = {index[0], index[1], index[2]};
                 next[axis]++;
-                const bool here = inside[nodeIndex(index[0], index[1], index[2])] == INSIDE_NODE;
-                const bool there = inside[nodeIndex(next[0], next[1], next[2])] == INSIDE_NODE;
+                const bool here = inside.get(nodeIndex(index[0], index[1], index[2])) == INSIDE_NODE;
+                const bool there = inside.get(nodeIndex(next[0], next[1], next[2])) == INSIDE_NODE;
                 if (here == there) continue;
                 // Border nodes are outside, so both ends are interior across b and c.
                 int quad[4];
@@ -243,28 +243,28 @@ TriangleMesh* SolidBoundaryTessellator::buildMesh() const
     java::ArrayList<double>& positions = mesh->getVertexPositions();
     java::ArrayList<double>& normals = mesh->getVertexNormals();
     for (int v = 0; v < vertexCount; v++) {
-        positions[v*3] = vertexPoints[v].x();
-        positions[v*3 + 1] = vertexPoints[v].y();
-        positions[v*3 + 2] = vertexPoints[v].z();
-        normals[v*3] = vertexNormals[v].x();
-        normals[v*3 + 1] = vertexNormals[v].y();
-        normals[v*3 + 2] = vertexNormals[v].z();
+        positions.get(v*3) = vertexPoints.get(v).x();
+        positions.get(v*3 + 1) = vertexPoints.get(v).y();
+        positions.get(v*3 + 2) = vertexPoints.get(v).z();
+        normals.get(v*3) = vertexNormals.get(v).x();
+        normals.get(v*3 + 1) = vertexNormals.get(v).y();
+        normals.get(v*3 + 2) = vertexNormals.get(v).z();
     }
     mesh->initTriangleArrays(triangleCount);
     java::ArrayList<int>& indices = mesh->getTriangleIndexes();
     java::ArrayList<double>& faceNormals = mesh->getTriangleNormals();
     for (int t = 0; t < triangleCount; t++) {
-        const int v0 = triangleIndices[t*3], v1 = triangleIndices[t*3 + 1], v2 = triangleIndices[t*3 + 2];
-        indices[t*3] = v0;
-        indices[t*3 + 1] = v1;
-        indices[t*3 + 2] = v2;
-        Vector3Dd n = vertexPoints[v1].subtract(vertexPoints[v0]).crossProduct(
-            vertexPoints[v2].subtract(vertexPoints[v0]));
+        const int v0 = triangleIndices.get(t*3), v1 = triangleIndices.get(t*3 + 1), v2 = triangleIndices.get(t*3 + 2);
+        indices.get(t*3) = v0;
+        indices.get(t*3 + 1) = v1;
+        indices.get(t*3 + 2) = v2;
+        Vector3Dd n = vertexPoints.get(v1).subtract(vertexPoints.get(v0)).crossProduct(
+            vertexPoints.get(v2).subtract(vertexPoints.get(v0)));
         const double size = n.length();
-        n = size > 0 ? n.multiply(1.0/size) : vertexNormals[v0];
-        faceNormals[t*3] = n.x();
-        faceNormals[t*3 + 1] = n.y();
-        faceNormals[t*3 + 2] = n.z();
+        n = size > 0 ? n.multiply(1.0/size) : vertexNormals.get(v0);
+        faceNormals.get(t*3) = n.x();
+        faceNormals.get(t*3 + 1) = n.y();
+        faceNormals.get(t*3 + 2) = n.z();
     }
     return mesh;
 }
@@ -300,12 +300,12 @@ TriangleMesh* SolidBoundaryTessellator::tessellate(const SceneSolid& body,
 
     const long int nodes = tessellator.nodeCounts[0]*tessellator.nodeCounts[1]*tessellator.nodeCounts[2];
     for (int a = 0; a < 3; a++) {
-        tessellator.edgeCrossings[a].reserve(nodes);
+        tessellator.edgeCrossings[a].ensureCapacity(nodes);
         for (long int n = 0; n < nodes; n++) tessellator.edgeCrossings[a].add(-1);
     }
     const long int cells = (tessellator.nodeCounts[0] - 1)*(tessellator.nodeCounts[1] - 1)*
         (tessellator.nodeCounts[2] - 1);
-    tessellator.cellVertices.reserve(cells);
+    tessellator.cellVertices.ensureCapacity(cells);
     for (long int c = 0; c < cells; c++) tessellator.cellVertices.add(-1);
     for (int a = 0; a < 3; a++) tessellator.emitQuads(a);
     report.triangles = tessellator.triangleIndices.size()/3;

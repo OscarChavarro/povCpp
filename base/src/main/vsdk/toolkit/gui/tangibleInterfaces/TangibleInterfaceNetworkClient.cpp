@@ -4,7 +4,7 @@
 #include <cstdlib>
 #include <cstring>
 
-#include "java/net/WebSocket.h"
+#include "vsdk/toolkit/io/network/WebSocketClient.h"
 #include "java/util/ArrayList.txx"
 #include "vsdk/toolkit/gui/tangibleInterfaces/TangibleInterfaceListener.h"
 #include "vsdk/toolkit/gui/tangibleInterfaces/TangibleInterfaceNetworkClient.h"
@@ -14,7 +14,7 @@ static int findText(const java::String& text, const char* needle, int fromIndex 
     const char* base = text.c_str();
     const char* p = std::strstr(base + fromIndex, needle);
     if ( p == 0 ) {
-        return java::String::npos;
+        return -1;
     }
     return static_cast<int>(p - base);
 }
@@ -92,7 +92,7 @@ void* TangibleInterfaceNetworkClient::threadEntry(void* arg)
 
 void TangibleInterfaceNetworkClient::connectAndListen()
 {
-    webSocket = java::net::WebSocket::connect(serviceUrl);
+    webSocket = WebSocketClient::connect(serviceUrl);
     if ( webSocket == 0 ) {
         std::printf("Tangible interface server not found at %s\n", serviceUrl.c_str());
         if ( connectionListener ) {
@@ -142,17 +142,17 @@ void TangibleInterfaceNetworkClient::processMessage(const java::String& message)
 {
     int len = message.length();
     for ( int i = 0; i < len; i++ ) {
-        if ( message[i] != '{' ) {
+        if ( message.charAt(i) != '{' ) {
             continue;
         }
         int start = i;
-        while ( i < len && message[i] != '}' ) {
+        while ( i < len && message.charAt(i) != '}' ) {
             i++;
         }
         if ( i >= len ) {
             break;
         }
-        java::String groupJson = message.substr(start, i - start + 1);
+        java::String groupJson = message.substring(start, start + (i - start + 1));
         TangibleInterfaceEvent event;
         if ( parseEvent(groupJson, &event) ) {
             notifyListeners(event);
@@ -183,22 +183,22 @@ bool TangibleInterfaceNetworkClient::extractString(const java::String& text, con
 {
     java::String needle = java::String("\"") + key + "\"";
     int p = findText(text, needle.c_str());
-    if ( p == java::String::npos ) {
+    if ( p == -1 ) {
         return false;
     }
-    p = text.find(':', p + needle.length());
-    if ( p == java::String::npos ) {
+    p = text.indexOf(':', p + needle.length());
+    if ( p == -1 ) {
         return false;
     }
-    p = text.find('"', p);
-    if ( p == java::String::npos ) {
+    p = text.indexOf('"', p);
+    if ( p == -1 ) {
         return false;
     }
-    int e = text.find('"', p + 1);
-    if ( e == java::String::npos ) {
+    int e = text.indexOf('"', p + 1);
+    if ( e == -1 ) {
         return false;
     }
-    *out = text.substr(p + 1, e - p - 1);
+    *out = text.substring(p + 1, (p + 1) + (e - p - 1));
     return true;
 }
 
@@ -206,22 +206,22 @@ bool TangibleInterfaceNetworkClient::extractNumbers(const java::String& text, co
 {
     java::String needle = java::String("\"") + key + "\"";
     int p = findText(text, needle.c_str());
-    if ( p == java::String::npos ) {
+    if ( p == -1 ) {
         return false;
     }
-    p = text.find('[', p + needle.length());
-    int e = text.find(']', p);
-    if ( p == java::String::npos || e == java::String::npos ) {
+    p = text.indexOf('[', p + needle.length());
+    int e = text.indexOf(']', p);
+    if ( p == -1 || e == -1 ) {
         return false;
     }
 
-    java::String payload = text.substr(p + 1, e - p - 1);
+    java::String payload = text.substring(p + 1, (p + 1) + (e - p - 1));
     int start = 0;
     for ( int i = 0; i < count; i++ ) {
-        int comma = payload.find(',', start);
+        int comma = payload.indexOf(',', start);
         java::String token = (i == count - 1) ?
-            payload.substr(start) : payload.substr(start, comma - start);
-        if ( i != count - 1 && comma == java::String::npos ) {
+            payload.substring(start) : payload.substring(start, start + (comma - start));
+        if ( i != count - 1 && comma == -1 ) {
             return false;
         }
         values[i] = std::atof(token.c_str());

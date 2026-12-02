@@ -72,7 +72,7 @@ C++ port notes:
   - The Java maps keyed by `Integer` (`ecStartVpId`, `ecEndVpId`) are
     iterated in the order of a Java `HashMap` (`keySet`, `entrySet`), so
     their keys are also kept in insertion order and reordered with
-    `java::HashMapIterationOrder`: the vertex ids and the order of the
+    `HashMapIterationOrder`: the vertex ids and the order of the
     edges are the ones Java builds.
   - The Java maps keyed by half-edge (`heEdgeCurveId`, `heIsForward`) hash
     by object identity, so Java iterates them in an unspecified order; the

@@ -66,15 +66,15 @@ TEST(PolyhedralBoundedSolidSetIntersectorTest, CrossingBoxesGiveVertexFaceCoinci
         GenerationFixture::generate(a, b);
 
     EXPECT_EQ(_PolyhedralBoundedSolidSetIntersector::intersectionTrace.size(), 6u);
-    EXPECT_STREQ(_PolyhedralBoundedSolidSetIntersector::intersectionTrace[0].c_str(),
+    EXPECT_STREQ(_PolyhedralBoundedSolidSetIntersector::intersectionTrace.get(0).c_str(),
         "Vertex A:17 created after intersection between B:8 face and A:<7, 3> edge.");
     EXPECT_EQ(r.sonvv().size(), 0u);
     ASSERT_EQ(r.sonva().size(), 3u);
     ASSERT_EQ(r.sonvb().size(), 3u);
-    expectVertex(r.sonva()[0].v, 17, 0.5, 0.5, -0.3);
-    EXPECT_EQ(r.sonva()[0].f->id, 8);
-    expectVertex(r.sonvb()[2].v, 22, 0.0, -0.2, 0.5);
-    EXPECT_EQ(r.sonvb()[2].f->id, 6);
+    expectVertex(r.sonva().get(0).v, 17, 0.5, 0.5, -0.3);
+    EXPECT_EQ(r.sonva().get(0).f->id, 8);
+    expectVertex(r.sonvb().get(2).v, 22, 0.0, -0.2, 0.5);
+    EXPECT_EQ(r.sonvb().get(2).f->id, 6);
     delete a;
     delete b;
 }
@@ -88,8 +88,8 @@ TEST(PolyhedralBoundedSolidSetIntersectorTest, TouchingBoxesGiveVertexVertexCoin
 
     EXPECT_EQ(_PolyhedralBoundedSolidSetIntersector::intersectionTrace.size(), 0u);
     ASSERT_EQ(r.sonvv().size(), 4u);
-    expectVertex(r.sonvv()[0].va, 3, 0.5, 0.5, -0.5);
-    expectVertex(r.sonvv()[0].vb, 12, 0.5, 0.5, -0.5);
+    expectVertex(r.sonvv().get(0).va, 3, 0.5, 0.5, -0.5);
+    expectVertex(r.sonvv().get(0).vb, 12, 0.5, 0.5, -0.5);
     EXPECT_EQ(r.sonva().size(), 0u);
     EXPECT_EQ(r.sonvb().size(), 0u);
     delete a;

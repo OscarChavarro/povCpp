@@ -37,10 +37,10 @@ long int BlobSolid::determineInfluences(const Vector3Dd& p, const Vector3Dd& d,
     intervals.clear();
     for (long int i = 0; i < components.size(); i++) {
         // Standard sphere intersection with the volume of influence.
-        const Vector3Dd v = components[i].getCenter().subtract(p);
+        const Vector3Dd v = components.get(i).getCenter().subtract(p);
         const double b = v.dotProduct(d);
         const double t = v.dotProduct(v);
-        double disc = b * b - t + components[i].getRadiusSquared();
+        double disc = b * b - t + components.get(i).getRadiusSquared();
         if (disc < GRAZING_LIMIT) {
             continue;
         }
@@ -62,12 +62,12 @@ long int BlobSolid::determineInfluences(const Vector3Dd& p, const Vector3Dd& d,
             t1 = disc;
         }
         long int k;
-        for (k = 0; k < intervals.size() && t0 > intervals[k].getBound(); k++) {
+        for (k = 0; k < intervals.size() && t0 > intervals.get(k).getBound(); k++) {
         }
         if (k < intervals.size()) {
             // Smaller than an existing bound: insert it here.
             intervals.add(k, BlobInfluenceInterval(true, i, t0));
-            for (k = k + 1; k < intervals.size() && t1 > intervals[k].getBound(); k++) {
+            for (k = k + 1; k < intervals.size() && t1 > intervals.get(k).getBound(); k++) {
             }
             if (k < intervals.size()) {
                 intervals.add(k, BlobInfluenceInterval(false, i, t1));
@@ -86,7 +86,7 @@ double BlobSolid::evaluateDensity(const Vector3Dd& pos) const
 {
     double density = 0.0;
     for (long int i = 0; i < components.size(); i++) {
-        const BlobComponent& component = components[i];
+        const BlobComponent& component = components.get(i);
         const Vector3Dd v = component.getCenter().subtract(pos);
         const double len = v.dotProduct(v);
         if (len < component.getRadiusSquared()) {
@@ -102,7 +102,7 @@ Vector3Dd BlobSolid::gradient(const Vector3Dd& point) const
 {
     Vector3Dd result(0.0, 0.0, 0.0);
     for (long int i = 0; i < components.size(); i++) {
-        const BlobComponent& component = components[i];
+        const BlobComponent& component = components.get(i);
         const Vector3Dd v(point.x() - component.getCenter().x(),
             point.y() - component.getCenter().y(), point.z() - component.getCenter().z());
         const double dist = v.x() * v.x() + v.y() * v.y() + v.z() * v.z();
@@ -142,11 +142,11 @@ void BlobSolid::intersect(const Vector3Dd& p, const Vector3Dd& d, double minimum
     coefficients[4] = -threshold;
     int inFlag = 0;
     for (long int i = 0; i < cnt; i++) {
-        double* terms = &componentTerms[intervals[i].getComponent() * 5];
-        if (intervals[i].isStart()) {
+        double* terms = &componentTerms.get(intervals.get(i).getComponent() * 5);
+        if (intervals.get(i).isStart()) {
             // A component starts influencing the ray: add its terms.
             inFlag++;
-            const BlobComponent& component = components[intervals[i].getComponent()];
+            const BlobComponent& component = components.get(intervals.get(i).getComponent());
             const Vector3Dd v = p.subtract(component.getCenter());
             const double c0 = component.getCoefficients()[0];
             const double c1 = component.getCoefficients()[1];
@@ -189,7 +189,7 @@ void BlobSolid::intersect(const Vector3Dd& p, const Vector3Dd& d, double minimum
             const double dist = roots[j];
             // Keep roots inside the interval of the active components whose
             // gradient shows a real crossing rather than numerical noise.
-            if (dist >= intervals[i].getBound() && dist <= intervals[i + 1].getBound()) {
+            if (dist >= intervals.get(i).getBound() && dist <= intervals.get(i + 1).getBound()) {
                 const Vector3Dd point = d.multiply(dist).add(p);
                 const Vector3Dd n = gradient(point);
                 if (n.dotProduct(n) >= GRAZING_LIMIT) {
@@ -203,7 +203,7 @@ void BlobSolid::intersect(const Vector3Dd& p, const Vector3Dd& d, double minimum
 FloatingInterval BlobSolid::clampedFalloff(long int index, const FloatingInterval& x,
     const FloatingInterval& y, const FloatingInterval& z) const
 {
-    const BlobComponent& component = components[index];
+    const BlobComponent& component = components.get(index);
     const FloatingInterval dx = x.subtract(FloatingInterval::exact(component.getCenter().x()));
     const FloatingInterval dy = y.subtract(FloatingInterval::exact(component.getCenter().y()));
     const FloatingInterval dz = z.subtract(FloatingInterval::exact(component.getCenter().z()));
@@ -223,9 +223,9 @@ FloatingInterval BlobSolid::encloseField(const FloatingInterval& x, const Floati
         return FloatingInterval();
     FloatingInterval result = FloatingInterval::exact(threshold);
     for (long int i = 0; i < components.size(); i++) {
-        if (components[i].isDegenerate()) return FloatingInterval();
+        if (components.get(i).isDegenerate()) return FloatingInterval();
         const FloatingInterval e = clampedFalloff(i, x, y, z);
-        result = result.subtract(FloatingInterval::exact(components[i].getStrength()).multiply(e.square()));
+        result = result.subtract(FloatingInterval::exact(components.get(i).getStrength()).multiply(e.square()));
     }
     return result;
 }
@@ -236,7 +236,7 @@ bool BlobSolid::encloseFieldGradient(const FloatingInterval& x, const FloatingIn
     if (!x.isValid() || !y.isValid() || !z.isValid()) return false;
     gx = gy = gz = FloatingInterval::exact(0.0);
     for (long int i = 0; i < components.size(); i++) {
-        const BlobComponent& component = components[i];
+        const BlobComponent& component = components.get(i);
         if (component.isDegenerate()) return false;
         // grad (threshold - s (1 - q)^2) = 4 s (1 - q) (p - c) / radius^2
         const FloatingInterval scale = FloatingInterval::exact(4.0 * component.getStrength()).multiply(
@@ -252,7 +252,7 @@ bool BlobSolid::findRayRoots(const Vector3Dd& origin, const Vector3Dd& unitDirec
     double, java::ArrayList<double>& distances) const
 {
     for (long int i = 0; i < components.size(); i++)
-        if (components[i].isDegenerate()) return false;
+        if (components.get(i).isDegenerate()) return false;
     if (!java::Double::isFinite(threshold)) return false;
     intersect(origin, unitDirection, 0.0, 0.0, distances);
     return true;
@@ -262,13 +262,13 @@ void BlobSolid::getBounds(GeometryBounds& result) const
 {
     if (!java::Double::isFinite(threshold)) { result.setIndeterminate(); return; }
     for (long int i = 0; i < components.size(); i++)
-        if (components[i].isDegenerate()) { result.setIndeterminate(); return; }
+        if (components.get(i).isDegenerate()) { result.setIndeterminate(); return; }
     // Density above a nonnegative threshold needs a positive component.
     if (threshold < 0) { result.setUnbounded(); return; }
     bool any = false;
     Vector3Dd minimum, maximum;
     for (long int i = 0; i < components.size(); i++) {
-        const BlobComponent& component = components[i];
+        const BlobComponent& component = components.get(i);
         if (component.getStrength() <= 0) continue;
         const FloatingInterval r = FloatingInterval::exact(component.getRadius());
         const double c[3] = {component.getCenter().x(), component.getCenter().y(), component.getCenter().z()};

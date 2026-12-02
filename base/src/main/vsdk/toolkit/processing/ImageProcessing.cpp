@@ -364,8 +364,8 @@ bool ImageProcessing::processDistanceFieldWithArray(Image* inInput,
         for ( y = 0; y < dy; y++ ) {
             mindist2 = maxdist2;
             for ( i = 0; i < arrSize; i++ ) {
-                xx = xcoords[i];
-                yy = ycoords[i];
+                xx = xcoords.get(i);
+                yy = ycoords.get(i);
                 dist2 =
                   ((double)xx - (double)x) * ((double)xx - (double)x) +
                   ((double)yy - (double)y) * ((double)yy - (double)y);

@@ -82,8 +82,8 @@ bool Builder::Report::isCleanlyClosed() const
         return false;
     }
     coveredByCycles = 0;
-    for ( i = 0; i < cycles.size(); i++ ) {
-        coveredByCycles += cycles[i].size();
+    for ( i = 0; i < static_cast<size_t>(cycles.size()); i++ ) {
+        coveredByCycles += cycles.get(i).size();
     }
     return coveredByCycles == (size_t)nodeCount;
 }
@@ -95,18 +95,18 @@ java::String Builder::Report::summarize() const
 
     sb += "curves: nodes=" + java::String::valueOf(nodeCount);
     sb += " cycles=" + java::String::valueOf(cycles.size()) + "[";
-    for ( i = 0; i < cycles.size(); i++ ) {
+    for ( i = 0; i < static_cast<size_t>(cycles.size()); i++ ) {
         if ( i > 0 ) {
             sb += ",";
         }
-        sb += java::String::valueOf(cycles[i].size());
+        sb += java::String::valueOf(cycles.get(i).size());
     }
     sb += "] openChains=" + java::String::valueOf(openChains.size()) + "[";
-    for ( i = 0; i < openChains.size(); i++ ) {
+    for ( i = 0; i < static_cast<size_t>(openChains.size()); i++ ) {
         if ( i > 0 ) {
             sb += ",";
         }
-        sb += java::String::valueOf(openChains[i].size());
+        sb += java::String::valueOf(openChains.get(i).size());
     }
     sb += "] isolated=" + java::String::valueOf(isolatedNodes.size());
     sb += " pinch=" + java::String::valueOf(pinchNodes.size());
@@ -184,11 +184,11 @@ void Builder::link(java::ArrayList<IndexList>& neighbors, int i, int j)
         return;
     }
     // As Java `LinkedHashSet`: insertion ordered, without repetitions
-    if ( !containsValue(neighbors[i], j) ) {
-        neighbors[i].add(j);
+    if ( !containsValue(neighbors.get(i), j) ) {
+        neighbors.get(i).add(j);
     }
-    if ( !containsValue(neighbors[j], i) ) {
-        neighbors[j].add(i);
+    if ( !containsValue(neighbors.get(j), i) ) {
+        neighbors.get(j).add(i);
     }
 }
 
@@ -197,10 +197,10 @@ int Builder::minOf(const IndexList& values)
     int best;
     size_t i;
 
-    best = values[0];
-    for ( i = 1; i < values.size(); i++ ) {
-        if ( values[i] < best ) {
-            best = values[i];
+    best = values.get(0);
+    for ( i = 1; i < static_cast<size_t>(values.size()); i++ ) {
+        if ( values.get(i) < best ) {
+            best = values.get(i);
         }
     }
     return best;
@@ -232,12 +232,12 @@ Builder::Report Builder::build(const NullEdgeList& sonea,
     java::ArrayList<_PolyhedralBoundedSolidFace*> facesB;
 
     for ( k = 0; k < n; k++ ) {
-        collectFaces(sonea[k], facesA);
-        collectFaces(soneb[k], facesB);
-        for ( size_t a = 0; a < facesA.size(); a++ ) {
-            _PolyhedralBoundedSolidFace* fa = facesA[a];
-            for ( size_t b = 0; b < facesB.size(); b++ ) {
-                _PolyhedralBoundedSolidFace* fb = facesB[b];
+        collectFaces(sonea.get(k), facesA);
+        collectFaces(soneb.get(k), facesB);
+        for ( size_t a = 0; a < static_cast<size_t>(facesA.size()); a++ ) {
+            _PolyhedralBoundedSolidFace* fa = facesA.get(a);
+            for ( size_t b = 0; b < static_cast<size_t>(facesB.size()); b++ ) {
+                _PolyhedralBoundedSolidFace* fb = facesB.get(b);
                 long long key = (((long long)fa->id) << 32) ^
                     ((long long)fb->id & 0xffffffffLL);
                 size_t* found = groupIndex.get(key);
@@ -253,7 +253,7 @@ Builder::Report Builder::build(const NullEdgeList& sonea,
                 else {
                     index = (*found);
                 }
-                groups[index].nodes.add(k);
+                groups.get(index).nodes.add(k);
             }
         }
     }
@@ -263,14 +263,14 @@ Builder::Report Builder::build(const NullEdgeList& sonea,
     //-----------------------------------------------------------------
     java::ArrayList<IndexList> neighbors = java::Collections::nCopies<IndexList>((size_t)n, IndexList());
 
-    for ( size_t g = 0; g < groups.size(); g++ ) {
-        FacePairGroup& group = groups[g];
+    for ( size_t g = 0; g < static_cast<size_t>(groups.size()); g++ ) {
+        FacePairGroup& group = groups.get(g);
         int m = (int)group.nodes.size();
         if ( m < 2 ) {
             continue;
         }
         if ( m == 2 ) {
-            link(neighbors, group.nodes[0], group.nodes[1]);
+            link(neighbors, group.nodes.get(0), group.nodes.get(1));
             continue;
         }
 
@@ -294,8 +294,8 @@ Builder::Report Builder::build(const NullEdgeList& sonea,
         sorted.sort([&sonea, &direction](int a, int b) {
                 Vector3Dd pa;
                 Vector3Dd pb;
-                if ( !nodePosition(sonea[a], pa) ||
-                     !nodePosition(sonea[b], pb) ) {
+                if ( !nodePosition(sonea.get(a), pa) ||
+                     !nodePosition(sonea.get(b), pb) ) {
                     return a < b;
                 }
                 int cmp = java::Double::compare(direction.dotProduct(pa),
@@ -320,17 +320,17 @@ Builder::Report Builder::build(const NullEdgeList& sonea,
             for ( i = 0; i + 1 < m; i++ ) {
                 Vector3Dd from;
                 Vector3Dd to;
-                bool hasFrom = nodePosition(sonea[sorted[i]], from);
-                bool hasTo = nodePosition(sonea[sorted[i + 1]], to);
+                bool hasFrom = nodePosition(sonea.get(sorted.get(i)), from);
+                bool hasTo = nodePosition(sonea.get(sorted.get(i + 1)), to);
                 if ( segmentOnBothFaces(group, hasFrom ? &from : nullptr,
                          hasTo ? &to : nullptr) ) {
-                    link(neighbors, sorted[i], sorted[i + 1]);
-                    linked[i] = true;
-                    linked[i + 1] = true;
+                    link(neighbors, sorted.get(i), sorted.get(i + 1));
+                    linked.get(i) = true;
+                    linked.get(i + 1) = true;
                 }
             }
             for ( i = 0; i < m; i++ ) {
-                if ( !linked[i] ) {
+                if ( !linked.get(i) ) {
                     report.oddFacePairGroupCount++;
                     break;
                 }
@@ -342,7 +342,7 @@ Builder::Report Builder::build(const NullEdgeList& sonea,
         // sorted points across chords would bridge separate curve
         // passes over the same face pair.
         for ( i = 0; i + 1 < m; i += 2 ) {
-            link(neighbors, sorted[i], sorted[i + 1]);
+            link(neighbors, sorted.get(i), sorted.get(i + 1));
         }
     }
 
@@ -352,10 +352,10 @@ Builder::Report Builder::build(const NullEdgeList& sonea,
     java::ArrayList<bool> visited = java::Collections::nCopies<bool>((size_t)n, false);
 
     for ( k = 0; k < n; k++ ) {
-        size_t degree = neighbors[k].size();
+        size_t degree = neighbors.get(k).size();
         if ( degree == 0 ) {
             report.isolatedNodes.add(k);
-            visited[k] = true;
+            visited.get(k) = true;
         }
         else if ( degree > 2 ) {
             report.pinchNodes.add(k);
@@ -367,13 +367,13 @@ Builder::Report Builder::build(const NullEdgeList& sonea,
     // deduplicated with an edge-visited set.
     java::TreeSet<long long> walkedTerminalLinks;
     for ( k = 0; k < n; k++ ) {
-        size_t degree = neighbors[k].size();
+        size_t degree = neighbors.get(k).size();
         if ( degree == 2 || degree == 0 ) {
             continue;
         }
-        for ( size_t t = 0; t < neighbors[k].size(); t++ ) {
-            int nb = neighbors[k][t];
-            size_t nbDegree = neighbors[nb].size();
+        for ( size_t t = 0; t < static_cast<size_t>(neighbors.get(k).size()); t++ ) {
+            int nb = neighbors.get(k).get(t);
+            size_t nbDegree = neighbors.get(nb).size();
             if ( nbDegree != 2 ) {
                 long long a = java::Math::min(k, nb);
                 long long b = java::Math::max(k, nb);
@@ -386,20 +386,20 @@ Builder::Report Builder::build(const NullEdgeList& sonea,
                 }
                 continue;
             }
-            if ( visited[nb] ) {
+            if ( visited.get(nb) ) {
                 continue;
             }
             IndexList path;
             path.add(k);
             int prev = k;
             int cur = nb;
-            while ( neighbors[cur].size() == 2 && !visited[cur] ) {
-                visited[cur] = true;
+            while ( neighbors.get(cur).size() == 2 && !visited.get(cur) ) {
+                visited.get(cur) = true;
                 path.add(cur);
                 int next = -1;
-                for ( size_t c = 0; c < neighbors[cur].size(); c++ ) {
-                    if ( neighbors[cur][c] != prev ) {
-                        next = neighbors[cur][c];
+                for ( size_t c = 0; c < static_cast<size_t>(neighbors.get(cur).size()); c++ ) {
+                    if ( neighbors.get(cur).get(c) != prev ) {
+                        next = neighbors.get(cur).get(c);
                         break;
                     }
                 }
@@ -419,26 +419,26 @@ Builder::Report Builder::build(const NullEdgeList& sonea,
     // Cycles: remaining unvisited degree-2 components are pure cycles
     // (every corridor touching a terminal was consumed above).
     for ( k = 0; k < n; k++ ) {
-        if ( visited[k] || neighbors[k].size() != 2 ) {
+        if ( visited.get(k) || neighbors.get(k).size() != 2 ) {
             continue;
         }
         IndexList path;
         path.add(k);
-        visited[k] = true;
+        visited.get(k) = true;
         int prev = k;
-        int cur = neighbors[k][0];
+        int cur = neighbors.get(k).get(0);
         bool closed = true;
         while ( cur != k ) {
-            if ( visited[cur] || neighbors[cur].size() != 2 ) {
+            if ( visited.get(cur) || neighbors.get(cur).size() != 2 ) {
                 closed = false;
                 break;
             }
-            visited[cur] = true;
+            visited.get(cur) = true;
             path.add(cur);
             int next = -1;
-            for ( size_t c = 0; c < neighbors[cur].size(); c++ ) {
-                if ( neighbors[cur][c] != prev ) {
-                    next = neighbors[cur][c];
+            for ( size_t c = 0; c < static_cast<size_t>(neighbors.get(cur).size()); c++ ) {
+                if ( neighbors.get(cur).get(c) != prev ) {
+                    next = neighbors.get(cur).get(c);
                     break;
                 }
             }
@@ -476,13 +476,13 @@ bool Builder::computeTraversalOrder(const java::ArrayList<IndexList>& cycles,
     }
     java::ArrayList<bool> seen = java::Collections::nCopies<bool>((size_t)nodeCount, false);
     covered = 0;
-    for ( i = 0; i < cycles.size(); i++ ) {
-        const IndexList& cycle = cycles[i];
-        for ( j = 0; j < cycle.size(); j++ ) {
-            if ( cycle[j] < 0 || cycle[j] >= nodeCount || seen[cycle[j]] ) {
+    for ( i = 0; i < static_cast<size_t>(cycles.size()); i++ ) {
+        const IndexList& cycle = cycles.get(i);
+        for ( j = 0; j < static_cast<size_t>(cycle.size()); j++ ) {
+            if ( cycle.get(j) < 0 || cycle.get(j) >= nodeCount || seen.get(cycle.get(j)) ) {
                 return false;
             }
-            seen[cycle[j]] = true;
+            seen.get(cycle.get(j)) = true;
             covered++;
         }
     }
@@ -497,17 +497,17 @@ bool Builder::computeTraversalOrder(const java::ArrayList<IndexList>& cycles,
 
     outPermutation = java::Collections::nCopies<int>(nodeCount, 0);
     int position = 0;
-    for ( i = 0; i < ordered.size(); i++ ) {
-        const IndexList& cycle = ordered[i];
+    for ( i = 0; i < static_cast<size_t>(ordered.size()); i++ ) {
+        const IndexList& cycle = ordered.get(i);
         size_t len = cycle.size();
         size_t startPos = 0;
         for ( j = 1; j < len; j++ ) {
-            if ( cycle[j] < cycle[startPos] ) {
+            if ( cycle.get(j) < cycle.get(startPos) ) {
                 startPos = j;
             }
         }
         for ( j = 0; j < len; j++ ) {
-            outPermutation[position] = cycle[(startPos + j) % len];
+            outPermutation.get(position) = cycle.get((startPos + j) % len);
             position++;
         }
     }
@@ -536,8 +536,8 @@ bool Builder::orderAndOrientAlongCurves(const java::ArrayList<IndexList>& cycles
         });
 
     java::ArrayList<IndexList> directedCycles;
-    for ( c = 0; c < ordered.size(); c++ ) {
-        const IndexList& storedCycle = ordered[c];
+    for ( c = 0; c < static_cast<size_t>(ordered.size()); c++ ) {
+        const IndexList& storedCycle = ordered.get(c);
         size_t len = storedCycle.size();
 
         // Direction vote: count two-face struts whose current vertex-id
@@ -547,10 +547,10 @@ bool Builder::orderAndOrientAlongCurves(const java::ArrayList<IndexList>& cycles
         int agree = 0;
         int disagree = 0;
         for ( j = 0; j < len; j++ ) {
-            int current = storedCycle[j];
-            int successor = storedCycle[(j + 1) % len];
+            int current = storedCycle.get(j);
+            int successor = storedCycle.get((j + 1) % len);
             int sharedIsRightA = successorSharedHalfIsRight(
-                sonea[current], sonea[successor]);
+                sonea.get(current), sonea.get(successor));
             if ( sharedIsRightA >= 0 ) {
                 // A-side rule: half toward successor must be LEFT.
                 if ( sharedIsRightA == 0 ) {
@@ -561,7 +561,7 @@ bool Builder::orderAndOrientAlongCurves(const java::ArrayList<IndexList>& cycles
                 }
             }
             int sharedIsRightB = successorSharedHalfIsRight(
-                soneb[current], soneb[successor]);
+                soneb.get(current), soneb.get(successor));
             if ( sharedIsRightB >= 0 ) {
                 // B-side rule: half toward successor must be RIGHT.
                 if ( sharedIsRightB == 1 ) {
@@ -575,7 +575,7 @@ bool Builder::orderAndOrientAlongCurves(const java::ArrayList<IndexList>& cycles
         IndexList directedCycle;
         if ( disagree > agree ) {
             for ( j = 0; j < len; j++ ) {
-                directedCycle.add(storedCycle[(len - j) % len]);
+                directedCycle.add(storedCycle.get((len - j) % len));
             }
         }
         else {
@@ -584,10 +584,10 @@ bool Builder::orderAndOrientAlongCurves(const java::ArrayList<IndexList>& cycles
 
         // Orient the disagreeing minority along the chosen direction.
         for ( j = 0; j < len; j++ ) {
-            int current = directedCycle[j];
-            int successor = directedCycle[(j + 1) % len];
-            orientTowardSuccessor(sonea[current], sonea[successor], false);
-            orientTowardSuccessor(soneb[current], soneb[successor], true);
+            int current = directedCycle.get(j);
+            int successor = directedCycle.get((j + 1) % len);
+            orientTowardSuccessor(sonea.get(current), sonea.get(successor), false);
+            orientTowardSuccessor(soneb.get(current), soneb.get(successor), true);
         }
 
         // Same-face struts (both halves in one face, e.g. at the reflex
@@ -595,16 +595,16 @@ bool Builder::orderAndOrientAlongCurves(const java::ArrayList<IndexList>& cycles
         // the join toward one neighbor divides that face and only one
         // half stays on the side where the other neighbor lies.
         for ( j = 0; j < len; j++ ) {
-            int current = directedCycle[j];
-            int predecessor = directedCycle[(j - 1 + len) % len];
-            int successor = directedCycle[(j + 1) % len];
+            int current = directedCycle.get(j);
+            int predecessor = directedCycle.get((j - 1 + len) % len);
+            int successor = directedCycle.get((j + 1) % len);
             Vector3Dd p;
             Vector3Dd q;
-            bool hasP = nodePosition(sonea[predecessor], p);
-            bool hasQ = nodePosition(sonea[successor], q);
-            orientSameFaceStrut(sonea[current], hasP ? &p : nullptr,
+            bool hasP = nodePosition(sonea.get(predecessor), p);
+            bool hasQ = nodePosition(sonea.get(successor), q);
+            orientSameFaceStrut(sonea.get(current), hasP ? &p : nullptr,
                 hasQ ? &q : nullptr, true);
-            orientSameFaceStrut(soneb[current], hasP ? &p : nullptr,
+            orientSameFaceStrut(soneb.get(current), hasP ? &p : nullptr,
                 hasQ ? &q : nullptr, false);
         }
 
@@ -614,18 +614,18 @@ bool Builder::orderAndOrientAlongCurves(const java::ArrayList<IndexList>& cycles
         size_t startPos = 0;
         if ( directedCycles.isEmpty() ) {
             for ( j = 1; j < len; j++ ) {
-                if ( directedCycle[j] < directedCycle[startPos] ) {
+                if ( directedCycle.get(j) < directedCycle.get(startPos) ) {
                     startPos = j;
                 }
             }
         }
         else {
             Vector3Dd anchor;
-            bool hasAnchor = nodePosition(sonea[directedCycles[0][0]], anchor);
+            bool hasAnchor = nodePosition(sonea.get(directedCycles.get(0).get(0)), anchor);
             double bestDistance = DBL_MAX;
             for ( j = 0; j < len; j++ ) {
                 Vector3Dd p;
-                if ( !hasAnchor || !nodePosition(sonea[directedCycle[j]], p) ) {
+                if ( !hasAnchor || !nodePosition(sonea.get(directedCycle.get(j)), p) ) {
                     continue;
                 }
                 double d = p.subtract(anchor).length();
@@ -637,7 +637,7 @@ bool Builder::orderAndOrientAlongCurves(const java::ArrayList<IndexList>& cycles
         }
         IndexList rotated = java::Collections::nCopies<int>((long)len, 0);
         for ( j = 0; j < len; j++ ) {
-            rotated[j] = directedCycle[(startPos + j) % len];
+            rotated.get(j) = directedCycle.get((startPos + j) % len);
         }
         directedCycles.add(rotated);
     }
@@ -651,10 +651,10 @@ bool Builder::orderAndOrientAlongCurves(const java::ArrayList<IndexList>& cycles
     int position = 0;
     size_t round = 0;
     while ( position < nodeCount ) {
-        for ( c = 0; c < directedCycles.size(); c++ ) {
-            const IndexList& cycle = directedCycles[c];
-            if ( round < cycle.size() ) {
-                outPermutation[position] = cycle[round];
+        for ( c = 0; c < static_cast<size_t>(directedCycles.size()); c++ ) {
+            const IndexList& cycle = directedCycles.get(c);
+            if ( round < static_cast<size_t>(cycle.size()) ) {
+                outPermutation.get(position) = cycle.get(round);
                 position++;
             }
         }
@@ -664,20 +664,20 @@ bool Builder::orderAndOrientAlongCurves(const java::ArrayList<IndexList>& cycles
     // Export curve-junction adjacency in processing-position space.
     IndexList positionOf = java::Collections::nCopies<int>(nodeCount, 0);
     for ( j = 0; j < (size_t)nodeCount; j++ ) {
-        positionOf[outPermutation[j]] = (int)j;
+        positionOf.get(outPermutation.get(j)) = (int)j;
     }
     java::ArrayList<IndexList> neighborPositions = java::Collections::nCopies<IndexList>((size_t)nodeCount, IndexList());
-    for ( c = 0; c < directedCycles.size(); c++ ) {
-        const IndexList& cycle = directedCycles[c];
+    for ( c = 0; c < static_cast<size_t>(directedCycles.size()); c++ ) {
+        const IndexList& cycle = directedCycles.get(c);
         size_t len = cycle.size();
         for ( j = 0; j < len; j++ ) {
-            int original = cycle[j];
-            int previousOriginal = cycle[(j + len - 1) % len];
-            int nextOriginal = cycle[(j + 1) % len];
+            int original = cycle.get(j);
+            int previousOriginal = cycle.get((j + len - 1) % len);
+            int nextOriginal = cycle.get((j + 1) % len);
             IndexList partners;
-            partners.add(positionOf[previousOriginal]);
-            partners.add(positionOf[nextOriginal]);
-            neighborPositions[positionOf[original]] = partners;
+            partners.add(positionOf.get(previousOriginal));
+            partners.add(positionOf.get(nextOriginal));
+            neighborPositions.get(positionOf.get(original)) = partners;
         }
     }
     *neighborsOut = neighborPositions;

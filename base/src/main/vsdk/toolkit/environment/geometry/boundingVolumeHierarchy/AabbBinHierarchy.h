@@ -54,19 +54,19 @@ inline int AabbBinHierarchy::gatherCandidates(const Ray &ray,
 {
     int count = 0;
     for (long int b = 0; b < binBounds.size(); b++) {
-        if (!binBounds[b].intersectsRayForward(ray, reciprocals)) {
+        if (!binBounds.get(b).intersectsRayForward(ray, reciprocals)) {
             continue;
         }
-        const int start = binMemberStart[b];
-        const int end = start + binMemberCount[b];
+        const int start = binMemberStart.get(b);
+        const int end = start + binMemberCount.get(b);
         for (int m = start; m < end; m++) {
-            if (!memberBounds[m].intersectsRayForward(ray, reciprocals)) {
+            if (!memberBounds.get(m).intersectsRayForward(ray, reciprocals)) {
                 continue;
             }
             if (count >= capacity) {
                 return -1;
             }
-            outIds[count++] = memberIds[m];
+            outIds[count++] = memberIds.get(m);
         }
     }
     return count;

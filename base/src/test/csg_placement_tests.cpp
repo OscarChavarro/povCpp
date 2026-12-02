@@ -333,12 +333,12 @@ TEST(CsgRayLeafQueryContract, CollectsPlacedDifferenceAndPreservesOrientation) {
     const RaySolidClassification& in=second->getClassification();
     ASSERT_EQ(2,out.boundaries.size()); ASSERT_EQ(2,in.boundaries.size());
     ASSERT_EQ(3,out.insideSegments.size()); ASSERT_EQ(3,in.insideSegments.size());
-    EXPECT_DOUBLE_EQ(4,out.boundaries[0].t); EXPECT_DOUBLE_EQ(12,out.boundaries[1].t);
-    EXPECT_DOUBLE_EQ(6,in.boundaries[0].t); EXPECT_DOUBLE_EQ(10,in.boundaries[1].t);
-    EXPECT_FALSE(out.insideSegments[0]); EXPECT_TRUE(out.insideSegments[1]); EXPECT_FALSE(out.insideSegments[2]);
-    EXPECT_FALSE(in.insideSegments[0]); EXPECT_TRUE(in.insideSegments[1]); EXPECT_FALSE(in.insideSegments[2]);
-    EXPECT_FALSE(out.boundaries[0].normalReversed); EXPECT_TRUE(in.boundaries[0].normalReversed);
-    ASSERT_EQ(1,out.boundaries[0].getInstanceCount());
+    EXPECT_DOUBLE_EQ(4,out.boundaries.get(0).t); EXPECT_DOUBLE_EQ(12,out.boundaries.get(1).t);
+    EXPECT_DOUBLE_EQ(6,in.boundaries.get(0).t); EXPECT_DOUBLE_EQ(10,in.boundaries.get(1).t);
+    EXPECT_FALSE(out.insideSegments.get(0)); EXPECT_TRUE(out.insideSegments.get(1)); EXPECT_FALSE(out.insideSegments.get(2));
+    EXPECT_FALSE(in.insideSegments.get(0)); EXPECT_TRUE(in.insideSegments.get(1)); EXPECT_FALSE(in.insideSegments.get(2));
+    EXPECT_FALSE(out.boundaries.get(0).normalReversed); EXPECT_TRUE(in.boundaries.get(0).normalReversed);
+    ASSERT_EQ(1,out.boundaries.get(0).getInstanceCount());
     ASSERT_EQ(1,first->getPlacementCount());
     const CsgRayPlacement* parent=first->getPlacement(0);
     ASSERT_NE(nullptr,parent);
@@ -354,7 +354,7 @@ TEST(CsgRayLeafQueryContract, KeepsCoincidentLeavesAndClearsResultsOnFailure) {
     const Ray ray=Ray::fromAffine(Vector3Dd(-3,0,0),Vector3Dd(1,0,0));
     ASSERT_EQ(RaySolidQueryStatus::Supported,CsgRayLeafQuery::query(equal,ray,RayCrossingQuery(0,10),batch));
     ASSERT_EQ(2,batch.size());
-    EXPECT_DOUBLE_EQ(batch.get(0)->getClassification().boundaries[0].t,batch.get(1)->getClassification().boundaries[0].t);
+    EXPECT_DOUBLE_EQ(batch.get(0)->getClassification().boundaries.get(0).t,batch.get(1)->getClassification().boundaries.get(0).t);
     EXPECT_FALSE(batch.get(0)->getPath().isReversed()); EXPECT_TRUE(batch.get(1)->getPath().isReversed());
     CsgTestOperand unsupported(GeometryContainment::Indeterminate);
     CsgTree partial(CsgOperation::UNION);
@@ -382,11 +382,11 @@ TEST(CsgRayLeafQueryContract, NestedDifferencesPreserveParityAndLeafParameter) {
     EXPECT_FALSE(batch.get(0)->getPath().isReversed());
     EXPECT_TRUE(batch.get(1)->getPath().isReversed());
     EXPECT_FALSE(batch.get(2)->getPath().isReversed());
-    EXPECT_TRUE(batch.get(1)->getClassification().boundaries[0].normalReversed);
-    EXPECT_FALSE(batch.get(2)->getClassification().boundaries[0].normalReversed);
-    EXPECT_DOUBLE_EQ(1,batch.get(0)->getClassification().boundaries[0].t);
-    EXPECT_DOUBLE_EQ(1.5,batch.get(1)->getClassification().boundaries[0].t);
-    EXPECT_DOUBLE_EQ(2,batch.get(2)->getClassification().boundaries[0].t);
+    EXPECT_TRUE(batch.get(1)->getClassification().boundaries.get(0).normalReversed);
+    EXPECT_FALSE(batch.get(2)->getClassification().boundaries.get(0).normalReversed);
+    EXPECT_DOUBLE_EQ(1,batch.get(0)->getClassification().boundaries.get(0).t);
+    EXPECT_DOUBLE_EQ(1.5,batch.get(1)->getClassification().boundaries.get(0).t);
+    EXPECT_DOUBLE_EQ(2,batch.get(2)->getClassification().boundaries.get(0).t);
 }
 
 #include "vsdk/toolkit/environment/geometry/volume/Box.h"
@@ -407,11 +407,11 @@ TEST(CsgRayLeafQueryContract, CollectsBasicSolidFamiliesAndEndpointEvents) {
     ASSERT_EQ(2,batch.get(0)->getClassification().boundaries.size());
     ASSERT_EQ(1,batch.get(1)->getClassification().boundaries.size());
     ASSERT_EQ(2,batch.get(2)->getClassification().boundaries.size());
-    EXPECT_DOUBLE_EQ(2,batch.get(0)->getClassification().boundaries[0].t);
-    EXPECT_DOUBLE_EQ(4,batch.get(0)->getClassification().boundaries[1].t);
-    EXPECT_DOUBLE_EQ(3,batch.get(1)->getClassification().boundaries[0].t);
-    EXPECT_DOUBLE_EQ(2,batch.get(2)->getClassification().boundaries[0].t);
-    EXPECT_DOUBLE_EQ(4,batch.get(2)->getClassification().boundaries[1].t);
+    EXPECT_DOUBLE_EQ(2,batch.get(0)->getClassification().boundaries.get(0).t);
+    EXPECT_DOUBLE_EQ(4,batch.get(0)->getClassification().boundaries.get(1).t);
+    EXPECT_DOUBLE_EQ(3,batch.get(1)->getClassification().boundaries.get(0).t);
+    EXPECT_DOUBLE_EQ(2,batch.get(2)->getClassification().boundaries.get(0).t);
+    EXPECT_DOUBLE_EQ(4,batch.get(2)->getClassification().boundaries.get(1).t);
 }
 
 #include "vsdk/toolkit/environment/scene/csg/CsgRayEventBatch.h"
@@ -447,7 +447,7 @@ TEST(CsgRayEventQueryContract, EmptyLeafBoundariesProduceEmptyEventBatch) {
     CsgRayLeafBatch leaves; CsgRayEventBatch groups;
     ASSERT_EQ(RaySolidQueryStatus::Supported,CsgRayLeafQuery::query(root,
         Ray::fromAffine(Vector3Dd(0,0,0),Vector3Dd(1,0,0)),RayCrossingQuery(0,0.5),leaves));
-    ASSERT_EQ(1,leaves.size()); EXPECT_TRUE(leaves.get(0)->getClassification().insideSegments[0]);
+    ASSERT_EQ(1,leaves.size()); EXPECT_TRUE(leaves.get(0)->getClassification().insideSegments.get(0));
     ASSERT_EQ(RaySolidQueryStatus::Supported,CsgRayEventQuery::group(leaves,groups));
     EXPECT_EQ(0,groups.size());
 }

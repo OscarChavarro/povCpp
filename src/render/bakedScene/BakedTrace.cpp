@@ -1,4 +1,5 @@
 
+#include "environment/intersection/ray/IntersectionCandidateCursor.h"
 #include "environment/scene/RayCastingComposite.h"
 #include "render/bakedScene/BakedTrace.h"
 #include "render/bakedScene/CsgContainmentTest.h"
@@ -32,7 +33,7 @@ BakedTrace::finalizeSimpleBodyCandidate(
         for (long int i = baked->getClippingObjectIndices().size() - 1; i >= 0; i--) {
             if (BakedTrace::containmentTest(
                     scene,
-                    baked->getClippingObjectIndices()[i],
+                    baked->getClippingObjectIndices().get(i),
                     clipTestPoint,
                     IntersectionTolerances::SMALL_TOLERANCE) == RayCastingContainment::OUTSIDE) {
                 return false;
@@ -66,7 +67,7 @@ BakedTrace::passesBoundingShapes(
     for (long int i = baked->getBoundingObjectIndices().size() - 1; i >= 0; i--) {
         IntersectionCandidate boundingHit;
         const Vector3Dd objectRayOrigin = objectRayPtr->getOrigin();
-        const int boundingIndex = baked->getBoundingObjectIndices()[i];
+        const int boundingIndex = baked->getBoundingObjectIndices().get(i);
         if (!BakedTrace::traceFirstHit(scene, boundingIndex, objectRayPtr, boundingHit, cache) &&
             BakedTrace::containmentTest(
                 scene,
@@ -160,7 +161,7 @@ BakedTrace::traceSimpleBodyAllCrossings(
             ray->getIntersectionQueuePool()->pop();
         const bool foundAny = baked->getCsgProgramIndex() >= 0 ?
             (CsgOperandTrace::traceAllCrossings(
-                 scene.csgPrograms[baked->getCsgProgramIndex()],
+                 scene.csgPrograms.get(baked->getCsgProgramIndex()),
                  scene.csgPrograms,
                  geometryRayPtr,
                  localDepthQueue,
@@ -176,7 +177,8 @@ BakedTrace::traceSimpleBodyAllCrossings(
         }
 
         bool accepted = false;
-        for (IntersectionCandidate &candidate : *localDepthQueue) {
+        for (IntersectionCandidateCursor cursor(*localDepthQueue); cursor.hasNext();) {
+            IntersectionCandidate &candidate = cursor.next();
             if (finalizeSimpleBodyCandidate(scene, baked, ray, candidate)) {
                 depthQueue->offer(candidate);
                 accepted = true;
@@ -247,7 +249,7 @@ BakedTrace::traceSimpleBodyFirstHit(
     if (baked->getCsgProgramIndex() >= 0) {
         IntersectionCandidate candidate;
         if (!CsgFirstHitTrace::traceFirstHit(
-                scene.csgPrograms[baked->getCsgProgramIndex()],
+                scene.csgPrograms.get(baked->getCsgProgramIndex()),
                 scene.csgPrograms,
                 geometryRayPtr,
                 candidate,
@@ -332,7 +334,7 @@ BakedTrace::simpleBodyContainmentTest(
     // frame `point` arrives in), not in its own local/geometry frame.
     for (long int i = baked->getBoundingObjectIndices().size() - 1; i >= 0; i--) {
         if (BakedTrace::containmentTest(
-                scene, baked->getBoundingObjectIndices()[i], point, distanceTolerance) ==
+                scene, baked->getBoundingObjectIndices().get(i), point, distanceTolerance) ==
             RayCastingContainment::OUTSIDE) {
             return RayCastingContainment::OUTSIDE;
         }
@@ -340,7 +342,7 @@ BakedTrace::simpleBodyContainmentTest(
 
     for (long int i = baked->getClippingObjectIndices().size() - 1; i >= 0; i--) {
         if (BakedTrace::containmentTest(
-                scene, baked->getClippingObjectIndices()[i], point, distanceTolerance) ==
+                scene, baked->getClippingObjectIndices().get(i), point, distanceTolerance) ==
             RayCastingContainment::OUTSIDE) {
             return RayCastingContainment::OUTSIDE;
         }
@@ -356,7 +358,7 @@ BakedTrace::simpleBodyContainmentTest(
     }
     const int containment = baked->getCsgProgramIndex() >= 0 ?
         CsgContainmentTest::containmentTest(
-            scene.csgPrograms[baked->getCsgProgramIndex()],
+            scene.csgPrograms.get(baked->getCsgProgramIndex()),
             scene.csgPrograms,
             geometryPoint,
             distanceTolerance) :
@@ -379,7 +381,7 @@ BakedTrace::traceCompositeAllCrossingsInCompositeSpace(
     for (long int i = composite->getBoundingObjectIndices().size() - 1; i >= 0; i--) {
         IntersectionCandidate boundingHit;
         const Vector3Dd compositeRayOrigin = compositeRayPtr->getOrigin();
-        const int boundingIndex = composite->getBoundingObjectIndices()[i];
+        const int boundingIndex = composite->getBoundingObjectIndices().get(i);
         if (!BakedTrace::traceFirstHit(scene, boundingIndex, compositeRayPtr, boundingHit, cache) &&
             BakedTrace::containmentTest(
                 scene,
@@ -397,8 +399,8 @@ BakedTrace::traceCompositeAllCrossingsInCompositeSpace(
     // order exactly; changing equal-depth ordering changes some legacy scenes.
     const java::ArrayList<int> &children = composite->getChildObjectIndices();
     for (long int i = children.size() - 1; i >= 0; i--) {
-        const int childIndex = children[i];
-        const TraceableObject *child = scene.traceableObjects[childIndex];
+        const int childIndex = children.get(i);
+        const TraceableObject *child = scene.traceableObjects.get(childIndex);
         if (!composite->getHasObjectTransform() &&
             child->getBounded() &&
             !child->getWorldBounds().intersectsRayForward(*compositeRayPtr, compositeRayPtr->getAabbSlabReciprocals())) {
@@ -407,7 +409,8 @@ BakedTrace::traceCompositeAllCrossingsInCompositeSpace(
         BakedTrace::traceAllCrossings(scene, childIndex, compositeRayPtr, localDepthQueue, cache);
     }
 
-    for (IntersectionCandidate &candidate : *localDepthQueue) {
+    for (IntersectionCandidateCursor cursor(*localDepthQueue); cursor.hasNext();) {
+        IntersectionCandidate &candidate = cursor.next();
         candidate.getAttributes().pushDetailOwner(
             candidate.getAttributes().getHitBody());
         candidate.getAttributes().setHitBody(composite->getObject());
@@ -422,7 +425,7 @@ BakedTrace::traceCompositeAllCrossingsInCompositeSpace(
         for (long int i = composite->getClippingObjectIndices().size() - 1; i >= 0; i--) {
             if (BakedTrace::containmentTest(
                     scene,
-                    composite->getClippingObjectIndices()[i],
+                    composite->getClippingObjectIndices().get(i),
                     candidate.getIntersection().point,
                     IntersectionTolerances::SMALL_TOLERANCE) == RayCastingContainment::OUTSIDE) {
                 intersectionFound = false;
@@ -510,7 +513,7 @@ BakedTrace::compositeContainmentTest(
     for (long int i = composite->getBoundingObjectIndices().size() - 1; i >= 0; i--) {
         if (BakedTrace::containmentTest(
                 scene,
-                composite->getBoundingObjectIndices()[i],
+                composite->getBoundingObjectIndices().get(i),
                 point,
                 distanceTolerance) == RayCastingContainment::OUTSIDE) {
             return RayCastingContainment::OUTSIDE;
@@ -520,7 +523,7 @@ BakedTrace::compositeContainmentTest(
     for (long int i = composite->getClippingObjectIndices().size() - 1; i >= 0; i--) {
         if (BakedTrace::containmentTest(
                 scene,
-                composite->getClippingObjectIndices()[i],
+                composite->getClippingObjectIndices().get(i),
                 point,
                 distanceTolerance) == RayCastingContainment::OUTSIDE) {
             return RayCastingContainment::OUTSIDE;
@@ -528,8 +531,8 @@ BakedTrace::compositeContainmentTest(
     }
 
     for (long int i = composite->getChildObjectIndices().size() - 1; i >= 0; i--) {
-        const int childIndex = composite->getChildObjectIndices()[i];
-        const TraceableObject *child = scene.traceableObjects[childIndex];
+        const int childIndex = composite->getChildObjectIndices().get(i);
+        const TraceableObject *child = scene.traceableObjects.get(childIndex);
         if (child->getBounded() &&
             !child->getWorldBounds().containsPointWithTolerance(localPoint, distanceTolerance)) {
             continue;
@@ -551,13 +554,13 @@ BakedTrace::traceFirstHit(
     IntersectionCandidate &out,
     RaySharedCache &cache)
 {
-    const TraceableObject *baked = scene.traceableObjects[objectIndex];
+    const TraceableObject *baked = scene.traceableObjects.get(objectIndex);
     switch (baked->getKind()) {
     case BakedScene::TraceKind::Empty:
         return false;
     case BakedScene::TraceKind::RayCastingComposite:
         return traceCompositeFirstHit(
-            scene, scene.composites[baked->getCompositeIndex()], ray, out, cache);
+            scene, scene.composites.get(baked->getCompositeIndex()), ray, out, cache);
     case BakedScene::TraceKind::Csg:
     case BakedScene::TraceKind::DirectPrimitive:
     case BakedScene::TraceKind::BoundedGeneric:
@@ -574,13 +577,13 @@ BakedTrace::traceAllCrossings(
     java::PriorityQueue<IntersectionCandidate> *depthQueue,
     RaySharedCache &cache)
 {
-    const TraceableObject *baked = scene.traceableObjects[objectIndex];
+    const TraceableObject *baked = scene.traceableObjects.get(objectIndex);
     switch (baked->getKind()) {
     case BakedScene::TraceKind::Empty:
         return false;
     case BakedScene::TraceKind::RayCastingComposite:
         return traceCompositeAllCrossings(
-            scene, scene.composites[baked->getCompositeIndex()], ray, depthQueue, cache);
+            scene, scene.composites.get(baked->getCompositeIndex()), ray, depthQueue, cache);
     case BakedScene::TraceKind::Csg:
     case BakedScene::TraceKind::DirectPrimitive:
     case BakedScene::TraceKind::BoundedGeneric:
@@ -596,13 +599,13 @@ BakedTrace::containmentTest(
     const Vector3Dd &point,
     double distanceTolerance)
 {
-    const TraceableObject *baked = scene.traceableObjects[objectIndex];
+    const TraceableObject *baked = scene.traceableObjects.get(objectIndex);
     switch (baked->getKind()) {
     case BakedScene::TraceKind::Empty:
         return RayCastingContainment::OUTSIDE;
     case BakedScene::TraceKind::RayCastingComposite:
         return compositeContainmentTest(
-            scene, scene.composites[baked->getCompositeIndex()], point, distanceTolerance);
+            scene, scene.composites.get(baked->getCompositeIndex()), point, distanceTolerance);
     case BakedScene::TraceKind::Csg:
     case BakedScene::TraceKind::DirectPrimitive:
     case BakedScene::TraceKind::BoundedGeneric:

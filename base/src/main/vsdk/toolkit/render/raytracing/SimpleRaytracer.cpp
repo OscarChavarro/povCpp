@@ -175,13 +175,13 @@ ColorRgb SimpleRaytracer::evaluateIlluminationModel(RayHit* info,double viewX,do
 
 ColorRgb SimpleRaytracer::shadeSecondaryRay(const Ray& ray,java::ArrayList<Light*>& lights,java::ArrayList<SimpleBody*>& objects,const SceneRenderCache& cache,Background* background,RenderContext& renderContext,int recursions,int recursionLevel)
 {
-    RayHit* secondaryHit = &workspace.reflectionHits[recursionLevel];
+    RayHit* secondaryHit = &workspace.reflectionHits.get(recursionLevel);
     int nearestObjectIndex = selectNearestThingInRayDirection(ray, objects, secondaryHit, &workspace.traversalCandidateHit,
         &workspace.rayQuery);
     if ( nearestObjectIndex < 0 ) return background->colorInDireccion(ray.getDirection());
     SimpleBody* nearestObject = objects.get(nearestObjectIndex);
     const SceneObjectRenderData& objectData = cache.objects.get(nearestObjectIndex);
-    RayHit* subInfo = &workspace.shadingHits[recursionLevel + 1];
+    RayHit* subInfo = &workspace.shadingHits.get(recursionLevel + 1);
     Ray hitRay = ray.withT(secondaryHit->getHitDistance());
     prepareSurfaceHit(nearestObject, objectData, hitRay, *secondaryHit, subInfo);
     return evaluateIlluminationModel(subInfo, -ray.getDirection().x(), -ray.getDirection().y(), -ray.getDirection().z(), lights, objects, cache, background, resolveMaterial(subInfo, objectData), renderContext, recursions - 1, recursionLevel + 1);
@@ -271,7 +271,7 @@ ColorRgb SimpleRaytracer::followRayPath(const Ray& inRay,java::ArrayList<SimpleB
         SimpleBody* nearestObject = bodies.get(nearestIndex);
         const SceneObjectRenderData& objectData = cache.objects.get(nearestIndex);
         Ray primaryHitRay = inRay.withT(hitInfo->getHitDistance());
-        RayHit* shadingInfo = &workspace.shadingHits[0];
+        RayHit* shadingInfo = &workspace.shadingHits.get(0);
         prepareSurfaceHit(nearestObject, objectData, primaryHitRay, *hitInfo, shadingInfo);
         return evaluateIlluminationModel(shadingInfo, -inRay.getDirection().x(), -inRay.getDirection().y(), -inRay.getDirection().z(), lights, bodies, cache, background, resolveMaterial(shadingInfo, objectData), renderContext, MAX_RECURSION_LEVEL, 0);
     }

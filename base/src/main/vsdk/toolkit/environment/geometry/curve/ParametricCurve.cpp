@@ -116,7 +116,7 @@ void ParametricCurve::addPointAt(const java::ArrayList<Vector3Dd>& point, int ty
 
 const java::ArrayList<Vector3Dd>& ParametricCurve::getPointVector(int pos) const
 {
-    return const_cast<java::ArrayList< java::ArrayList<Vector3Dd> >&>(points)[(long int)pos];
+    return const_cast<java::ArrayList< java::ArrayList<Vector3Dd> >&>(points).get((long int)pos);
 }
 
 const Vector3Dd* ParametricCurve::getPoint(int idx) const
@@ -124,11 +124,11 @@ const Vector3Dd* ParametricCurve::getPoint(int idx) const
     if ( idx < 0 || idx >= (int)points.size() ) {
         return nullptr;
     }
-    java::ArrayList<Vector3Dd>& v = const_cast<java::ArrayList< java::ArrayList<Vector3Dd> >&>(points)[(long int)idx];
+    java::ArrayList<Vector3Dd>& v = const_cast<java::ArrayList< java::ArrayList<Vector3Dd> >&>(points).get((long int)idx);
     if ( v.size() == 0 ) {
         return nullptr;
     }
-    return &v[0];
+    return &v.get(0);
 }
 
 int ParametricCurve::getPointSize() const
@@ -144,7 +144,7 @@ void ParametricCurve::removePoint(int pos)
 
 void ParametricCurve::setPointAt(const java::ArrayList<Vector3Dd>& p, int pos)
 {
-    points[(long int)pos] = p;
+    points.get((long int)pos) = p;
 }
 
 int ParametricCurve::getNumPieces() const
@@ -360,14 +360,14 @@ double* ParametricCurve::getMinMax() const
 int ParametricCurve::doContainmentTest(const Vector3Dd& p, double distanceTolerance)
 {
     for ( int i = 1; i < (int)types.size(); ++i ) {
-        if ( types[(long int)i] == BREAK ) {
+        if ( types.get((long int)i) == BREAK ) {
             i++;
             continue;
         }
 
         java::ArrayList<Vector3Dd> polyline = calculatePoints(i, false);
         for ( long int j = 0; j < polyline.size(); ++j ) {
-            if ( polyline[(long int)j].subtract(p).length() < distanceTolerance ) {
+            if ( polyline.get((long int)j).subtract(p).length() < distanceTolerance ) {
                 return LIMIT;
             }
         }

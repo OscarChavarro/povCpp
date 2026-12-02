@@ -51,9 +51,9 @@ protected:
     {
         java::String prefix =
             java::String(specification->getLabel().c_str()) + "=";
-        for ( size_t i = 0; i < controls.size(); i++ ) {
-            if ( controls[i].startsWith(prefix.c_str()) ) {
-                controls[i] = prefix + value.c_str();
+        for ( size_t i = 0; i < static_cast<size_t>(controls.size()); i++ ) {
+            if ( controls.get(i).startsWith(prefix.c_str()) ) {
+                controls.get(i) = prefix + value.c_str();
             }
         }
     }
@@ -125,9 +125,9 @@ TEST(GenericEditorTest, ParsesOpenAndClosedIntervals) {
     ControlSpecification *open = ControlSpecification::parse(
         "double;radius;(0, INFINITE)");
     ASSERT_NE(nullptr, open);
-    EXPECT_TRUE(open->getType() == "double");
-    EXPECT_TRUE(open->getName() == "radius");
-    EXPECT_TRUE(open->getLabel() == "Radius");
+    EXPECT_TRUE(open->getType().equals("double"));
+    EXPECT_TRUE(open->getName().equals("radius"));
+    EXPECT_TRUE(open->getLabel().equals("Radius"));
     EXPECT_FALSE(open->contains(0.0));
     EXPECT_FALSE(open->contains(-1.0));
     EXPECT_TRUE(open->contains(1e-9));

@@ -7,6 +7,7 @@
 #include "vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/PolyhedralBoundedSolidModeler.h"
 #include "vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/PolyhedralBoundedSolid.h"
 #include "vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/PolyhedralBoundedSolidValidationEngine.h"
+#include "vsdk/toolkit/common/dataStructures/ArrayListStorage.h"
 #include "PolyhedralBoundedSolidVolumeOracle.h"
 
 /*
@@ -243,7 +244,8 @@ TEST_P(BooleanVolumeOracleTest, BoxPairSetOpResultIsStrictValidAndVolumeMatchesO
 }
 
 INSTANTIATE_TEST_SUITE_P(Rows, BooleanVolumeOracleTest,
-    ::testing::ValuesIn(ORACLE_ROWS.begin(), ORACLE_ROWS.end()),
+    ::testing::ValuesIn(ArrayListStorage::data(ORACLE_ROWS),
+        ArrayListStorage::data(ORACLE_ROWS) + ORACLE_ROWS.size()),
     [](const ::testing::TestParamInfo<OracleRow>& info) {
         std::string name = std::string(info.param.name) + "_" +
             opNameOf(info.param.operation);

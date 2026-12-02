@@ -234,9 +234,9 @@ TEST(EulerOperatorSequenceFuzzTest, CorpusSolidsRandomOperatorsAreAppliedAndUndo
         CsgSampleCorpus sample = CSG_SAMPLE_CORPUS_VALUES[s];
         java::ArrayList<PolyhedralBoundedSolid*> pair =
             CsgSampleCorpusFixtures::createPair(sample);
-        exercise(java::String(csgSampleCorpusName(sample)) + "/A", pair[0],
+        exercise(java::String(csgSampleCorpusName(sample)) + "/A", pair.get(0),
             random);
-        exercise(java::String(csgSampleCorpusName(sample)) + "/B", pair[1],
+        exercise(java::String(csgSampleCorpusName(sample)) + "/B", pair.get(1),
             random);
     }
 }

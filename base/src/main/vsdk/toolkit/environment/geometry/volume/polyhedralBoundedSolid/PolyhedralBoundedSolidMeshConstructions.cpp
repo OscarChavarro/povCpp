@@ -57,15 +57,15 @@ private:
     void indexMesh()
     {
         for ( int f = 0; f < faces.size(); f++ ) {
-            const java::ArrayList<int>& polygon = faces[f];
+            const java::ArrayList<int>& polygon = faces.get(f);
             if ( polygon.size() < 3 ) {
                 throw java::IllegalArgumentException(
                     "Face " + java::String::valueOf(f) +
                     " has less than three vertices");
             }
             for ( int i = 0; i < polygon.size(); i++ ) {
-                int from = polygon[i];
-                int to = polygon[(i + 1) % polygon.size()];
+                int from = polygon.get(i);
+                int to = polygon.get((i + 1) % polygon.size());
                 if ( from < 0 || from >= numberOfVertices || from == to ) {
                     throw java::IllegalArgumentException(
                         "Face " + java::String::valueOf(f) +
@@ -79,8 +79,10 @@ private:
                 }
             }
         }
-        for ( long n = 0; n < faceOfDirectedEdge.size(); n++ ) {
-            long directed = faceOfDirectedEdge.getKey(n);
+        const java::TreeSet<long> directedEdges = faceOfDirectedEdge.keySet();
+        java::Iterator<long> directedEdge = directedEdges.iterator();
+        while ( directedEdge.hasNext() ) {
+            long directed = directedEdge.next();
             int from = (int)(directed / numberOfVertices);
             int to = (int)(directed % numberOfVertices);
             if ( !faceOfDirectedEdge.containsKey(key(to, from)) ) {
@@ -113,7 +115,7 @@ private:
         int from = meshIndex(he->startingVertex);
         int to = meshIndex(he->mirrorHalfEdge()->startingVertex);
         halfEdges.put(key(from, to), he);
-        outgoing[from].add(he);
+        outgoing.get(from).add(he);
     }
 
     bool isOpen(_PolyhedralBoundedSolidFace* face) const
@@ -173,11 +175,11 @@ public:
 
         // Each connected component of the mesh is a shell
         for ( first = 0; first < faces.size(); first++ ) {
-            if ( queued[first] ) {
+            if ( queued.get(first) ) {
                 continue;
             }
-            buildFirstFace(faces[first]);
-            queued[first] = true;
+            buildFirstFace(faces.get(first));
+            queued.get(first) = true;
             enqueueNeighbors(first, queued, queue);
 
             while ( !queue.isEmpty() ) {
@@ -203,13 +205,13 @@ private:
     void enqueueNeighbors(int f, java::ArrayList<bool>& queued,
         java::ArrayDeque<int>& queue)
     {
-        const java::ArrayList<int>& polygon = faces[f];
+        const java::ArrayList<int>& polygon = faces.get(f);
         for ( int i = 0; i < polygon.size(); i++ ) {
-            int from = polygon[i];
-            int to = polygon[(i + 1) % polygon.size()];
+            int from = polygon.get(i);
+            int to = polygon.get((i + 1) % polygon.size());
             int neighbor = faceOfEdge(key(to, from));
-            if ( !queued[neighbor] ) {
-                queued[neighbor] = true;
+            if ( !queued.get(neighbor) ) {
+                queued.get(neighbor) = true;
                 queue.addLast(neighbor);
             }
         }
@@ -226,15 +228,15 @@ private:
         int faceId = solid->getMaxFaceId() + 1;
 
         PolyhedralBoundedSolidEulerOperators::mvfs(solid,
-            positions[polygon[0]], polygon[0] + 1, faceId);
-        vertexCreated[polygon[0]] = true;
+            positions.get(polygon.get(0)), polygon.get(0) + 1, faceId);
+        vertexCreated.get(polygon.get(0)) = true;
         for ( int i = 1; i < n; i++ ) {
             PolyhedralBoundedSolidEulerOperators::smev(solid, faceId,
-                polygon[i - 1] + 1, polygon[i] + 1, positions[polygon[i]]);
-            vertexCreated[polygon[i]] = true;
+                polygon.get(i - 1) + 1, polygon.get(i) + 1, positions.get(polygon.get(i)));
+            vertexCreated.get(polygon.get(i)) = true;
         }
         PolyhedralBoundedSolidEulerOperators::smef(solid, faceId,
-            polygon[n - 1] + 1, polygon[0] + 1, faceId + 1);
+            polygon.get(n - 1) + 1, polygon.get(0) + 1, faceId + 1);
         registerNewEdges();
         finishFace(polygon);
     }
@@ -246,14 +248,14 @@ private:
 
     void buildFace(int f)
     {
-        const java::ArrayList<int>& polygon = faces[f];
+        const java::ArrayList<int>& polygon = faces.get(f);
         int n = (int)polygon.size();
         int start = -1;
 
         // A run of new edges that starts right after an existing one
         for ( int i = 0; i < n; i++ ) {
-            bool previousExists = edgeExists(polygon[(i + n - 1) % n], polygon[i]);
-            bool currentExists = edgeExists(polygon[i], polygon[(i + 1) % n]);
+            bool previousExists = edgeExists(polygon.get((i + n - 1) % n), polygon.get(i));
+            bool currentExists = edgeExists(polygon.get(i), polygon.get((i + 1) % n));
             if ( previousExists && !currentExists ) {
                 start = i;
                 break;
@@ -264,8 +266,8 @@ private:
             int processed = 0;
             int i = start;
             while ( processed < n ) {
-                int from = polygon[i];
-                int to = polygon[(i + 1) % n];
+                int from = polygon.get(i);
+                int to = polygon.get((i + 1) % n);
                 if ( edgeExists(from, to) ) {
                     i = (i + 1) % n;
                     processed++;
@@ -276,13 +278,13 @@ private:
                 java::ArrayList<int> newVertices;
                 int j = (i + 1) % n;
                 int steps = 1;
-                while ( !vertexCreated[polygon[j]] ) {
-                    newVertices.add(polygon[j]);
+                while ( !vertexCreated.get(polygon.get(j)) ) {
+                    newVertices.add(polygon.get(j));
                     j = (j + 1) % n;
                     steps++;
                 }
-                buildRun(f, polygon[(i + n - 1) % n], polygon[i], newVertices,
-                    polygon[j], polygon[(j + 1) % n]);
+                buildRun(f, polygon.get((i + n - 1) % n), polygon.get(i), newVertices,
+                    polygon.get(j), polygon.get((j + 1) % n));
                 i = j;
                 processed += steps;
             }
@@ -311,10 +313,10 @@ private:
         }
 
         for ( long k = 0; k < newVertices.size(); k++ ) {
-            int w = newVertices[k];
+            int w = newVertices.get(k);
             PolyhedralBoundedSolidEulerOperators::lmev(solid, corner, corner,
-                w + 1, positions[w]);
-            vertexCreated[w] = true;
+                w + 1, positions.get(w));
+            vertexCreated.get(w) = true;
             registerNewEdges();
             // The strut is last -> w -> last, before the corner: the
             // corner at w is its returning half-edge
@@ -376,8 +378,8 @@ private:
         java::ArrayList<_PolyhedralBoundedSolidHalfEdge*> candidates;
         long i;
 
-        for ( i = 0; i < outgoing[x].size(); i++ ) {
-            _PolyhedralBoundedSolidHalfEdge* he = outgoing[x][i];
+        for ( i = 0; i < outgoing.get(x).size(); i++ ) {
+            _PolyhedralBoundedSolidHalfEdge* he = outgoing.get(x).get(i);
             if ( isOpen(faceOf(he)) ) {
                 candidates.add(he);
             }
@@ -386,7 +388,7 @@ private:
             return candidates.get(0);
         }
         for ( i = 0; i < candidates.size(); i++ ) {
-            _PolyhedralBoundedSolidHalfEdge* he = candidates[i];
+            _PolyhedralBoundedSolidHalfEdge* he = candidates.get(i);
             int incoming = meshIndex(he->previous()->startingVertex);
             int outgoingTo = meshIndex(he->mirrorHalfEdge()->startingVertex);
             int g = faceOfEdge(key(incoming, x));
@@ -408,10 +410,10 @@ private:
 
     int nextInFace(int f, int x) const
     {
-        const java::ArrayList<int>& polygon = faces[f];
+        const java::ArrayList<int>& polygon = faces.get(f);
         for ( int i = 0; i < polygon.size(); i++ ) {
-            if ( polygon[i] == x ) {
-                return polygon[(i + 1) % polygon.size()];
+            if ( polygon.get(i) == x ) {
+                return polygon.get((i + 1) % polygon.size());
             }
         }
         throw java::IllegalStateException("Vertex " + java::String::valueOf(x) +
@@ -425,7 +427,7 @@ private:
     void finishFace(const java::ArrayList<int>& polygon)
     {
         _PolyhedralBoundedSolidHalfEdge* he =
-            halfEdgeOf(key(polygon[0], polygon[1]));
+            halfEdgeOf(key(polygon.get(0), polygon.get(1)));
         _PolyhedralBoundedSolidLoop* loop = he->parentLoop;
         _PolyhedralBoundedSolidFace* face = loop->parentFace;
 

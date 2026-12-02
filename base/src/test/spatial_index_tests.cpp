@@ -174,8 +174,8 @@ unionBox(const Scene &scene, const int first, const int last, double *box)
     }
     for ( int i = first; i <= last; i++ ) {
         for ( int k = 0; k < 3; k++ ) {
-            const double lo = scene.getBoxes()[6 * i + k];
-            const double hi = scene.getBoxes()[6 * i + 3 + k];
+            const double lo = scene.getBoxes().get(6 * i + k);
+            const double hi = scene.getBoxes().get(6 * i + 3 + k);
             box[k] = lo < box[k] ? lo : box[k];
             box[3 + k] = hi > box[3 + k] ? hi : box[3 + k];
         }
@@ -222,9 +222,9 @@ class ClusteredScene {
         unionBox(scene, 0, scene.size() - 1, box);
         tree = new SpatialGroupTree(scene.getBoxes(), box);
         for ( long int c = 0; c + 1 < clusterFirst.size(); c++ ) {
-            unionBox(scene, clusterFirst[c], clusterFirst[c + 1] - 1, box);
+            unionBox(scene, clusterFirst.get(c), clusterFirst.get(c + 1) - 1, box);
             const int group = tree->addGroup(0, box);
-            for ( int i = clusterFirst[c]; i < clusterFirst[c + 1]; i++ ) {
+            for ( int i = clusterFirst.get(c); i < clusterFirst.get(c + 1); i++ ) {
                 tree->addPrimitive(group, i);
             }
         }

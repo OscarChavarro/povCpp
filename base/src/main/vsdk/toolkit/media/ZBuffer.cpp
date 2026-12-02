@@ -6,11 +6,12 @@
 #include "vsdk/toolkit/media/RGBColorPalette.h"
 #include "vsdk/toolkit/media/RGBImageUncompressed.h"
 #include "vsdk/toolkit/media/ZBuffer.h"
+#include "vsdk/toolkit/common/dataStructures/ArrayListStorage.h"
 ZBuffer::ZBuffer(int width, int height) :
     arrayAllocator(HeapArrayAllocator::getInstance()), xSize(width), ySize(height) {
     getArrayAllocator()->allocateFloat32(depth, xSize * ySize);
     for (int i = 0; i < xSize * ySize; i++) {
-        depth[i] = 0.0f;
+        depth.get(i) = 0.0f;
     }
 }
 
@@ -21,7 +22,7 @@ ZBuffer::ZBuffer(float* dep, int width, int height) :
     int pos = 0;
     for (int y = ySize - 1; y >= 0; y--) {
         for (int x = 0; x < xSize; x++) {
-            depth[xSize * y + x] = dep[pos];
+            depth.get(xSize * y + x) = dep[pos];
             pos++;
         }
     }
@@ -36,7 +37,7 @@ void ZBuffer::setArrayAllocator(ArrayAllocator *inArrayAllocator)
     java::ArrayList<float> moved;
     arrayAllocator->allocateFloat32(moved, depth.size());
     for (long int i = 0; i < depth.size(); i++) {
-        moved[i] = depth[i];
+        moved.get(i) = depth.get(i);
     }
     depth = moved;
 }
@@ -66,32 +67,32 @@ float* ZBuffer::getZBuffer() const {
     }
     float* copy = new float[xSize * ySize];
     for (int i = 0; i < xSize * ySize; i++) {
-        copy[i] = depth[i];
+        copy[i] = depth.get(i);
     }
     return copy;
 }
 
 float* ZBuffer::getZBufferDirectBuffer() {
-    return depth.size() > 0 ? depth.data() : nullptr;
+    return depth.size() > 0 ? ArrayListStorage::data(depth) : nullptr;
 }
 
 float ZBuffer::getDepth(int x, int y) const {
     if (x < 0 || x >= xSize || y < 0 || y >= ySize) {
         return 0.0f;
     }
-    return depth[y * xSize + x];
+    return depth.get(y * xSize + x);
 }
 
 void ZBuffer::setDepth(int x, int y, float value) {
     if (x >= 0 && x < xSize && y >= 0 && y < ySize) {
-        depth[y * xSize + x] = value;
+        depth.get(y * xSize + x) = value;
     }
 }
 
 ZBuffer* ZBuffer::clone() const {
     ZBuffer* copy = new ZBuffer(xSize, ySize);
     for (int i = 0; i < xSize * ySize; i++) {
-        copy->depth[i] = depth[i];
+        copy->depth.get(i) = depth.get(i);
     }
     return copy;
 }
@@ -105,7 +106,7 @@ IndexedColorImageUncompressed* ZBuffer::exportIndexedColorImage() const
 
     for ( int y = 0; y < image->getYSize(); y++ ) {
         for ( int x = 0; x < image->getXSize(); x++ ) {
-            float f = depth[pos];
+            float f = depth.get(pos);
             if ( f < 0.0 ) f = 0.0f;
             if ( f > 1.0 ) f = 1.0f;
             val = (int)(f * 255.0);
@@ -124,7 +125,7 @@ RGBImageUncompressed* ZBuffer::exportRGBImage(const RGBColorPalette* p) const
 
     for ( int y = 0; y < image->getYSize(); y++ ) {
         for ( int x = 0; x < image->getXSize(); x++ ) {
-            float f = depth[pos];
+            float f = depth.get(pos);
             if ( f < 0.0 ) f = 0.0f;
             if ( f > 1.0 ) f = 1.0f;
             ColorRgb* c = p->evalLinear(f);
@@ -146,7 +147,7 @@ RGBAImageUncompressed* ZBuffer::exportRGBAImage(const RGBColorPalette* p) const
 
     for ( int y = 0; y < image->getYSize(); y++ ) {
         for ( int x = 0; x < image->getXSize(); x++ ) {
-            float f = depth[pos];
+            float f = depth.get(pos);
             if ( f < 0.0 ) f = 0.0f;
             if ( f > 1.0 ) f = 1.0f;
             ColorRgb* c = p->evalLinear(f);

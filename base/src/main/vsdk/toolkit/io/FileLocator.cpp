@@ -32,7 +32,7 @@ FileLocator::locate(const char *filename) const
 
     for (long int i = 0; i < searchPaths.size(); i++) {
         char pathname[512];
-        snprintf(pathname, sizeof(pathname), "%s/%s", searchPaths.get(i).toCString(), filename);
+        snprintf(pathname, sizeof(pathname), "%s/%s", searchPaths.get(i).c_str(), filename);
         candidate = new java::File(pathname);
         if (candidate->canRead()) {
             return candidate;

@@ -45,9 +45,9 @@ Ray* SimpleBodyGroup::doIntersectionFirstHit(const Ray& inputRay)
     Ray* nearestHit = 0;
 
     for (long int i = 0; i < bodies.size(); i++) {
-        if ( bodies[i] == 0 || bodies[i]->getGeometry() == 0 ) continue;
+        if ( bodies.get(i) == 0 || bodies.get(i)->getGeometry() == 0 ) continue;
         RayHit hit;
-        if ( bodies[i]->getGeometry()->doIntersectionFirstHit(myRay, &hit) && hit.getRay() != 0 ) {
+        if ( bodies.get(i)->getGeometry()->doIntersectionFirstHit(myRay, &hit) && hit.getRay() != 0 ) {
             if ( hit.getRay()->getT() < inOutRay.getT() ) {
                 inOutRay = inOutRay.withT(hit.getRay()->getT());
                 if ( nearestHit != 0 ) delete nearestHit;
@@ -64,7 +64,7 @@ double* SimpleBodyGroup::getMinMax() const
     java::ArrayList<Vector3Dd> points;
 
     for (long int i = 0; i < bodies.size(); i++) {
-        SimpleBody* bi = bodies[i];
+        SimpleBody* bi = bodies.get(i);
         if ( bi == 0 || bi->getGeometry() == 0 ) continue;
         double* minmaxSub = bi->getGeometry()->getMinMax();
         Matrix4x4d R = bi->getRotation();
@@ -89,7 +89,7 @@ double* SimpleBodyGroup::getMinMax() const
     double maxX = -DBL_MAX, maxY = -DBL_MAX, maxZ = -DBL_MAX;
 
     for (long int i = 0; i < points.size(); i++) {
-        const Vector3Dd& p = points[i];
+        const Vector3Dd& p = points.get(i);
         if ( p.x() < minX ) minX = p.x();
         if ( p.y() < minY ) minY = p.y();
         if ( p.z() < minZ ) minZ = p.z();

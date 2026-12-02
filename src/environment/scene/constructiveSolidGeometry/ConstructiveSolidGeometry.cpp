@@ -1,4 +1,5 @@
 #include "vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/AabbBoundingVolume.h"
+#include "environment/intersection/ray/IntersectionCandidateCursor.h"
 #include "environment/scene/constructiveSolidGeometry/ConstructiveSolidGeometry.h"
 #include "vsdk/toolkit/environment/geometry/element/GeometryBounds.h"
 #include "java/util/ArrayList.txx"
@@ -23,7 +24,7 @@ ConstructiveSolidGeometry::ConstructiveSolidGeometry(const ConstructiveSolidGeom
     const long int count = other.operands.size();
     for (long int k = 0; k < count; k++) {
         const long int i = evaluator == CsgBodyEvaluator::ROTH ? k : count - 1 - k;
-        addOperand(static_cast<CsgOperand *>(other.operands[i]->copy()));
+        addOperand(static_cast<CsgOperand *>(other.operands.get(i)->copy()));
     }
 }
 
@@ -81,7 +82,8 @@ ConstructiveSolidGeometry::doIntersectionForAllRayCrossingsAnnotated(
         if (!found || depthQueue->size() == 0) {
             return found;
         }
-        for (IntersectionCandidate &candidate : *depthQueue) {
+        for (IntersectionCandidateCursor cursor(*depthQueue); cursor.hasNext();) {
+            IntersectionCandidate &candidate = cursor.next();
             applyAnnotatedEmissionContext(candidate, context);
         }
         return found;
@@ -92,7 +94,8 @@ ConstructiveSolidGeometry::doIntersectionForAllRayCrossingsAnnotated(
     const int found =
         doIntersectionForAllRayCrossings(ray, freshQueue, context.getMaterialOverride());
     if (found && freshQueue->size() > 0) {
-        for (IntersectionCandidate &candidate : *freshQueue) {
+        for (IntersectionCandidateCursor cursor(*freshQueue); cursor.hasNext();) {
+            IntersectionCandidate &candidate = cursor.next();
             applyAnnotatedEmissionContext(candidate, context);
             depthQueue->offer(candidate);
         }
@@ -114,10 +117,10 @@ ConstructiveSolidGeometry::invert()
 ConstructiveSolidGeometry::~ConstructiveSolidGeometry()
 {
     for (long int i = 0; i < views.size(); i++) {
-        delete views[i];
+        delete views.get(i);
     }
     for (long int i = 0; i < operands.size(); i++) {
-        delete operands[i];
+        delete operands.get(i);
     }
 }
 
@@ -162,7 +165,7 @@ void
 ConstructiveSolidGeometry::translate(Vector3Dd *vector)
 {
     for (long int i = operands.size() - 1; i >= 0; i--) {
-        operands[i]->translate(vector);
+        operands.get(i)->translate(vector);
     }
 }
 
@@ -170,7 +173,7 @@ void
 ConstructiveSolidGeometry::rotate(Vector3Dd *vector)
 {
     for (long int i = operands.size() - 1; i >= 0; i--) {
-        operands[i]->rotate(vector);
+        operands.get(i)->rotate(vector);
     }
 }
 
@@ -178,7 +181,7 @@ void
 ConstructiveSolidGeometry::scale(Vector3Dd *vector)
 {
     for (long int i = operands.size() - 1; i >= 0; i--) {
-        operands[i]->scale(vector);
+        operands.get(i)->scale(vector);
     }
 }
 
@@ -188,7 +191,7 @@ void ConstructiveSolidGeometry::getBounds(GeometryBounds& result) const
     if (operands.size() == 0) { result.setUnsupported(); return; }
     result.setEmpty();
     for (long int i = 0; i < operands.size(); ++i) {
-        const CsgOperand* operand = operands[i];
+        const CsgOperand* operand = operands.get(i);
         if (operand == nullptr || !operand->hasShape()) {
             result.setIndeterminate(); return;
         }
@@ -205,7 +208,7 @@ ConstructiveSolidGeometry::createBoundingVolume() const
 {
     AxisAlignedBoundingBox result = AxisAlignedBoundingBox::empty();
     for (long int i = 0; i < operands.size(); i++) {
-        BoundingVolumeHierarchy *operandBounds = operands[i]->createBoundingVolume();
+        BoundingVolumeHierarchy *operandBounds = operands.get(i)->createBoundingVolume();
         result = result.enclosing(operandBounds->axisAlignedExtent());
         delete operandBounds;
     }

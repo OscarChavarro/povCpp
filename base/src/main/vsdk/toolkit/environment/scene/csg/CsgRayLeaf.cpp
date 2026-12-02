@@ -8,7 +8,7 @@ CsgRayLeaf& CsgRayLeaf::operator=(const CsgRayLeaf& other)
     if (this!=&other) {
         path=other.path; classification=other.classification;
         placements.clear();
-        for (long int i=0;i<other.placements.size();++i) placements.add(other.placements[i]);
+        for (long int i=0;i<other.placements.size();++i) placements.add(other.placements.get(i));
     }
     return *this;
 }
@@ -23,10 +23,10 @@ bool CsgRayLeaf::appendPlacement(const CsgOperandView* operand, const Matrix4x4d
 { return operand && placements.add(CsgRayPlacement(operand,forward,inverse)); }
 long int CsgRayLeaf::getPlacementCount() const { return placements.size(); }
 const CsgRayPlacement* CsgRayLeaf::getPlacement(long int index) const
-{ return index>=0 && index<placements.size() ? &placements[index] : nullptr; }
+{ return index>=0 && index<placements.size() ? &placements.get(index) : nullptr; }
 void CsgRayLeaf::reverseOrientation()
 {
     path.reverseOrientation();
     for (long int i=0;i<classification.boundaries.size();++i)
-        classification.boundaries[i].normalReversed=!classification.boundaries[i].normalReversed;
+        classification.boundaries.get(i).normalReversed=!classification.boundaries.get(i).normalReversed;
 }

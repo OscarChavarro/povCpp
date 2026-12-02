@@ -6,6 +6,10 @@
 #include "java/util/concurrent/Future.h"
 namespace java {
 
+/**
+Emulation of `java.util.concurrent.ExecutorService`: runs the submitted
+tasks (the executor deletes each `Callable` after running it).
+*/
 class ExecutorService {
 protected:
     class TaskBase {
@@ -25,14 +29,14 @@ public:
     {
         // submit() owns one reference until the future is built; the task
         // owns another, and the callable, until it is deleted.
-        typename Future<T>::SharedState* state = new typename Future<T>::SharedState();
+        _FutureState<T>* state = new _FutureState<T>();
 
         class TaskImpl : public TaskBase {
         private:
             Callable<T>* callable_;
-            typename Future<T>::SharedState* state_;
+            _FutureState<T>* state_;
         public:
-            TaskImpl(Callable<T>* callable, typename Future<T>::SharedState* state)
+            TaskImpl(Callable<T>* callable, _FutureState<T>* state)
                 : callable_(callable), state_(state) { state_->retain(); }
 
             virtual ~TaskImpl() { delete callable_; state_->release(); }
@@ -79,7 +83,12 @@ public:
             delete task;
         }
 
-        Future<T> result(state);
+        // The future of the submitted task, built over its state
+        class SubmittedFuture : public Future<T> {
+        public:
+            explicit SubmittedFuture(_FutureState<T>* futureState) : Future<T>(futureState) {}
+        };
+        Future<T> result = SubmittedFuture(state);
         state->release();
         return result;
     }

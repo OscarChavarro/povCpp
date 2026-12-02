@@ -73,7 +73,7 @@ java::String join(const java::ArrayList<T>& values)
     java::StringBuilder out;
     out.append("[");
     for ( int i = 0; i < values.size(); i++ ) {
-        out.append(i > 0 ? ", " : "").append(values[i]);
+        out.append(i > 0 ? ", " : "").append(values.get(i));
     }
     out.append("]");
     return out.toString();
@@ -140,8 +140,8 @@ TopologicalSummary summaryFrom(PolyhedralBoundedSolid* solid)
 
     PolyhedralBoundedSolidTopologySummary shared =
         PolyhedralBoundedSolidTopologySummary::from(solid);
-    for ( size_t i = 0; i < shared.getShells().size(); i++ ) {
-        s.shellFaceCountsSorted.add(shared.getShells()[i].getFaceCount());
+    for ( size_t i = 0; i < static_cast<size_t>(shared.getShells().size()); i++ ) {
+        s.shellFaceCountsSorted.add(shared.getShells().get(i).getFaceCount());
     }
     s.shellFaceCountsSorted.sort(nullptr);
     s.shellCount = (int)s.shellFaceCountsSorted.size();
@@ -209,7 +209,7 @@ PolyhedralBoundedSolid* setOpAndRelease(PolyhedralBoundedSolid* a,
 java::ArrayList<PolyhedralBoundedSolid*> createPair(const java::String& sample)
 {
     java::ArrayList<PolyhedralBoundedSolid*> operands;
-    if ( sample == "HOLLOW_BRICK" ) {
+    if ( sample.equals("HOLLOW_BRICK") ) {
         PolyhedralBoundedSolid* a = createTranslatedBox(1.0, 0.2, 0.2, 0.5, 0.1, 0.1);
         PolyhedralBoundedSolid* b = createTranslatedBox(1.0, 0.2, 0.2, 0.5, 0.9, 0.1);
         PolyhedralBoundedSolid* c = createTranslatedBox(0.2, 1.0, 0.2, 0.1, 0.5, 0.1);
@@ -217,21 +217,21 @@ java::ArrayList<PolyhedralBoundedSolid*> createPair(const java::String& sample)
         operands.add(setOpAndRelease(b, c, Modeler::UNION, true));
         operands.add(setOpAndRelease(a, d, Modeler::UNION, true));
     }
-    else if ( sample == "MANT1986_2" ) {
+    else if ( sample.equals("MANT1986_2") ) {
         operands = SimpleTestGeometryLibrary::createTestObjectPairMANT1986_2();
     }
-    else if ( sample == "STACKED_BLOCKS" ) {
+    else if ( sample.equals("STACKED_BLOCKS") ) {
         operands.add(createTranslatedBox(1.0, 0.5, 0.3, 0.5, 0.5, 0.15));
         operands.add(createTranslatedBox(0.5, 1.0, 0.3, 0.5, 0.5, 0.45));
     }
-    else if ( sample == "CROSS_PAIR" ) {
+    else if ( sample.equals("CROSS_PAIR") ) {
         PolyhedralBoundedSolid* a = createTranslatedBox(1.0, 0.2, 0.2, 0.5, 0.1, 0.1);
         PolyhedralBoundedSolid* c = createTranslatedBox(0.2, 1.0, 0.2, 0.1, 0.5, 0.1);
         PolyhedralBoundedSolid* g = createTranslatedBox(0.2, 0.2, 1.0, 0.1, 0.1, 0.5);
         operands.add(setOpAndRelease(a, c, Modeler::UNION, true));
         operands.add(g);
     }
-    else if ( sample == "MOON_BLOCK" ) {
+    else if ( sample.equals("MOON_BLOCK") ) {
         PolyhedralBoundedSolid* cylinderA = createTranslatedCylinder(0.5, 1.0);
         PolyhedralBoundedSolid* cylinderB = createTranslatedCylinder(0.5, 2.0);
         Matrix4x4d translation;
@@ -242,13 +242,13 @@ java::ArrayList<PolyhedralBoundedSolid*> createPair(const java::String& sample)
         operands.add(cylinderA);
         operands.add(cylinderB);
     }
-    else if ( sample == "MANT1988_6_13" ) {
+    else if ( sample.equals("MANT1988_6_13") ) {
         operands = SimpleTestGeometryLibrary::createTestObjectPairMANT1988_6_13();
     }
-    else if ( sample == "MANT1988_3" ) {
+    else if ( sample.equals("MANT1988_3") ) {
         operands = SimpleTestGeometryLibrary::createTestObjectPairMANT1988_3();
     }
-    else if ( sample == "MANT1988_15_2_HOLED" ) {
+    else if ( sample.equals("MANT1988_15_2_HOLED") ) {
         operands = SimpleTestGeometryLibrary::createTestObjectPairMANT1988_15_2(-1);
     }
     else {
@@ -393,13 +393,13 @@ TEST(BooleansFromReferenceObjectPairsTest, ReferencePairsMatchJavaTopologySummar
 
         java::ArrayList<PolyhedralBoundedSolid*> operands = createPair(c.sample);
         PolyhedralBoundedSolid* result =
-            runBooleanOperation(c.operation, operands[0], operands[1]);
+            runBooleanOperation(c.operation, operands.get(0), operands.get(1));
 
         EXPECT_TRUE(PolyhedralBoundedSolidValidationEngine::validateIntermediate(result));
         EXPECT_EQ(c.expected(), summaryFrom(result));
         delete result;
-        delete operands[0];
-        delete operands[1];
+        delete operands.get(0);
+        delete operands.get(1);
     }
 }
 

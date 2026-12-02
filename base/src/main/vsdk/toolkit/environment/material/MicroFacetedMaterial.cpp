@@ -30,17 +30,15 @@ struct MicrofacetConfig {
 static java::String trim(const java::String& s)
 {
     size_t a = 0;
-    while ( a < s.size() && std::isspace((unsigned char)s[a]) ) a++;
-    size_t b = s.size();
-    while ( b > a && std::isspace((unsigned char)s[b - 1]) ) b--;
-    return s.substr(a, b - a);
+    while ( a < static_cast<size_t>(s.length()) && std::isspace((unsigned char)s.charAt(a)) ) a++;
+    size_t b = s.length();
+    while ( b > a && std::isspace((unsigned char)s.charAt(b - 1)) ) b--;
+    return s.substring(a, a + (b - a));
 }
 
 static java::String lower(const java::String& s)
 {
-    java::String out = s;
-    for ( size_t i = 0; i < out.size(); i++ ) out[i] = (char)std::tolower((unsigned char)out[i]);
-    return out;
+    return s.toLowerCase();
 }
 
 static double clamp01(double v)
@@ -53,7 +51,7 @@ static double clamp01(double v)
 static double parseDoubleOr(const java::String& s, double fallback)
 {
     const java::String trimmed = trim(s);
-    const char* str = trimmed.toCString();
+    const char* str = trimmed.c_str();
     char* endptr = nullptr;
     double val = strtod(str, &endptr);
     if (endptr == str) return fallback;
@@ -63,7 +61,7 @@ static double parseDoubleOr(const java::String& s, double fallback)
 static int parseIntOr(const java::String& s, int fallback)
 {
     const java::String trimmed = trim(s);
-    const char* str = trimmed.toCString();
+    const char* str = trimmed.c_str();
     char* endptr = nullptr;
     long val = strtol(str, &endptr, 10);
     if (endptr == str) return fallback;
@@ -73,9 +71,9 @@ static int parseIntOr(const java::String& s, int fallback)
 static void splitCsv(const java::String& line, java::ArrayList<java::String>& cols)
 {
     int prev = 0;
-    for (int i = 0; i <= (int)line.size(); i++) {
-        if (i == (int)line.size() || line[i] == ',') {
-            cols.add(line.substr(prev, i - prev));
+    for (int i = 0; i <= (int)line.length(); i++) {
+        if (i == (int)line.length() || line.charAt(i) == ',') {
+            cols.add(line.substring(prev, prev + (i - prev)));
             prev = i + 1;
         }
     }
@@ -123,7 +121,7 @@ static MicrofacetConfig loadFromCsv(const java::String& csvFileName, const java:
     auto idx = [&](const java::String& n) -> int {
         const java::String needle = lower(n);
         for ( long int i = 0; i < header.size(); i++ ) {
-            if ( lower(trim(header[i])) == needle ) return (int)i;
+            if ( lower(trim(header.get(i))).equals(needle) ) return (int)i;
         }
         return -1;
     };
@@ -157,34 +155,34 @@ static MicrofacetConfig loadFromCsv(const java::String& csvFileName, const java:
         java::ArrayList<java::String> cols;
         splitCsv(line, cols);
         if ( iName < 0 || iName >= (int)cols.size() ) continue;
-        const java::String rowName = trim(cols[(long int)iName]);
-        if ( lower(rowName) != target ) continue;
+        const java::String rowName = trim(cols.get((long int)iName));
+        if ( !lower(rowName).equals(target) ) continue;
 
         d.name = rowName;
-        if ( iRoughness >= 0 && iRoughness < (int)cols.size() ) d.roughness = clamp01(parseDoubleOr(cols[(long int)iRoughness], d.roughness));
-        if ( iAlpha >= 0 && iAlpha < (int)cols.size() ) d.alpha = clamp01(parseDoubleOr(cols[(long int)iAlpha], d.roughness * d.roughness));
-        if ( iKd >= 0 && iKd < (int)cols.size() ) d.kd = clamp01(parseDoubleOr(cols[(long int)iKd], d.kd));
-        if ( iKs >= 0 && iKs < (int)cols.size() ) d.ks = clamp01(parseDoubleOr(cols[(long int)iKs], d.ks));
+        if ( iRoughness >= 0 && iRoughness < (int)cols.size() ) d.roughness = clamp01(parseDoubleOr(cols.get((long int)iRoughness), d.roughness));
+        if ( iAlpha >= 0 && iAlpha < (int)cols.size() ) d.alpha = clamp01(parseDoubleOr(cols.get((long int)iAlpha), d.roughness * d.roughness));
+        if ( iKd >= 0 && iKd < (int)cols.size() ) d.kd = clamp01(parseDoubleOr(cols.get((long int)iKd), d.kd));
+        if ( iKs >= 0 && iKs < (int)cols.size() ) d.ks = clamp01(parseDoubleOr(cols.get((long int)iKs), d.ks));
         d.diffuse = ColorRgb(
-            (iDr >= 0 && iDr < (int)cols.size()) ? parseDoubleOr(cols[(long int)iDr], d.diffuse.r()) : d.diffuse.r(),
-            (iDg >= 0 && iDg < (int)cols.size()) ? parseDoubleOr(cols[(long int)iDg], d.diffuse.g()) : d.diffuse.g(),
-            (iDb >= 0 && iDb < (int)cols.size()) ? parseDoubleOr(cols[(long int)iDb], d.diffuse.b()) : d.diffuse.b());
+            (iDr >= 0 && iDr < (int)cols.size()) ? parseDoubleOr(cols.get((long int)iDr), d.diffuse.r()) : d.diffuse.r(),
+            (iDg >= 0 && iDg < (int)cols.size()) ? parseDoubleOr(cols.get((long int)iDg), d.diffuse.g()) : d.diffuse.g(),
+            (iDb >= 0 && iDb < (int)cols.size()) ? parseDoubleOr(cols.get((long int)iDb), d.diffuse.b()) : d.diffuse.b());
         d.fresnelF0 = ColorRgb(
-            (iF0r >= 0 && iF0r < (int)cols.size()) ? parseDoubleOr(cols[(long int)iF0r], d.fresnelF0.r()) : d.fresnelF0.r(),
-            (iF0g >= 0 && iF0g < (int)cols.size()) ? parseDoubleOr(cols[(long int)iF0g], d.fresnelF0.g()) : d.fresnelF0.g(),
-            (iF0b >= 0 && iF0b < (int)cols.size()) ? parseDoubleOr(cols[(long int)iF0b], d.fresnelF0.b()) : d.fresnelF0.b());
+            (iF0r >= 0 && iF0r < (int)cols.size()) ? parseDoubleOr(cols.get((long int)iF0r), d.fresnelF0.r()) : d.fresnelF0.r(),
+            (iF0g >= 0 && iF0g < (int)cols.size()) ? parseDoubleOr(cols.get((long int)iF0g), d.fresnelF0.g()) : d.fresnelF0.g(),
+            (iF0b >= 0 && iF0b < (int)cols.size()) ? parseDoubleOr(cols.get((long int)iF0b), d.fresnelF0.b()) : d.fresnelF0.b());
         d.specular = d.fresnelF0;
         d.eta = ColorRgb(
-            (iEtaR >= 0 && iEtaR < (int)cols.size()) ? parseDoubleOr(cols[(long int)iEtaR], d.eta.r()) : d.eta.r(),
-            (iEtaG >= 0 && iEtaG < (int)cols.size()) ? parseDoubleOr(cols[(long int)iEtaG], d.eta.g()) : d.eta.g(),
-            (iEtaB >= 0 && iEtaB < (int)cols.size()) ? parseDoubleOr(cols[(long int)iEtaB], d.eta.b()) : d.eta.b());
+            (iEtaR >= 0 && iEtaR < (int)cols.size()) ? parseDoubleOr(cols.get((long int)iEtaR), d.eta.r()) : d.eta.r(),
+            (iEtaG >= 0 && iEtaG < (int)cols.size()) ? parseDoubleOr(cols.get((long int)iEtaG), d.eta.g()) : d.eta.g(),
+            (iEtaB >= 0 && iEtaB < (int)cols.size()) ? parseDoubleOr(cols.get((long int)iEtaB), d.eta.b()) : d.eta.b());
         d.kappa = ColorRgb(
-            (iKappaR >= 0 && iKappaR < (int)cols.size()) ? parseDoubleOr(cols[(long int)iKappaR], d.kappa.r()) : d.kappa.r(),
-            (iKappaG >= 0 && iKappaG < (int)cols.size()) ? parseDoubleOr(cols[(long int)iKappaG], d.kappa.g()) : d.kappa.g(),
-            (iKappaB >= 0 && iKappaB < (int)cols.size()) ? parseDoubleOr(cols[(long int)iKappaB], d.kappa.b()) : d.kappa.b());
-        if ( iFModel >= 0 && iFModel < (int)cols.size() ) d.fresnelModel = parseIntOr(cols[(long int)iFModel], d.fresnelModel);
-        if ( iNdf >= 0 && iNdf < (int)cols.size() ) d.ndfModel = parseIntOr(cols[(long int)iNdf], d.ndfModel);
-        if ( iGeo >= 0 && iGeo < (int)cols.size() ) d.geometryModel = parseIntOr(cols[(long int)iGeo], d.geometryModel);
+            (iKappaR >= 0 && iKappaR < (int)cols.size()) ? parseDoubleOr(cols.get((long int)iKappaR), d.kappa.r()) : d.kappa.r(),
+            (iKappaG >= 0 && iKappaG < (int)cols.size()) ? parseDoubleOr(cols.get((long int)iKappaG), d.kappa.g()) : d.kappa.g(),
+            (iKappaB >= 0 && iKappaB < (int)cols.size()) ? parseDoubleOr(cols.get((long int)iKappaB), d.kappa.b()) : d.kappa.b());
+        if ( iFModel >= 0 && iFModel < (int)cols.size() ) d.fresnelModel = parseIntOr(cols.get((long int)iFModel), d.fresnelModel);
+        if ( iNdf >= 0 && iNdf < (int)cols.size() ) d.ndfModel = parseIntOr(cols.get((long int)iNdf), d.ndfModel);
+        if ( iGeo >= 0 && iGeo < (int)cols.size() ) d.geometryModel = parseIntOr(cols.get((long int)iGeo), d.geometryModel);
         fclose(in);
         return d;
     }

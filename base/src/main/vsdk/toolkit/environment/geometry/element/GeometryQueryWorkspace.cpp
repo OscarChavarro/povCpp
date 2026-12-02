@@ -3,7 +3,7 @@
 GeometryQueryWorkspace::GeometryQueryWorkspace() : solid(), bounds(), hit(), scratch(), scratchDepth(0) {}
 GeometryQueryWorkspace::~GeometryQueryWorkspace()
 {
-    for (long i = 0; i < scratch.size(); i++) delete scratch[i];
+    for (long i = 0; i < scratch.size(); i++) delete scratch.get(i);
 }
 RaySolidClassification& GeometryQueryWorkspace::solidResult() { return solid; }
 GeometryBounds& GeometryQueryWorkspace::boundsResult() { return bounds; }
@@ -20,13 +20,13 @@ RaySolidClassification* GeometryQueryWorkspace::acquireSolidScratch()
             throw;
         }
     }
-    RaySolidClassification* result = scratch[scratchDepth++];
+    RaySolidClassification* result = scratch.get(scratchDepth++);
     result->clear();
     return result;
 }
 bool GeometryQueryWorkspace::releaseSolidScratch(RaySolidClassification* value)
 {
-    if (scratchDepth == 0 || value != scratch[scratchDepth - 1]) return false;
+    if (scratchDepth == 0 || value != scratch.get(scratchDepth - 1)) return false;
     value->clear();
     scratchDepth--;
     return true;
@@ -34,6 +34,6 @@ bool GeometryQueryWorkspace::releaseSolidScratch(RaySolidClassification* value)
 void GeometryQueryWorkspace::clear()
 {
     solid.clear(); bounds.setUnsupported(); hit.clear();
-    for (long i = 0; i < scratchDepth; i++) scratch[i]->clear();
+    for (long i = 0; i < scratchDepth; i++) scratch.get(i)->clear();
     scratchDepth = 0;
 }

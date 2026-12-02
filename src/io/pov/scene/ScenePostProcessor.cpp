@@ -26,7 +26,7 @@ ScenePostProcessor::applyTransformsToLight(
     Vector3Dd position = light->getPosition();
     Vector3Dd pointsAt = spotLight != nullptr ? spotLight->getPointsAt() : Vector3Dd();
     for (long int i = transforms.size() - 1; i >= 0; i--) {
-        const Matrix4x4d *transform = transforms[i];
+        const Matrix4x4d *transform = transforms.get(i);
         if (transform == nullptr) {
             continue;
         }
@@ -58,7 +58,7 @@ ScenePostProcessor::linkLights(
     if (RayCastingComposite *composite = dynamic_cast<RayCastingComposite *>(object)) {
         java::ArrayList<PovrayBody*> &simpleBodies = composite->getSimpleBodies();
         for (long int i = 0; i < simpleBodies.size(); i++) {
-            ScenePostProcessor::linkLights(simpleBodies[i], lights, transforms);
+            ScenePostProcessor::linkLights(simpleBodies.get(i), lights, transforms);
         }
     } else {
         ScenePostProcessor::linkLightsInShape(object, lights, transforms);
@@ -94,7 +94,7 @@ ScenePostProcessor::linkLightsInShape(
     if (ConstructiveSolidGeometry *csg = body->getCsg()) {
         const java::ArrayList<CsgOperand*> &operands = csg->getOperands();
         for (long int i = 0; i < operands.size(); i++) {
-            ScenePostProcessor::linkLightsInOperand(operands[i], lights, transforms);
+            ScenePostProcessor::linkLightsInOperand(operands.get(i), lights, transforms);
         }
     } else if (body->getLight() != nullptr) {
         // The scene receives a placed copy; the body keeps its light.

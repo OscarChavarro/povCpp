@@ -28,13 +28,13 @@ SimpleBody* ReaderMitQuadGroup::flush(SimpleScene* scene, const SimpleMaterial* 
 {
     if (quadIndices.isEmpty()) return nullptr;
     java::ArrayList<Vertex> meshVertices;
-    for (long int i = 0; i < vertices.size(); ++i) meshVertices.add(Vertex(vertices[i]));
+    for (long int i = 0; i < vertices.size(); ++i) meshVertices.add(Vertex(vertices.get(i)));
     QuadMesh* mesh = new QuadMesh();
     mesh->setVertexes(meshVertices);
     const int quadCount = (int)(quadIndices.size() / 4);
     mesh->initQuadArrays(quadCount);
     java::ArrayList<int>& target = mesh->getQuadIndices();
-    for (long int i = 0; i < quadIndices.size(); ++i) target[i] = quadIndices[i];
+    for (long int i = 0; i < quadIndices.size(); ++i) target.get(i) = quadIndices.get(i);
     SimpleBody* body = new SimpleBody();
     body->setGeometry(mesh);
     body->setMaterial(new SimpleMaterial(*material));

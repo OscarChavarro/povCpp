@@ -65,13 +65,13 @@ TEST(SetOpResultPathTest, StackedBlocksSetOpGenerateAndClassifyRunAndFindNoInter
     for ( int op : ops ) {
         java::ArrayList<PolyhedralBoundedSolid*> pair =
             CsgSampleCorpusFixtures::createPair(STACKED_BLOCKS);
-        PolyhedralBoundedSolid* result = Modeler::setOp(pair[0], pair[1], op);
+        PolyhedralBoundedSolid* result = Modeler::setOp(pair.get(0), pair.get(1), op);
         const java::String* path = Modeler::getLastSetOpResultPath();
         ASSERT_NE(nullptr, path);
         EXPECT_STREQ("no-intersection-after-classify", path->c_str());
         if ( op == Modeler::SUBTRACT ) {
             EXPECT_EQ(8, result->getVerticesList().size());
-            EXPECT_EQ(Oracle::solidVolume(pair[0]),
+            EXPECT_EQ(Oracle::solidVolume(pair.get(0)),
                 Oracle::solidVolume(result));
         }
         else {
@@ -79,7 +79,7 @@ TEST(SetOpResultPathTest, StackedBlocksSetOpGenerateAndClassifyRunAndFindNoInter
             EXPECT_EQ(0.0, Oracle::solidVolume(result));
         }
         delete result;
-        delete pair[0];
-        delete pair[1];
+        delete pair.get(0);
+        delete pair.get(1);
     }
 }

@@ -188,7 +188,7 @@ RaySolidQueryStatus SceneSolid::classifyRay(const Ray& ray, const RayCrossingQue
     if (status != RaySolidQueryStatus::Supported) { result.clear(); return status; }
     const RayInstanceStep step(this, childToParent, parentToChild);
     for (long i = 0; i < result.boundaries.size(); i++) {
-        if (!result.boundaries[i].appendInstance(step)) {
+        if (!result.boundaries.get(i).appendInstance(step)) {
             result.clear();
             return RaySolidQueryStatus::Indeterminate;
         }

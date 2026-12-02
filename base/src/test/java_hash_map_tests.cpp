@@ -124,10 +124,10 @@ TEST(JavaHashMapTest, TryGetAndGetOrDefault)
 {
     java::HashMap<java::String, int> map;
     map.put(java::String("present"), 9);
-    int out = 0;
-    EXPECT_TRUE(map.tryGet(java::String("present"), &out));
-    EXPECT_EQ(9, out);
-    EXPECT_FALSE(map.tryGet(java::String("absent"), &out));
+    EXPECT_TRUE(map.containsKey(java::String("present")));
+    EXPECT_EQ(9, *map.get(java::String("present")));
+    EXPECT_FALSE(map.containsKey(java::String("absent")));
+    EXPECT_EQ(nullptr, map.get(java::String("absent")));
     EXPECT_EQ(9, map.getOrDefault(java::String("present"), -1));
     EXPECT_EQ(-1, map.getOrDefault(java::String("absent"), -1));
 }

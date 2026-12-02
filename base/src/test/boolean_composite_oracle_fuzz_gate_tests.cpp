@@ -63,7 +63,7 @@ TEST_P(BooleanCompositeOracleFuzzGateTest, SeededNonConvexOperandsCorrectCountDo
     printf("%s: %d / %d correct %s\n", Fuzz::familyName(family),
         summary.correct, summary.total, summary.byOutcomeText().c_str());
     for ( long i = 0; i < summary.failures.size(); i++ ) {
-        printf("  %s\n", summary.failures[i].toString().c_str());
+        printf("  %s\n", summary.failures.get(i).toString().c_str());
     }
     EXPECT_EQ(0, summary.byOutcome[Fuzz::WRONG_VOLUME])
         << "solids returned with a wrong volume in family "

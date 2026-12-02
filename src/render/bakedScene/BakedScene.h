@@ -28,19 +28,19 @@ class BakedScene {
     void clearOwnedContents()
     {
         for (long int i = 0; i < traceableObjects.size(); i++) {
-            delete traceableObjects[i];
+            delete traceableObjects.get(i);
         }
         traceableObjects.clear();
         for (long int i = 0; i < csgPrograms.size(); i++) {
-            delete csgPrograms[i];
+            delete csgPrograms.get(i);
         }
         csgPrograms.clear();
         for (long int i = 0; i < operandCullBinsStorage.size(); i++) {
-            delete operandCullBinsStorage[i];
+            delete operandCullBinsStorage.get(i);
         }
         operandCullBinsStorage.clear();
         for (long int i = 0; i < composites.size(); i++) {
-            delete composites[i];
+            delete composites.get(i);
         }
         composites.clear();
     }

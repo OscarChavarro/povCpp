@@ -17,9 +17,9 @@ void InstanceRayCrossingBuffer::deliver(RayCrossingSink& sink) const
 {
     if (failed) return;
     for (long int i=0; i<boundaries.size(); ++i) {
-        RayCrossing event(boundaries[i].t, boundaries[i].geometry, kinds[i]);
-        static_cast<RayBoundary&>(event) = boundaries[i];
-        event.body = bodies[i]; event.material = materials[i];
+        RayCrossing event(boundaries.get(i).t, boundaries.get(i).geometry, kinds.get(i));
+        static_cast<RayBoundary&>(event) = boundaries.get(i);
+        event.body = bodies.get(i); event.material = materials.get(i);
         sink.crossing(event);
     }
 }

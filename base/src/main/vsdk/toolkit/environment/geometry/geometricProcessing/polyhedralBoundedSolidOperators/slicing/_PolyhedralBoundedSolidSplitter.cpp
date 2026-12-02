@@ -241,7 +241,7 @@ void _PolyhedralBoundedSolidSplitter::reclassifyOnSectors(
     int i;
 
     for ( i = 0; i < nbr.size(); i++ ) {
-        SectorClassification& l = nbr[i];
+        SectorClassification& l = nbr.get(i);
         f = l.sector->parentLoop->parentFace;
         InfinitePlane* facePlane = f->getContainingPlane();
         c = facePlane->getNormal().crossProduct(inSplittingPlane.getNormal());
@@ -252,12 +252,12 @@ void _PolyhedralBoundedSolidSplitter::reclassifyOnSectors(
             if ( compareToZero(d) == 1 ) {
                 l.classification = SectorClassification::BELOW;
                 l.situation = SectorClassification::COPLANAR_FACE;
-                nbr[(i+nbr.size()-1)%nbr.size()].classification = SectorClassification::BELOW;
+                nbr.get((i+nbr.size()-1)%nbr.size()).classification = SectorClassification::BELOW;
             }
             else {
                 l.classification = SectorClassification::ABOVE;
                 l.situation = SectorClassification::COPLANAR_FACE;
-                nbr[(i+nbr.size()-1)%nbr.size()].classification = SectorClassification::ABOVE;
+                nbr.get((i+nbr.size()-1)%nbr.size()).classification = SectorClassification::ABOVE;
             }
         }
         delete facePlane;
@@ -295,12 +295,12 @@ void _PolyhedralBoundedSolidSplitter::reclassifyOnEdges(
     int n = nbr.size();
 
     for ( i = 0; i < n; i++ ) {
-        SectorClassification& l = nbr[i];
+        SectorClassification& l = nbr.get(i);
         if ( l.classification != SectorClassification::ON ) {
             continue;
         }
-        prev = nbr[(n+i-1) % n].classification;
-        next = nbr[(i+1) % n].classification;
+        prev = nbr.get((n+i-1) % n).classification;
+        next = nbr.get((i+1) % n).classification;
         if ( prev == next && !l.isWide &&
              isConvexEdge(l.sector) ) {
             l.classification = prev;
@@ -386,24 +386,24 @@ void _PolyhedralBoundedSolidSplitter::insertNullEdges(
 
     //- Locate the head of an ABOVE-sequence --------------------------
     i = 0;
-    while ( !( nbr[i].classification == SectorClassification::BELOW &&
-               nbr[(i+1)%nnbr].classification == SectorClassification::ABOVE )  ) {
+    while ( !( nbr.get(i).classification == SectorClassification::BELOW &&
+               nbr.get((i+1)%nnbr).classification == SectorClassification::ABOVE )  ) {
         i++;
         if ( i >= nnbr ) {
             return;
         }
     }
     start = i;
-    head = nbr[(i+1) % nnbr].sector;
+    head = nbr.get((i+1) % nnbr).sector;
 
     //-----------------------------------------------------------------
     while ( true ) {
         //- Locate the final sector of the sequence ------------------
-        while ( !( nbr[i].classification == SectorClassification::ABOVE &&
-                   nbr[(i+1)%nnbr].classification == SectorClassification::BELOW ) ) {
+        while ( !( nbr.get(i).classification == SectorClassification::ABOVE &&
+                   nbr.get((i+1)%nnbr).classification == SectorClassification::BELOW ) ) {
             i = (i+1) % nnbr;
         }
-        tail = nbr[(i+1) % nnbr].sector;
+        tail = nbr.get((i+1) % nnbr).sector;
 
         //- Insert null edge -----------------------------------------
         // Always the same orientation, so that the two null-edge halves
@@ -437,8 +437,8 @@ void _PolyhedralBoundedSolidSplitter::insertNullEdges(
             tail->previous()->parentEdge, &numericContext));
 
         //- Locate the start of the next sequence --------------------
-        while ( !( nbr[i].classification == SectorClassification::BELOW &&
-                   nbr[(i+1) % nnbr].classification == SectorClassification::ABOVE ) ) {
+        while ( !( nbr.get(i).classification == SectorClassification::BELOW &&
+                   nbr.get((i+1) % nnbr).classification == SectorClassification::ABOVE ) ) {
             i = (i+1) % nnbr;
             if ( i == start ) {
                 return;
@@ -447,7 +447,7 @@ void _PolyhedralBoundedSolidSplitter::insertNullEdges(
         // Program 14.7 starts every ABOVE run at its own head. This
         // code used to keep the head of the first run, so a vertex
         // with two runs got its second null edge in the wrong sector.
-        head = nbr[(i+1) % nnbr].sector;
+        head = nbr.get((i+1) % nnbr).sector;
     }
 }
 

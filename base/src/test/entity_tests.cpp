@@ -30,17 +30,13 @@ public:
 TEST(EntityTest, GeometryConstructorsDeclareControlSpecifications) {
     Sphere sphere(1.0);
     ASSERT_EQ(1, sphere.getControlSpecifications().size());
-    EXPECT_TRUE(sphere.getControlSpecifications().get(0) ==
-        "double;radius;(0, INFINITE)");
+    EXPECT_TRUE(sphere.getControlSpecifications().get(0).equals("double;radius;(0, INFINITE)"));
 
     Cone cone(1.0, 0.0, 2.0);
     ASSERT_EQ(3, cone.getControlSpecifications().size());
-    EXPECT_TRUE(cone.getControlSpecifications().get(0) ==
-        "double;bottomRadius;(0, INFINITE)");
-    EXPECT_TRUE(cone.getControlSpecifications().get(1) ==
-        "double;topRadius;[0, INFINITE)");
-    EXPECT_TRUE(cone.getControlSpecifications().get(2) ==
-        "double;height;(0, INFINITE)");
+    EXPECT_TRUE(cone.getControlSpecifications().get(0).equals("double;bottomRadius;(0, INFINITE)"));
+    EXPECT_TRUE(cone.getControlSpecifications().get(1).equals("double;topRadius;[0, INFINITE)"));
+    EXPECT_TRUE(cone.getControlSpecifications().get(2).equals("double;height;(0, INFINITE)"));
 
     Entity entity;
     EXPECT_EQ(0, entity.getControlSpecifications().size());

@@ -16,14 +16,14 @@ namespace {
 java::String trim(const java::String &text)
 {
     size_t begin = 0;
-    size_t end = text.size();
-    while ( begin < end && std::isspace((unsigned char)text[begin]) ) {
+    size_t end = text.length();
+    while ( begin < end && std::isspace((unsigned char)text.charAt(begin)) ) {
         begin++;
     }
-    while ( end > begin && std::isspace((unsigned char)text[end - 1]) ) {
+    while ( end > begin && std::isspace((unsigned char)text.charAt(end - 1)) ) {
         end--;
     }
-    return text.substr(begin, end - begin);
+    return text.substring(begin, begin + (end - begin));
 }
 
 /**
@@ -35,15 +35,15 @@ java::ArrayList<java::String> split(const java::String &text, char separator)
     java::ArrayList<java::String> parts;
     size_t begin = 0;
     for ( ;; ) {
-        size_t end = text.find(separator, begin);
-        if ( end == -1 ) {
-            parts.add(text.substr(begin));
+        size_t end = text.indexOf(separator, begin);
+        if ( end == static_cast<size_t>(-1) ) {
+            parts.add(text.substring(begin));
             break;
         }
-        parts.add(text.substr(begin, end - begin));
+        parts.add(text.substring(begin, begin + (end - begin)));
         begin = end + 1;
     }
-    while ( !parts.isEmpty() && parts[parts.size() - 1].isEmpty() ) {
+    while ( !parts.isEmpty() && parts.get(parts.size() - 1).isEmpty() ) {
         parts.remove(parts.size() - 1);
     }
     return parts;
@@ -52,10 +52,10 @@ java::ArrayList<java::String> split(const java::String &text, char separator)
 double parseLimit(const java::String &limit)
 {
     const java::String infinite(ControlSpecification::INFINITE);
-    if ( limit == infinite || limit == "+" + infinite ) {
+    if ( limit.equals(infinite) || limit.equals("+" + infinite) ) {
         return java::Double::POSITIVE_INFINITY;
     }
-    if ( limit == "-" + infinite ) {
+    if ( limit.equals("-" + infinite) ) {
         return -java::Double::POSITIVE_INFINITY;
     }
     return java::Double::parseDouble(java::String(limit.c_str()));
@@ -83,22 +83,22 @@ ControlSpecification::parse(const java::String &specification)
         return nullptr;
     }
 
-    java::String type = trim(parts[0]);
-    java::String name = trim(parts[1]);
+    java::String type = trim(parts.get(0));
+    java::String name = trim(parts.get(1));
     if ( type.isEmpty() || name.isEmpty() ) {
         reportMalformed(specification, "empty type or name");
         return nullptr;
     }
 
-    if ( parts.size() == 2 || trim(parts[2]).isEmpty() ) {
+    if ( parts.size() == 2 || trim(parts.get(2)).isEmpty() ) {
         return new ControlSpecification(type.c_str(), name.c_str(), "",
             -java::Double::POSITIVE_INFINITY,
             java::Double::POSITIVE_INFINITY, false, false);
     }
 
-    java::String interval = trim(parts[2]);
-    char open = interval[0];
-    char close = interval[interval.size() - 1];
+    java::String interval = trim(parts.get(2));
+    char open = interval.charAt(0);
+    char close = interval.charAt(interval.length() - 1);
     if ( (open != '[' && open != '(') || (close != ']' && close != ')') ) {
         reportMalformed(specification,
             "interval must start with '[' or '(' and end with ']' or ')'");
@@ -106,7 +106,7 @@ ControlSpecification::parse(const java::String &specification)
     }
 
     java::ArrayList<java::String> limits =
-        split(interval.substr(1, interval.size() - 2), ',');
+        split(interval.substring(1, 1 + (interval.length() - 2)), ',');
     if ( limits.size() != 2 ) {
         reportMalformed(specification,
             "interval must have two limits separated by ','");
@@ -116,8 +116,8 @@ ControlSpecification::parse(const java::String &specification)
     double lower;
     double upper;
     try {
-        lower = parseLimit(trim(limits[0]));
-        upper = parseLimit(trim(limits[1]));
+        lower = parseLimit(trim(limits.get(0)));
+        upper = parseLimit(trim(limits.get(1)));
     }
     catch ( const java::NumberFormatException & ) {
         reportMalformed(specification, "invalid interval limit");
@@ -149,10 +149,10 @@ java::String
 ControlSpecification::getLabel() const
 {
     java::String label(name.c_str());
-    if ( !label.isEmpty() ) {
-        label[0] = (char)std::toupper((unsigned char)label[0]);
+    if ( label.isEmpty() ) {
+        return label;
     }
-    return java::String(label.c_str());
+    return label.substring(0, 1).toUpperCase() + label.substring(1);
 }
 
 bool

@@ -60,21 +60,21 @@ TriangleMesh* BezierPatchTessellator::tessellate(const SubdividedBezierPatch& pa
             const int index = i*columns + j;
             const Vector3Dd p = patch.evaluate(u, v);
             const Vector3Dd n = surfaceNormal(patch, u, v);
-            positions[index*3] = p.x();
-            positions[index*3 + 1] = p.y();
-            positions[index*3 + 2] = p.z();
-            normals[index*3] = n.x();
-            normals[index*3 + 1] = n.y();
-            normals[index*3 + 2] = n.z();
-            uvs[index*2] = u;
-            uvs[index*2 + 1] = v;
+            positions.get(index*3) = p.x();
+            positions.get(index*3 + 1) = p.y();
+            positions.get(index*3 + 2) = p.z();
+            normals.get(index*3) = n.x();
+            normals.get(index*3 + 1) = n.y();
+            normals.get(index*3 + 2) = n.z();
+            uvs.get(index*2) = u;
+            uvs.get(index*2 + 1) = v;
         }
     }
     mesh->initTriangleArrays(triangleCount);
     java::ArrayList<int>& indices = mesh->getTriangleIndexes();
     java::ArrayList<double>& faceNormals = mesh->getTriangleNormals();
     java::ArrayList<Vector3Dd> faceSums;
-    faceSums.reserve(vertexCount);
+    faceSums.ensureCapacity(vertexCount);
     for (int index = 0; index < vertexCount; index++) faceSums.add(Vector3Dd(0, 0, 0));
     int t = 0;
     for (int i = 0; i < uSteps; i++) {
@@ -87,28 +87,28 @@ TriangleMesh* BezierPatchTessellator::tessellate(const SubdividedBezierPatch& pa
                 Vector3Dd p[3];
                 for (int k = 0; k < 3; k++) {
                     const int v = corners[h][k];
-                    indices[t*3 + k] = v;
-                    p[k] = Vector3Dd(positions[v*3], positions[v*3 + 1], positions[v*3 + 2]);
+                    indices.get(t*3 + k) = v;
+                    p[k] = Vector3Dd(positions.get(v*3), positions.get(v*3 + 1), positions.get(v*3 + 2));
                 }
                 Vector3Dd n = p[1].subtract(p[0]).crossProduct(p[2].subtract(p[0]));
                 const double size = n.length();
                 if (size > 0) n = n.multiply(1.0/size);
-                faceNormals[t*3] = n.x();
-                faceNormals[t*3 + 1] = n.y();
-                faceNormals[t*3 + 2] = n.z();
-                for (int k = 0; k < 3; k++) faceSums[corners[h][k]] = faceSums[corners[h][k]].add(n);
+                faceNormals.get(t*3) = n.x();
+                faceNormals.get(t*3 + 1) = n.y();
+                faceNormals.get(t*3 + 2) = n.z();
+                for (int k = 0; k < 3; k++) faceSums.get(corners[h][k]) = faceSums.get(corners[h][k]).add(n);
             }
         }
     }
     // Where S_u x S_v vanishes (a collapsed edge), use the triangles' normals.
     for (int index = 0; index < vertexCount; index++) {
-        if (normals[index*3] != 0 || normals[index*3 + 1] != 0 || normals[index*3 + 2] != 0) continue;
-        const double size = faceSums[index].length();
+        if (normals.get(index*3) != 0 || normals.get(index*3 + 1) != 0 || normals.get(index*3 + 2) != 0) continue;
+        const double size = faceSums.get(index).length();
         if (!(size > 0)) continue;
-        const Vector3Dd n = faceSums[index].multiply(1.0/size);
-        normals[index*3] = n.x();
-        normals[index*3 + 1] = n.y();
-        normals[index*3 + 2] = n.z();
+        const Vector3Dd n = faceSums.get(index).multiply(1.0/size);
+        normals.get(index*3) = n.x();
+        normals.get(index*3 + 1) = n.y();
+        normals.get(index*3 + 2) = n.z();
     }
     return mesh;
 }
@@ -125,9 +125,9 @@ QuadMesh* BezierPatchTessellator::tessellateQuads(const SubdividedBezierPatch& p
         for (int j = 0; j <= vSteps; j++) {
             const int index = i*columns + j;
             const Vector3Dd p = patch.evaluate(u, (double)j/vSteps);
-            positions[index*3] = p.x();
-            positions[index*3 + 1] = p.y();
-            positions[index*3 + 2] = p.z();
+            positions.get(index*3) = p.x();
+            positions.get(index*3 + 1) = p.y();
+            positions.get(index*3 + 2) = p.z();
         }
     }
     mesh->initQuadArrays(uSteps*vSteps);

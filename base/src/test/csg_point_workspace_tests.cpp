@@ -44,14 +44,14 @@ TEST(CsgPointWorkspaceContract, ContainmentMatchesFullClassificationOnRandomTree
         const CsgOperation ops[3]={CsgOperation::UNION,CsgOperation::INTERSECTION,CsgOperation::DIFFERENCE};
         CsgTree inner(ops[trial%3]), middle(ops[(trial/3)%3]), root(ops[(trial/9)%3]);
         ASSERT_TRUE(inner.addOperand(o0)); ASSERT_TRUE(inner.addOperand(o1)); ASSERT_TRUE(inner.addOperand(again));
-        if (trial%4==0) ASSERT_TRUE(inner.addOperand(u));
+        if (trial%4==0) { ASSERT_TRUE(inner.addOperand(u)); }
         CsgPlacedExpression placed(inner);
         ASSERT_EQ(AffinePlacementStatus::Valid,
             placed.setAffinePlacement(trial%2 ? forward : Matrix4x4d::identityMatrix(),
                 trial%2 ? forward.inverse() : Matrix4x4d::identityMatrix()));
         ASSERT_TRUE(middle.addOperand(o3)); ASSERT_TRUE(middle.addOperand(placed));
         ASSERT_TRUE(root.addOperand(middle)); ASSERT_TRUE(root.addOperand(o4)); ASSERT_TRUE(root.addOperand(o2));
-        if (trial%6==0) ASSERT_TRUE(root.addOperand(o2));
+        if (trial%6==0) { ASSERT_TRUE(root.addOperand(o2)); }
         for (int k=0;k<40;++k) {
             Vector3Dd p;
             if (k<20) {

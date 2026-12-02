@@ -22,7 +22,7 @@ java::String readFile(const java::String& path)
     unsigned char buffer[4096];
     int count;
     while ( (count = input.read(buffer, 0, (int)sizeof(buffer))) > 0 ) {
-        text.append((const char *)buffer, count);
+        text.append((const char *)buffer, 0, count);
     }
     input.close();
     return text.toString();
@@ -54,7 +54,7 @@ TEST(DialogPersistenceTest, ImportsSharedDialogDefinitions)
     EXPECT_STREQ(tangible->getTitleKey().c_str(), "IDM_TANGIBLE_INTERFACE_TITLE");
     EXPECT_TRUE(tangible->isModal());
     ASSERT_EQ(tangible->getElements().size(), 2u);
-    const WidgetDialogElement& field = tangible->getElements()[0];
+    const WidgetDialogElement& field = tangible->getElements().get(0);
     EXPECT_STREQ(field.getKind().c_str(), "textInput");
     EXPECT_STREQ(field.getBinding().c_str(), "serviceUrl");
     EXPECT_STREQ(field.getLabelKey().c_str(), "IDM_TANGIBLE_INTERFACE_SERVER_PROMPT");
@@ -68,37 +68,37 @@ TEST(DialogPersistenceTest, ImportsSharedDialogDefinitions)
     EXPECT_FALSE(selector->isModal());
     WidgetDialog* import = widget.getDialogById("scene.import");
     ASSERT_NE(import, nullptr);
-    ASSERT_EQ(import->getElements()[0].getChildren().size(), 6u);
+    ASSERT_EQ(import->getElements().get(0).getChildren().size(), 6u);
     EXPECT_EQ(widget.getDialogById("missing"), nullptr);
 }
 
 TEST(DialogPersistenceTest, RejectsInvalidDefinitions)
 {
-    EXPECT_EQ(importError("{\"schemaVersion\":2,\"dialogs\":[]}"),
+    EXPECT_STREQ(importError("{\"schemaVersion\":2,\"dialogs\":[]}").c_str(),
               "dialogs.json: unsupported schemaVersion");
-    EXPECT_EQ(importError("{\"schemaVersion\":1,\"dialogs\":{}}"),
+    EXPECT_STREQ(importError("{\"schemaVersion\":1,\"dialogs\":{}}").c_str(),
               "dialogs.json: dialogs must be an array");
-    EXPECT_EQ(importError("{\"schemaVersion\":1,\"dialogs\":["
+    EXPECT_STREQ(importError("{\"schemaVersion\":1,\"dialogs\":["
                           "{\"id\":\"a\",\"titleKey\":\"T\",\"content\":[]},"
-                          "{\"id\":\"a\",\"titleKey\":\"T\",\"content\":[]}]}"),
+                          "{\"id\":\"a\",\"titleKey\":\"T\",\"content\":[]}]}").c_str(),
               "dialogs[1]: duplicate dialog id a");
-    EXPECT_EQ(importError("{\"schemaVersion\":1,\"dialogs\":["
-                          "{\"id\":\"a\",\"content\":[]}]}"),
+    EXPECT_STREQ(importError("{\"schemaVersion\":1,\"dialogs\":["
+                          "{\"id\":\"a\",\"content\":[]}]}").c_str(),
               "dialogs[0]: missing titleKey");
-    EXPECT_EQ(importError("{\"schemaVersion\":1,\"dialogs\":["
+    EXPECT_STREQ(importError("{\"schemaVersion\":1,\"dialogs\":["
                           "{\"id\":\"a\",\"titleKey\":\"T\",\"content\":["
-                          "{\"kind\":\"slider\"}]}]}"),
+                          "{\"kind\":\"slider\"}]}]}").c_str(),
               "dialogs[0].content[0]: unsupported kind slider");
-    EXPECT_EQ(importError("{\"schemaVersion\":1,\"dialogs\":["
+    EXPECT_STREQ(importError("{\"schemaVersion\":1,\"dialogs\":["
                           "{\"id\":\"a\",\"titleKey\":\"T\",\"content\":["
-                          "{\"kind\":\"row\",\"children\":[{\"kind\":\"button\"}]}]}]}"),
+                          "{\"kind\":\"row\",\"children\":[{\"kind\":\"button\"}]}]}]}").c_str(),
               "dialogs[0].content[0].children[0]: missing action");
-    EXPECT_EQ(importError("{\"schemaVersion\":1,\"dialogs\":["
+    EXPECT_STREQ(importError("{\"schemaVersion\":1,\"dialogs\":["
                           "{\"id\":\"a\",\"titleKey\":\"T\",\"content\":["
                           "{\"kind\":\"textInput\",\"id\":\"x\",\"binding\":\"b\"},"
-                          "{\"kind\":\"button\",\"id\":\"x\",\"action\":\"c\"}]}]}"),
+                          "{\"kind\":\"button\",\"id\":\"x\",\"action\":\"c\"}]}]}").c_str(),
               "dialogs[0].content[1]: duplicate element id x");
-    EXPECT_NE(importError("{\"schemaVersion\":1,"), "");
+    EXPECT_FALSE(importError("{\"schemaVersion\":1,").isEmpty());
 }
 
 TEST(DialogPersistenceTest, ReadsJsonEscapes)
@@ -151,7 +151,7 @@ TEST(DialogTreeNodeTest, KeepsLabelsIdentitiesAndChildren)
     DialogTreeNode& group = root.add(DialogTreeNode("Lights", nullptr));
     group.add(DialogTreeNode("Light 1", &element));
     ASSERT_EQ(root.getChildren().size(), 1u);
-    const DialogTreeNode& light = root.getChildren()[0].getChildren()[0];
+    const DialogTreeNode& light = root.getChildren().get(0).getChildren().get(0);
     EXPECT_STREQ(light.getLabel().c_str(), "Light 1");
     EXPECT_EQ(light.getIdentity(), &element);
     EXPECT_EQ(root.getIdentity(), nullptr);

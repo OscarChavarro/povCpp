@@ -75,7 +75,7 @@ GeometryCalligraphicExporter::exportToCalligraphic3DBuffer(Geometry* geometry)
     }
     Calligraphic3DBuffer* lines = new Calligraphic3DBuffer();
     for ( long i = 0; i < meshes.getMeshes().size(); i++ ) {
-        TriangleMesh& mesh = meshes.getMeshes()[i];
+        TriangleMesh& mesh = meshes.getMeshes().get(i);
         addEdges(lines, mesh.getVertexPositions(), mesh.getTriangleIndexes(),
             mesh.getNumTriangles(), 3);
     }
@@ -130,8 +130,8 @@ void GeometryCalligraphicExporter::addEdges(Calligraphic3DBuffer* lines,
 
     for ( f = 0; f < numFaces && sides*f + sides <= faces.size(); f++ ) {
         for ( k = 0; k < sides; k++ ) {
-            int a = faces[sides*f + k];
-            int b = faces[sides*f + (k + 1) % sides];
+            int a = faces.get(sides*f + k);
+            int b = faces.get(sides*f + (k + 1) % sides);
             if ( a == b || a < 0 || b < 0 || a >= numVertices ||
                  b >= numVertices ) {
                 continue;
@@ -141,9 +141,9 @@ void GeometryCalligraphicExporter::addEdges(Calligraphic3DBuffer* lines,
                 continue;
             }
             added.put(key, true);
-            lines->add3DLine(positions[3*a], positions[3*a + 1],
-                positions[3*a + 2], positions[3*b], positions[3*b + 1],
-                positions[3*b + 2]);
+            lines->add3DLine(positions.get(3*a), positions.get(3*a + 1),
+                positions.get(3*a + 2), positions.get(3*b), positions.get(3*b + 1),
+                positions.get(3*b + 2));
         }
     }
 }

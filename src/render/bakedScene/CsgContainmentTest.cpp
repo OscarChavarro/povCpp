@@ -31,14 +31,14 @@ CsgContainmentTest::containmentTestOperand(
 
     case BakedScene::CsgOperandKind::NestedCsg:
         return containmentTest(
-            bakedCsgs[operand->getNestedCsgProgramIndex()],
+            bakedCsgs.get(operand->getNestedCsgProgramIndex()),
             bakedCsgs,
             point,
             distanceTolerance);
 
     case BakedScene::CsgOperandKind::TransformedNestedCsg:
         return containmentTest(
-            bakedCsgs[operand->getNestedCsgProgramIndex()],
+            bakedCsgs.get(operand->getNestedCsgProgramIndex()),
             bakedCsgs,
             operand->getLocalToObject().transformPoint(point),
             distanceTolerance);
@@ -79,7 +79,7 @@ CsgContainmentTest::candidateInsideOperandsCoreFirst(
 {
     const java::ArrayList<CsgOperandRecord> &operands = bakedCsg->getOperands();
     auto inside = [&operands, &bakedCsgs, &point](long int j) {
-        return containmentTestOperand(&operands[j], bakedCsgs, point,
+        return containmentTestOperand(&operands.get(j), bakedCsgs, point,
             IntersectionTolerances::SMALL_TOLERANCE) != RayCastingContainment::OUTSIDE;
     };
     return CsgCrossingSelection<decltype(inside)>::isSelected(
@@ -100,7 +100,7 @@ CsgContainmentTest::containmentTest(
     if (bakedCsg->getPlanKind() ==
         BakedScene::CsgPlanKind::DisjointBoundedUnion) {
         for (long int i = 0; i < bakedCsg->getOperands().size(); i++) {
-            const CsgOperandRecord *operand = &bakedCsg->getOperands()[i];
+            const CsgOperandRecord *operand = &bakedCsg->getOperands().get(i);
             if (!operand->getBakedBounds().containsPointWithTolerance(point, distanceTolerance)) {
                 continue;
             }
@@ -119,14 +119,14 @@ CsgContainmentTest::containmentTest(
     // operands cannot change the result.
     const CsgOperation operation = bakedCsg->getGeometryType();
     bool isInside = containmentTestOperand(
-        &bakedCsg->getOperands()[0], bakedCsgs, point, distanceTolerance) != RayCastingContainment::OUTSIDE;
+        &bakedCsg->getOperands().get(0), bakedCsgs, point, distanceTolerance) != RayCastingContainment::OUTSIDE;
     for (long int i = 1; i < bakedCsg->getOperands().size(); i++) {
         if (CsgMembershipRule::isDecided(operation, isInside)) {
             break;
         }
         isInside = CsgMembershipRule::combine(operation, isInside,
             containmentTestOperand(
-                &bakedCsg->getOperands()[i], bakedCsgs, point, distanceTolerance) !=
+                &bakedCsg->getOperands().get(i), bakedCsgs, point, distanceTolerance) !=
                 RayCastingContainment::OUTSIDE);
     }
     return isInside ? RayCastingContainment::INSIDE : RayCastingContainment::OUTSIDE;

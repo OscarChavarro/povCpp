@@ -4,7 +4,7 @@
 #include "java/lang/String.h"
 #include "java/util/ArrayList.h"
 #include "java/util/HashMap.h"
-#include "java/util/HashMapIterationOrder.h"
+#include "vsdk/toolkit/common/dataStructures/HashMapIterationOrder.h"
 
 /**
 Immutable value type representing one parsed ISO 10303-21 entity instance
@@ -63,7 +63,7 @@ C++ port of the `Map<Integer, _StepEntity>` that `_StepTokenizer.parse`
 returns (a Java `HashMap`). It owns its entities. Since `java::HashMap`
 cannot be iterated, the keys are also kept in insertion order, and
 `keysInJavaOrder` gives them in the order Java iterates its `HashMap`
-(see `java::HashMapIterationOrder`), so `values()` loops visit the
+(see `HashMapIterationOrder`), so `values()` loops visit the
 entities as Java does.
 */
 class _StepEntityMap {
@@ -117,7 +117,7 @@ public:
     */
     java::ArrayList<int> keysInJavaOrder() const
     {
-        return java::HashMapIterationOrder::integerKeys(keysInInsertionOrder);
+        return HashMapIterationOrder::integerKeys(keysInInsertionOrder);
     }
 
 private:

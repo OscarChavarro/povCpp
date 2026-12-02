@@ -76,8 +76,7 @@ public:
 
     bool operator<(const HalfEdgePair& other) const
     {
-        return java::naturalOrderLess(from, other.from) ||
-            (from == other.from && java::naturalOrderLess(to, other.to));
+        return from < other.from || (from == other.from && to < other.to);
     }
 
     bool operator==(const HalfEdgePair& other) const
@@ -212,7 +211,7 @@ void SetOperator::pruneStaleVertexFaceEntries(
     }
     i = 0;
     while ( i < list.size() ) {
-        if ( !present.contains(list[i].v) ) {
+        if ( !present.contains(list.get(i).v) ) {
             list.remove(i);
         }
         else {

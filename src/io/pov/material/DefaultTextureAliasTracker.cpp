@@ -14,7 +14,7 @@ DefaultTextureAliasTracker::findEntryIndex(PovRayMaterial *material)
 {
     java::ArrayList<TextureAliasEntry> &list = entries();
     for (long int i = 0; i < list.size(); i++) {
-        if (list[i].getMaterial() == material) {
+        if (list.get(i).getMaterial() == material) {
             return i;
         }
     }
@@ -29,7 +29,7 @@ DefaultTextureAliasTracker::trackAlias(PovRayMaterial *defaultTexture)
     }
     const long int idx = findEntryIndex(defaultTexture);
     if (idx != -1) {
-        entries()[idx].incrementCount();
+        entries().get(idx).incrementCount();
         return;
     }
     entries().add(TextureAliasEntry(defaultTexture));
@@ -46,8 +46,8 @@ DefaultTextureAliasTracker::releaseAlias(PovRayMaterial *material)
     if (idx == -1) {
         return;
     }
-    list[idx].decrementCount();
-    if (list[idx].isRetired() && list[idx].getCount() <= 0) {
+    list.get(idx).decrementCount();
+    if (list.get(idx).isRetired() && list.get(idx).getCount() <= 0) {
         PovRayMaterialConstancy::unmarkConstant(material);
         delete material;
         list.remove(idx);
@@ -69,8 +69,8 @@ DefaultTextureAliasTracker::retire(PovRayMaterial *oldDefaultTexture)
         delete oldDefaultTexture;
         return;
     }
-    list[idx].markRetired();
-    if (list[idx].getCount() <= 0) {
+    list.get(idx).markRetired();
+    if (list.get(idx).getCount() <= 0) {
         PovRayMaterialConstancy::unmarkConstant(oldDefaultTexture);
         delete oldDefaultTexture;
         list.remove(idx);

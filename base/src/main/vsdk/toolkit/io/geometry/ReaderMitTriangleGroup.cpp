@@ -26,7 +26,7 @@ bool ReaderMitTriangleGroup::addFace(const char* coordinates)
     }
     if (indices.size() < 3) return false;
     for (long int i = 2; i < indices.size(); ++i) {
-        const int a = indices[0], b = indices[i-1], c = indices[i];
+        const int a = indices.get(0), b = indices.get(i-1), c = indices.get(i);
         if (a == b || b == c || a == c) continue;
         if (!triangles.add(Triangle(a,b,c))) return false;
     }
@@ -40,9 +40,9 @@ SimpleBody* ReaderMitTriangleGroup::flush(SimpleScene* scene, const SimpleMateri
     mesh->initVertexPositionsArray((int)vertices.size());
     java::ArrayList<double>& positions = mesh->getVertexPositions();
     for (long int i = 0; i < vertices.size(); ++i) {
-        positions[i*3] = vertices[i].x();
-        positions[i*3+1] = vertices[i].y();
-        positions[i*3+2] = vertices[i].z();
+        positions.get(i*3) = vertices.get(i).x();
+        positions.get(i*3+1) = vertices.get(i).y();
+        positions.get(i*3+2) = vertices.get(i).z();
     }
     mesh->setTriangles(triangles);
     // Prepare shared read-only normals before parallel ray tracing starts.

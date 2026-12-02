@@ -17,10 +17,10 @@ Compiled POSIX expression shared by a `Pattern` and its matchers, with the
 POSIX group that corresponds to each Java capturing group. It counts its
 references (patterns and matchers) and is deleted by the last one released.
 */
-class CompiledExpression {
+class _CompiledExpression {
   private:
     java::AtomicLong references;
-    ~CompiledExpression();
+    ~_CompiledExpression();
 
   public:
     regex_t expression;
@@ -31,9 +31,9 @@ class CompiledExpression {
     @param javaRegex expression in Java syntax
     @throws java::IllegalArgumentException if it is not valid
     */
-    explicit CompiledExpression(const char *javaRegex);
-    CompiledExpression(const CompiledExpression &) = delete;
-    CompiledExpression &operator=(const CompiledExpression &) = delete;
+    explicit _CompiledExpression(const char *javaRegex);
+    _CompiledExpression(const _CompiledExpression &) = delete;
+    _CompiledExpression &operator=(const _CompiledExpression &) = delete;
 
     void
     retain();
@@ -51,17 +51,20 @@ Emulation of `java.util.regex.Matcher`: finds the successive matches of a
 */
 class Matcher {
   private:
-    CompiledExpression *expression;
+    _CompiledExpression *expression;
     java::String input;
     java::ArrayList<regmatch_t> match;
     std::size_t searchFrom;
     bool matched;
 
-  public:
+  protected:
     /**
+    A matcher of the text, as `Pattern.matcher` gives it.
     @param expression compiled expression; the matcher retains it
     */
-    Matcher(CompiledExpression *expression, const java::String &input);
+    Matcher(_CompiledExpression *expression, const java::String &input);
+
+  public:
     Matcher(const Matcher &other);
     Matcher &operator=(const Matcher &other);
     ~Matcher();

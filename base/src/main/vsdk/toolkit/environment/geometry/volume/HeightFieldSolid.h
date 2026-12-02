@@ -44,7 +44,7 @@ private:
     static double minValue(double x, double y) { return (x > y) ? y : x; }
     static double maxValue(double x, double y) { return (x < y) ? y : x; }
     static int signOf(double x) { return (x > 0.0) ? 1 : ((x == 0.0) ? 0 : -1); }
-    double heightAt(int x, int z) const { return (double)heights[(long)z*columns + x]; }
+    double heightAt(int x, int z) const { return (double)heights.get((long)z*columns + x); }
     const HeightFieldBlock* blockAt(int x, int z) const;
     int intersectPixel(int x, int z, const Vector3Dd& origin, const Vector3Dd& direction,
         HeightFieldTraversal& state, double height1, double height2) const;

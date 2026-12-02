@@ -32,7 +32,7 @@ int addEdge(java::ArrayList<WriterGtsEdge>& edges, int from, int to)
     int i;
 
     for ( i = 0; i < edges.size(); i++ ) {
-        const WriterGtsEdge& e = edges[i];
+        const WriterGtsEdge& e = edges.get(i);
         if ( (e.from == from && e.to == to) ||
              (e.from == to && e.to == from) ) {
             return i;
@@ -60,9 +60,9 @@ long long exportMesh(java::OutputStream& os, TriangleMesh* mesh,
     java::ArrayList<int>& t = mesh->getTriangleIndexes();
     for ( i = 0; i < nt; i++ ) {
         WriterGtsTriangle tt;
-        tt.point0 = addEdge(edges, t[3*i], t[3*i+1]);
-        tt.point1 = addEdge(edges, t[3*i+1], t[3*i+2]);
-        tt.point2 = addEdge(edges, t[3*i+2], t[3*i]);
+        tt.point0 = addEdge(edges, t.get(3*i), t.get(3*i+1));
+        tt.point1 = addEdge(edges, t.get(3*i+1), t.get(3*i+2));
+        tt.point2 = addEdge(edges, t.get(3*i+2), t.get(3*i));
         triangles.add(tt);
     }
 
@@ -75,21 +75,21 @@ long long exportMesh(java::OutputStream& os, TriangleMesh* mesh,
     //- Write vertices ------------------------------------------------
     java::ArrayList<double>& v = mesh->getVertexPositions();
     for ( i = 0; i < nv; i++ ) {
-        line(os, java::Double::toString(v[3*i]) + " " +
-             java::Double::toString(v[3*i+1]) + " " +
-             java::Double::toString(v[3*i+2]));
+        line(os, java::Double::toString(v.get(3*i)) + " " +
+             java::Double::toString(v.get(3*i+1)) + " " +
+             java::Double::toString(v.get(3*i+2)));
     }
 
     //- Write edges ---------------------------------------------------
     for ( i = 0; i < edges.size(); i++ ) {
-        const WriterGtsEdge& e = edges[i];
+        const WriterGtsEdge& e = edges.get(i);
         line(os, java::String::valueOf(e.from+1) + " " +
              java::String::valueOf(e.to+1));
     }
 
     //- Write triangles -----------------------------------------------
     for ( i = 0; i < triangles.size(); i++ ) {
-        const WriterGtsTriangle& tt = triangles[i];
+        const WriterGtsTriangle& tt = triangles.get(i);
         line(os, java::String::valueOf(tt.point0+1) + " " +
              java::String::valueOf(tt.point1+1) + " " +
              java::String::valueOf(tt.point2+1));

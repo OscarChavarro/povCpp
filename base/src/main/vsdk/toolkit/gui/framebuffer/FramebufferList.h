@@ -18,9 +18,9 @@ public:
     void clear();
     void add(const java::String &text, int indent, long tag);
     int count() const { return (int)items.size(); }
-    const java::String &textAt(int row) const { return items[row].text; }
-    long tagAt(int row) const { return items[row].tag; }
-    bool isSelected(int row) const { return items[row].selected; }
+    const java::String &textAt(int row) const { return items.get(row).text; }
+    long tagAt(int row) const { return items.get(row).tag; }
+    bool isSelected(int row) const { return items.get(row).selected; }
     void setSelected(int row, bool selected);
     // Selects only the row (none for -1), makes it the lead row and scrolls to it.
     void selectOnly(int row);

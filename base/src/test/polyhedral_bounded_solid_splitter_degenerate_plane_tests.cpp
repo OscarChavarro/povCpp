@@ -101,10 +101,10 @@ void assertInputUnchanged(PolyhedralBoundedSolid* solid,
     EXPECT_NEAR(cube.volume(), Oracle::solidVolume(solid), TOLERANCE)
         << "input volume after split";
     for ( long i = 0; i < above.size(); i++ ) {
-        EXPECT_NE(solid, above[i]) << "above holds the input object";
+        EXPECT_NE(solid, above.get(i)) << "above holds the input object";
     }
     for ( long i = 0; i < below.size(); i++ ) {
-        EXPECT_NE(solid, below[i]) << "below holds the input object";
+        EXPECT_NE(solid, below.get(i)) << "below holds the input object";
     }
 }
 
@@ -128,7 +128,7 @@ double assertValidPieceOnSide(PolyhedralBoundedSolid* piece,
 void release(SolidList& list)
 {
     for ( long i = 0; i < list.size(); i++ ) {
-        delete list[i];
+        delete list.get(i);
     }
 }
 
@@ -156,10 +156,10 @@ TEST_P(SplitterCuttingPlaneTest, CuttingPlaneSplitVolumeIsConservedOnTheRightSid
     EXPECT_FALSE(above.isEmpty()) << "pieces above";
     EXPECT_FALSE(below.isEmpty()) << "pieces below";
     for ( long i = 0; i < above.size(); i++ ) {
-        total += assertValidPieceOnSide(above[i], plane, +1);
+        total += assertValidPieceOnSide(above.get(i), plane, +1);
     }
     for ( long i = 0; i < below.size(); i++ ) {
-        total += assertValidPieceOnSide(below[i], plane, -1);
+        total += assertValidPieceOnSide(below.get(i), plane, -1);
     }
     EXPECT_NEAR(cube.volume(), total, TOLERANCE);
     release(above);
@@ -186,8 +186,8 @@ TEST_P(SplitterPlaneThatDoesNotCutTest, PlaneThatDoesNotCutSplitACopyGoesToItsSi
     assertInputUnchanged(solid, cube, above, below);
     ASSERT_EQ(1, above.size());
     ASSERT_EQ(1, below.size());
-    PolyhedralBoundedSolid* whole = row.side > 0 ? above[0] : below[0];
-    PolyhedralBoundedSolid* empty = row.side > 0 ? below[0] : above[0];
+    PolyhedralBoundedSolid* whole = row.side > 0 ? above.get(0) : below.get(0);
+    PolyhedralBoundedSolid* empty = row.side > 0 ? below.get(0) : above.get(0);
     EXPECT_EQ(0, empty->getPolygonsList().size());
     EXPECT_NEAR(cube.volume(), assertValidPieceOnSide(whole, plane,
         row.side), TOLERANCE);
@@ -209,8 +209,8 @@ strict-valid and the volume is conserved.
 TEST(PolyhedralBoundedSolidSplitterDegeneratePlaneTest, PlaneThroughReflexVertexSectionIsPinchedSimpleFaces) {
     java::ArrayList<PolyhedralBoundedSolid*> pair =
         CsgSampleCorpusFixtures::createPair(HOLLOW_BRICK);
-    PolyhedralBoundedSolid* brick = pair[0];
-    delete pair[1];
+    PolyhedralBoundedSolid* brick = pair.get(0);
+    delete pair.get(1);
     InfinitePlane plane(Vector3Dd(-0.85, 1.14, 0.19).normalized(),
         Vector3Dd(0.2, 0.8, 0.0));
     SolidList above;
@@ -222,14 +222,14 @@ TEST(PolyhedralBoundedSolidSplitterDegeneratePlaneTest, PlaneThroughReflexVertex
     for ( long i = 0; i < above.size(); i++ ) {
         java::String message;
         EXPECT_TRUE(PolyhedralBoundedSolidValidationEngine::validateStrict(
-            above[i], &message));
-        total += Oracle::solidVolume(above[i]);
+            above.get(i), &message));
+        total += Oracle::solidVolume(above.get(i));
     }
     for ( long i = 0; i < below.size(); i++ ) {
         java::String message;
         EXPECT_TRUE(PolyhedralBoundedSolidValidationEngine::validateStrict(
-            below[i], &message));
-        total += Oracle::solidVolume(below[i]);
+            below.get(i), &message));
+        total += Oracle::solidVolume(below.get(i));
     }
     EXPECT_NEAR(Oracle::solidVolume(brick), total, 1.0e-9);
     release(above);

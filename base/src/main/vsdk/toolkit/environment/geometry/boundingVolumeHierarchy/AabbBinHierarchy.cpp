@@ -22,7 +22,7 @@ void AabbBinHierarchy::build(const java::ArrayList<AxisAlignedBoundingBox> &boxe
     Vector3Dd lo(1e30, 1e30, 1e30);
     Vector3Dd hi(-1e30, -1e30, -1e30);
     for (long int i = 0; i < total; i++) {
-        const Vector3Dd c = boxes[i].centroid();
+        const Vector3Dd c = boxes.get(i).centroid();
         lo = Vector3Dd(std::fmin(lo.x(), c.x()), std::fmin(lo.y(), c.y()), std::fmin(lo.z(), c.z()));
         hi = Vector3Dd(std::fmax(hi.x(), c.x()), std::fmax(hi.y(), c.y()), std::fmax(hi.z(), c.z()));
     }
@@ -40,18 +40,18 @@ void AabbBinHierarchy::build(const java::ArrayList<AxisAlignedBoundingBox> &boxe
     java::ArrayList<double> keys(total);
     java::ArrayList<int> order(total);
     for (long int i = 0; i < total; i++) {
-        const Vector3Dd c = boxes[i].centroid();
+        const Vector3Dd c = boxes.get(i).centroid();
         const double key = axis == 0 ? c.x() : (axis == 1 ? c.y() : c.z());
         long int j = i - 1;
         keys.add(key);
         order.add((int)i);
-        while (j >= 0 && keys[j] > key) {
-            keys[j + 1] = keys[j];
-            order[j + 1] = order[j];
+        while (j >= 0 && keys.get(j) > key) {
+            keys.get(j + 1) = keys.get(j);
+            order.get(j + 1) = order.get(j);
             j--;
         }
-        keys[j + 1] = key;
-        order[j + 1] = (int)i;
+        keys.get(j + 1) = key;
+        order.get(j + 1) = (int)i;
     }
 
     int binCount = (int)std::sqrt((double)total);
@@ -63,18 +63,18 @@ void AabbBinHierarchy::build(const java::ArrayList<AxisAlignedBoundingBox> &boxe
     }
     const int base = (int)total / binCount;
     const int remainder = (int)total % binCount;
-    memberIds.reserve(total);
-    memberBounds.reserve(total);
+    memberIds.ensureCapacity(total);
+    memberBounds.ensureCapacity(total);
     long int cursor = 0;
     for (int b = 0; b < binCount; b++) {
         const int count = base + (b < remainder ? 1 : 0);
         AxisAlignedBoundingBox aggregate = AxisAlignedBoundingBox::empty();
         const int start = (int)memberIds.size();
         for (int k = 0; k < count; k++) {
-            const int primitive = order[cursor++];
-            memberIds.add(ids[primitive]);
-            memberBounds.add(boxes[primitive]);
-            aggregate = aggregate.enclosing(boxes[primitive]);
+            const int primitive = order.get(cursor++);
+            memberIds.add(ids.get(primitive));
+            memberBounds.add(boxes.get(primitive));
+            aggregate = aggregate.enclosing(boxes.get(primitive));
         }
         binBounds.add(aggregate);
         binMemberStart.add(start);
@@ -94,5 +94,5 @@ long int AabbBinHierarchy::getMemberCount() const
 
 const AxisAlignedBoundingBox &AabbBinHierarchy::getBinBounds(long int bin) const
 {
-    return binBounds[bin];
+    return binBounds.get(bin);
 }

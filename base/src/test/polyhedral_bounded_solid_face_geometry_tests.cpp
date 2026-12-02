@@ -66,7 +66,7 @@ TEST(PolyhedralBoundedSolidFaceGeometryTest, CorpusFacesBoxRejectsThenPointInFac
         java::ArrayList<PolyhedralBoundedSolid*> pair =
             CsgSampleCorpusFixtures::createPair(sample);
         for ( long w = 0; w < pair.size(); w++ ) {
-            PolyhedralBoundedSolid* solid = pair[w];
+            PolyhedralBoundedSolid* solid = pair.get(w);
             double* box = solid->getMinMax();
             for ( int i = 0; i < solid->getPolygonsList().size(); i++ ) {
                 _PolyhedralBoundedSolidFace* face =

@@ -99,7 +99,7 @@ RaySolidQueryStatus CsgCrossingMembershipFilter::select(const CsgExpression& exp
     if (status==RaySolidQueryStatus::Supported)
         status=select(expression,ray,tolerance,result.getLeaves(),leafIndex,workspace);
     for (long int i=0;status==RaySolidQueryStatus::Supported && i<workspace.events.size();++i)
-        if (!result.add(workspace.events[i])) status=RaySolidQueryStatus::Indeterminate;
+        if (!result.add(workspace.events.get(i))) status=RaySolidQueryStatus::Indeterminate;
     if (status==RaySolidQueryStatus::Supported && !result.getVersions().capture(expression))
         status=RaySolidQueryStatus::Indeterminate;
     if (status!=RaySolidQueryStatus::Supported) result.clear();
@@ -167,12 +167,12 @@ RaySolidQueryStatus CsgCrossingMembershipFilter::select(const CsgExpression& exp
         const long int last=events.size();
         for (long int k=first;k<last;++k) {
             bool keep=true;
-            const CsgRayEventReference event=events[k];
-            const double t=leaves.get(event.leafIndex)->getClassification().boundaries[event.boundaryIndex].t;
+            const CsgRayEventReference event=events.get(k);
+            const double t=leaves.get(event.leafIndex)->getClassification().boundaries.get(event.boundaryIndex).t;
             const Vector3Dd point=ray.getOrigin().add(ray.getDirection().multiply(t));
             const RaySolidQueryStatus status=decide(expression,i,point,tolerance,workspace,keep);
             if (status!=RaySolidQueryStatus::Supported) return status;
-            if (keep) events[kept++]=event;
+            if (keep) events.get(kept++)=event;
         }
         while (events.size()>kept) events.remove(events.size()-1);
     }

@@ -7,9 +7,9 @@ RGBAColorPalette::RGBAColorPalette() {
 
 RGBAColorPalette::~RGBAColorPalette() {
     for (long int i = 0; i < colors.size(); i++) {
-        if (colors[i] != nullptr) {
-            delete colors[i];
-            colors[i] = nullptr;
+        if (colors.get(i) != nullptr) {
+            delete colors.get(i);
+            colors.get(i) = nullptr;
         }
     }
     colors.clear();
@@ -18,9 +18,9 @@ RGBAColorPalette::~RGBAColorPalette() {
 
 void RGBAColorPalette::init(int size) {
     for (long int i = 0; i < colors.size(); i++) {
-        if (colors[i] != nullptr) {
-            delete colors[i];
-            colors[i] = nullptr;
+        if (colors.get(i) != nullptr) {
+            delete colors.get(i);
+            colors.get(i) = nullptr;
         }
     }
     colors.clear();
@@ -60,21 +60,21 @@ void RGBAColorPalette::setColorAt(int i, const ColorRgba& c) {
     if (i < 0 || i >= (int)colors.size()) {
         return;
     }
-    if (colors[i] != nullptr) {
-        delete colors[i];
+    if (colors.get(i) != nullptr) {
+        delete colors.get(i);
     }
-    colors[i] = new ColorRgba(c);
+    colors.get(i) = new ColorRgba(c);
 }
 
 void RGBAColorPalette::setColorAt(int i, double r, double g, double b, double a) {
     if (i < 0 || i >= (int)colors.size()) {
         return;
     }
-    if (colors[i] != nullptr) {
-        delete colors[i];
+    if (colors.get(i) != nullptr) {
+        delete colors.get(i);
     }
     ColorRgba* nc = new ColorRgba(r, g, b, a);
-    colors[i] = nc;
+    colors.get(i) = nc;
 }
 
 void RGBAColorPalette::addColor(const ColorRgba& c) {

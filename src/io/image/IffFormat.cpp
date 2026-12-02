@@ -91,7 +91,7 @@ IffFormat::readIffImage(RGBAImageHDRUncompressed *directOut, const char *filenam
     {
         java::File * const located = locator.locate(filename);
         if (located != nullptr) {
-            fileStream = new java::FileInputStream(located->getPath().toCString());
+            fileStream = new java::FileInputStream(located->getPath().c_str());
             delete located;
         }
     }

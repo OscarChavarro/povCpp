@@ -1,4 +1,5 @@
 
+#include "environment/intersection/ray/IntersectionCandidateCursor.h"
 #include "render/bakedScene/CsgFirstHitTrace.h"
 
 #include "render/bakedScene/CsgContainmentTest.h"
@@ -24,14 +25,15 @@ CsgFirstHitTrace::traceFirstHitByIntersectionMembership(
     for (long int i = bakedCsg->getOperands().size() - 1; i >= 0; i--) {
         localDepthQueue->clear();
         CsgOperandTrace::tracePlanOperandAllCrossings(
-            &bakedCsg->getOperands()[i],
+            &bakedCsg->getOperands().get(i),
             bakedCsgs,
             scratch,
             ray,
             localDepthQueue,
             materialOverride);
 
-        for (IntersectionCandidate &candidate : *localDepthQueue) {
+        for (IntersectionCandidateCursor cursor(*localDepthQueue); cursor.hasNext();) {
+            IntersectionCandidate &candidate = cursor.next();
             const double t = candidate.getIntersection().t;
             if (t <= IntersectionTolerances::SMALL_TOLERANCE || t >= bestT) {
                 continue;

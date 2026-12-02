@@ -101,13 +101,13 @@ BakedSceneBuilder::hasPairwiseDisjointFiniteOperands(
         return false;
     }
     for (long int i = 0; i < operands.size(); i++) {
-        if (!hasFiniteInteriorBounds(&operands[i])) {
+        if (!hasFiniteInteriorBounds(&operands.get(i))) {
             return false;
         }
     }
     for (long int i = 0; i < operands.size(); i++) {
         for (long int j = i + 1; j < operands.size(); j++) {
-            if (!areSeparated(operands[i].getBakedBounds(), operands[j].getBakedBounds())) {
+            if (!areSeparated(operands.get(i).getBakedBounds(), operands.get(j).getBakedBounds())) {
                 return false;
             }
         }
@@ -128,7 +128,7 @@ BakedSceneBuilder::classifyCsgProgramSpecialization(
         geometryType != CsgOperation::INTERSECTION) {
         bool allPlanes = operands.size() > 0;
         for (long int i = 0; i < operands.size(); i++) {
-            if (!operands[i].getIsInfinitePlane()) {
+            if (!operands.get(i).getIsInfinitePlane()) {
                 allPlanes = false;
             }
         }
@@ -150,7 +150,7 @@ BakedSceneBuilder::classifyCsgProgramSpecialization(
 
     int coreIndex = -1;
     for (long int i = 0; i < operands.size(); i++) {
-        const CsgOperandRecord *operand = &operands[i];
+        const CsgOperandRecord *operand = &operands.get(i);
         if (operand->getIsInfinitePlane() && operand->getNestedCsgProgramIndex() < 0) {
             continue;
         }
@@ -188,7 +188,7 @@ BakedSceneBuilder::buildCsgExecutionPlan(
     directPrimitiveOperandIndices.clear();
 
     for (long int i = 0; i < operands.size(); i++) {
-        const CsgOperandRecord *operand = &operands[i];
+        const CsgOperandRecord *operand = &operands.get(i);
         bool compiledTransformedNestedCorePlane = false;
         int compiledNestedCoreOperandIndex = -1;
         bool compiledNestedCoreDirectQuadric = false;
@@ -209,7 +209,7 @@ BakedSceneBuilder::buildCsgExecutionPlan(
                   operand->getPushdownFolded())) &&
                 operand->getNestedCsgProgramIndex() >= 0 &&
                 operand->getNestedCsgProgramIndex() < out.csgPrograms.size()) {
-                const CsgProgram *nestedCsg = out.csgPrograms[operand->getNestedCsgProgramIndex()];
+                const CsgProgram *nestedCsg = out.csgPrograms.get(operand->getNestedCsgProgramIndex());
                 const int coreIndex = nestedCsg->getSpecializationCoreOperandIndex();
                 if (nestedCsg->getPlanKind() ==
                         BakedSceneCsgPlanKind::SingleCorePlaneIntersection &&
@@ -218,7 +218,7 @@ BakedSceneBuilder::buildCsgExecutionPlan(
                     coreIndex < nestedCsg->getOperands().size() &&
                     nestedCsg->getPlaneOperandIndices().size() + 1 ==
                         nestedCsg->getOperands().size()) {
-                    const CsgOperandRecord *coreOperand = &nestedCsg->getOperands()[coreIndex];
+                    const CsgOperandRecord *coreOperand = &nestedCsg->getOperands().get(coreIndex);
                     const bool directQuadric =
                         coreOperand->getKind() ==
                             BakedSceneCsgOperandKind::DirectAnnotatedPrimitive &&
@@ -232,16 +232,16 @@ BakedSceneBuilder::buildCsgExecutionPlan(
                         compiledNestedCoreOperandIndex = coreIndex;
                         compiledNestedCoreDirectQuadric = directQuadric;
                         compiledNestedCoreTransformedQuadric = transformedQuadric;
-                        compiledNestedPlaneOperandIndices.reserve(
+                        compiledNestedPlaneOperandIndices.ensureCapacity(
                             nestedCsg->getPlaneOperandIndices().size());
-                        compiledNestedContainmentOperandIndices.reserve(
+                        compiledNestedContainmentOperandIndices.ensureCapacity(
                             nestedCsg->getPlaneOperandIndices().size() + 1);
                         compiledNestedContainmentOperandIndices.add(coreIndex);
                         for (long int p = 0;
                              p < nestedCsg->getPlaneOperandIndices().size();
                              p++) {
                             const int planeOperandIndex =
-                                nestedCsg->getPlaneOperandIndices()[p];
+                                nestedCsg->getPlaneOperandIndices().get(p);
                             compiledNestedPlaneOperandIndices.add(planeOperandIndex);
                             compiledNestedContainmentOperandIndices.add(planeOperandIndex);
                         }
@@ -262,7 +262,7 @@ BakedSceneBuilder::buildCsgExecutionPlan(
             break;
         }
 
-        operands[i] = cloneOperandWithCompiledPlan(
+        operands.get(i) = cloneOperandWithCompiledPlan(
             operand,
             compiledTransformedNestedCorePlane,
             compiledNestedCoreOperandIndex,
@@ -395,12 +395,12 @@ BakedSceneBuilder::compileTracingObjects(
     java::ArrayList<int> &result)
 {
     result.clear();
-    result.reserve(objects.size());
+    result.ensureCapacity(objects.size());
     for (long int i = 0; i < objects.size(); i++) {
-        if (objects[i] == nullptr) {
+        if (objects.get(i) == nullptr) {
             continue;
         }
-        result.add(compileTracingObject(objects[i], out));
+        result.add(compileTracingObject(objects.get(i), out));
     }
 }
 
@@ -439,10 +439,10 @@ BakedSceneBuilder::bakeSimpleBody(PovrayBody *object, BakedScene &out)
         java::ArrayList<TransformStep> combinedSteps(
             object->getGeometrySteps().size() + object->getBodySteps().size());
         for (long int i = 0; i < object->getGeometrySteps().size(); i++) {
-            combinedSteps.add(object->getGeometrySteps()[i]);
+            combinedSteps.add(object->getGeometrySteps().get(i));
         }
         for (long int i = 0; i < object->getBodySteps().size(); i++) {
-            combinedSteps.add(object->getBodySteps()[i]);
+            combinedSteps.add(object->getBodySteps().get(i));
         }
         if (combinedSteps.size() > 0) {
             if (originalQuadricGeometry != nullptr) {
@@ -497,9 +497,9 @@ BakedSceneBuilder::nestedProgramFullyBakeable(const BakedScene &scene, int progr
     if (programIndex < 0 || programIndex >= scene.csgPrograms.size() || depthGuard <= 0) {
         return false;
     }
-    const CsgProgram *program = scene.csgPrograms[programIndex];
+    const CsgProgram *program = scene.csgPrograms.get(programIndex);
     for (long int i = 0; i < program->getOperands().size(); i++) {
-        const CsgOperandRecord *operand = &program->getOperands()[i];
+        const CsgOperandRecord *operand = &program->getOperands().get(i);
         if (isPushdownCandidateOperand(operand)) {
             continue;
         }
@@ -517,12 +517,12 @@ BakedSceneBuilder::pushDownStepsIntoProgram(
     BakedScene &out, int programIndex, const java::ArrayList<TransformStep> &parentSteps,
     const Matrix4x4d &parentForwardTransform)
 {
-    CsgProgram *program = out.csgPrograms[programIndex];
+    CsgProgram *program = out.csgPrograms.get(programIndex);
     java::ArrayList<CsgOperandRecord> newOperands;
-    newOperands.reserve(program->getOperands().size());
+    newOperands.ensureCapacity(program->getOperands().size());
 
     for (long int i = 0; i < program->getOperands().size(); i++) {
-        const CsgOperandRecord *operand = &program->getOperands()[i];
+        const CsgOperandRecord *operand = &program->getOperands().get(i);
 
         AxisAlignedBoundingBox bakedBounds = operand->getBakedBounds();
         bool bounded = operand->getBounded();
@@ -569,10 +569,10 @@ BakedSceneBuilder::pushDownStepsIntoProgram(
                     operand->getOperand()->getSteps() : operand->getPushdownAccumulatedSteps());
         java::ArrayList<TransformStep> combinedSteps(baseSteps.size() + parentSteps.size());
         for (long int s = 0; s < baseSteps.size(); s++) {
-            combinedSteps.add(baseSteps[s]);
+            combinedSteps.add(baseSteps.get(s));
         }
         for (long int s = 0; s < parentSteps.size(); s++) {
-            combinedSteps.add(parentSteps[s]);
+            combinedSteps.add(parentSteps.get(s));
         }
 
         QuadricSurface bakedQuadricStorage = operand->getBakedQuadricStorage();
@@ -634,7 +634,7 @@ BakedSceneBuilder::pushDownStepsIntoProgram(
         program, planKind, specializationValid, specializationCoreOperandIndex,
         planeOperandIndices, nestedOperandIndices, transformedPrimitiveOperandIndices,
         directPrimitiveOperandIndices, newOperands);
-    out.csgPrograms[programIndex] = replacement;
+    out.csgPrograms.get(programIndex) = replacement;
     // `program`'s own operands are destroyed by its own destructor;
     // `newOperands` are all fresh copies, never aliasing them.
     delete program;
@@ -745,7 +745,7 @@ BakedSceneBuilder::buildOperandCullBinsForBucket(
     java::ArrayList<AxisAlignedBoundingBox> cullSafeBounds{bucketSize};
     java::ArrayList<int> cullSafePositions{bucketSize};
     for (long int p = 0; p < bucketSize; p++) {
-        const CsgOperandRecord *operand = &operands[bucket[p]];
+        const CsgOperandRecord *operand = &operands.get(bucket.get(p));
         if (operand->getBounded() && operand->getCullSafe()) {
             cullSafeBounds.add(operand->getBakedBounds());
             cullSafePositions.add((int)p);
@@ -776,12 +776,12 @@ BakedSceneBuilder::bakeConstructiveSolidGeometry(ConstructiveSolidGeometry *geom
 
     const java::ArrayList<CsgOperand*> &sourceOperands = geometry->getOperands();
     java::ArrayList<CsgOperandRecord> operands;
-    operands.reserve(sourceOperands.size());
+    operands.ensureCapacity(sourceOperands.size());
     for (long int i = 0; i < sourceOperands.size(); i++) {
-        if (sourceOperands[i] == nullptr) {
+        if (sourceOperands.get(i) == nullptr) {
             continue;
         }
-        operands.add(bakeCsgOperand(sourceOperands[i], out));
+        operands.add(bakeCsgOperand(sourceOperands.get(i), out));
     }
 
     BakedSceneCsgPlanKind planKind = BakedSceneCsgPlanKind::Fallback;
@@ -848,9 +848,9 @@ BakedSceneBuilder::bakeComposite(RayCastingComposite *object, BakedScene &out)
 
     const java::ArrayList<PovrayBody*> &children = object->getSimpleBodies();
     java::ArrayList<int> childObjectIndices;
-    childObjectIndices.reserve(children.size());
+    childObjectIndices.ensureCapacity(children.size());
     for (long int i = 0; i < children.size(); i++) {
-        childObjectIndices.add(compileTracingObject(children[i], out));
+        childObjectIndices.add(compileTracingObject(children.get(i), out));
     }
 
     return new CompositeRecord(
@@ -903,7 +903,7 @@ BakedSceneBuilder::accumulateStatistics(BakedScene &scene, long quadricViewpoint
 {
     long countByKind[6] = {0, 0, 0, 0, 0, 0};
     for (long int i = 0; i < scene.traceableObjects.size(); i++) {
-        const int kindIndex = (int)scene.traceableObjects[i]->getKind();
+        const int kindIndex = (int)scene.traceableObjects.get(i)->getKind();
         if (kindIndex >= 0 && kindIndex < 6) {
             countByKind[kindIndex]++;
         }
@@ -912,8 +912,8 @@ BakedSceneBuilder::accumulateStatistics(BakedScene &scene, long quadricViewpoint
     const long topLevelObjectCount = scene.topLevelObjectIndices.size();
     long topLevelObjectCullSafeCount = 0;
     for (long int i = 0; i < scene.topLevelObjectIndices.size(); i++) {
-        const int objectIndex = scene.topLevelObjectIndices[i];
-        const TraceableObject *object = scene.traceableObjects[objectIndex];
+        const int objectIndex = scene.topLevelObjectIndices.get(i);
+        const TraceableObject *object = scene.traceableObjects.get(objectIndex);
         if (object->getBounded()) {
             topLevelObjectCullSafeCount++;
         }
@@ -938,7 +938,7 @@ BakedSceneBuilder::accumulateStatistics(BakedScene &scene, long quadricViewpoint
     long unionProgramOperandTotalCount = 0;
 
     for (long int i = 0; i < scene.csgPrograms.size(); i++) {
-        const CsgProgram *program = scene.csgPrograms[i];
+        const CsgProgram *program = scene.csgPrograms.get(i);
         switch (program->getPlanKind()) {
         case BakedSceneCsgPlanKind::TopLevelPlaneUnion:
             csgPlanTopLevelPlaneUnion++;
@@ -974,7 +974,7 @@ BakedSceneBuilder::accumulateStatistics(BakedScene &scene, long quadricViewpoint
             unionProgramOperandHistogram[bucket]++;
         }
         for (long int j = 0; j < program->getOperands().size(); j++) {
-            const CsgOperandRecord *operand = &program->getOperands()[j];
+            const CsgOperandRecord *operand = &program->getOperands().get(j);
             if (program->getGeometryType() == CsgOperation::UNION) {
                 unionProgramOperandTotalCount++;
                 if (operand->getBounded() && operand->getCullSafe()) {
@@ -1039,18 +1039,18 @@ BakedSceneBuilder::build(const java::ArrayList<PovrayBody*> &objects, BakedScene
     out.boundedShadowCastingObjectIndices.clear();
     out.unboundedShadowCastingObjectIndices.clear();
 
-    out.traceableObjects.reserve(objects.size());
-    out.csgPrograms.reserve(objects.size());
-    out.composites.reserve(objects.size());
-    out.topLevelObjectIndices.reserve(objects.size());
-    out.boundedObjectIndices.reserve(objects.size());
-    out.unboundedObjectIndices.reserve(objects.size());
-    out.shadowCastingObjectIndices.reserve(objects.size());
-    out.boundedShadowCastingObjectIndices.reserve(objects.size());
-    out.unboundedShadowCastingObjectIndices.reserve(objects.size());
+    out.traceableObjects.ensureCapacity(objects.size());
+    out.csgPrograms.ensureCapacity(objects.size());
+    out.composites.ensureCapacity(objects.size());
+    out.topLevelObjectIndices.ensureCapacity(objects.size());
+    out.boundedObjectIndices.ensureCapacity(objects.size());
+    out.unboundedObjectIndices.ensureCapacity(objects.size());
+    out.shadowCastingObjectIndices.ensureCapacity(objects.size());
+    out.boundedShadowCastingObjectIndices.ensureCapacity(objects.size());
+    out.unboundedShadowCastingObjectIndices.ensureCapacity(objects.size());
 
     for (long int i = 0; i < objects.size(); i++) {
-        PovrayBody *object = objects[i];
+        PovrayBody *object = objects.get(i);
         if (object == nullptr) {
             continue;
         }
@@ -1058,7 +1058,7 @@ BakedSceneBuilder::build(const java::ArrayList<PovrayBody*> &objects, BakedScene
         const int index = compileTracingObject(object, out);
         out.topLevelObjectIndices.add(index);
 
-        const TraceableObject *entry = out.traceableObjects[index];
+        const TraceableObject *entry = out.traceableObjects.get(index);
         if (entry->getBounded()) {
             out.boundedObjectIndices.add(index);
         } else {
@@ -1082,11 +1082,11 @@ BakedSceneBuilder::build(const java::ArrayList<PovrayBody*> &objects, BakedScene
     int nextQuadricSlot = 0;
     int nextPlaneSlot = 0;
     for (long int i = 0; i < out.csgPrograms.size(); i++) {
-        CsgProgram *program = out.csgPrograms[i];
+        CsgProgram *program = out.csgPrograms.get(i);
         java::ArrayList<CsgOperandRecord> updatedOperands;
-        updatedOperands.reserve(program->getOperands().size());
+        updatedOperands.ensureCapacity(program->getOperands().size());
         for (long int j = 0; j < program->getOperands().size(); j++) {
-            const CsgOperandRecord *operand = &program->getOperands()[j];
+            const CsgOperandRecord *operand = &program->getOperands().get(j);
             int quadricSlot = operand->getQuadricViewpointSlot();
             int planeSlot = operand->getPlaneViewpointSlot();
             if (operand->getQuadricGeometry() != nullptr) {
@@ -1103,14 +1103,14 @@ BakedSceneBuilder::build(const java::ArrayList<PovrayBody*> &objects, BakedScene
             program->getSpecializationCoreOperandIndex(), program->getPlaneOperandIndices(),
             program->getNestedOperandIndices(), program->getTransformedPrimitiveOperandIndices(),
             program->getDirectPrimitiveOperandIndices(), updatedOperands);
-        out.csgPrograms[i] = replacement;
+        out.csgPrograms.get(i) = replacement;
         delete program;
     }
     for (long int i = 0; i < out.traceableObjects.size(); i++) {
-        TraceableObject *object = out.traceableObjects[i];
+        TraceableObject *object = out.traceableObjects.get(i);
         if (object->getQuadricGeometry() != nullptr) {
             TraceableObject *replacement = cloneObjectWithViewpointSlot(object, nextQuadricSlot++);
-            out.traceableObjects[i] = replacement;
+            out.traceableObjects.get(i) = replacement;
             delete object;
         }
     }

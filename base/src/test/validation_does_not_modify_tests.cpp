@@ -123,11 +123,11 @@ TEST(ValidationDoesNotModifyTest, ValidSolidsEveryValidatorRunsNothingChanges) {
         java::ArrayList<PolyhedralBoundedSolid*> pair =
             CsgSampleCorpusFixtures::createPair(sample);
         assertUntouched(java::String(csgSampleCorpusName(sample)) + "/A",
-            pair[0], pair[1]);
+            pair.get(0), pair.get(1));
         assertUntouched(java::String(csgSampleCorpusName(sample)) + "/B",
-            pair[1], pair[0]);
-        delete pair[0];
-        delete pair[1];
+            pair.get(1), pair.get(0));
+        delete pair.get(0);
+        delete pair.get(1);
     }
 }
 

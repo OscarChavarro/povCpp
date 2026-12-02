@@ -4,6 +4,7 @@
 #include "vsdk/toolkit/environment/geometry/element/GeometryBounds.h"
 #include <gtest/gtest.h>
 #include "java/util/ArrayList.txx"
+#include "vsdk/toolkit/common/dataStructures/ArrayListStorage.h"
 #include "RayCrossingTestCollector.h"
 #include "vsdk/toolkit/environment/geometry/volume/Sphere.h"
 #include "vsdk/toolkit/environment/geometry/volume/Box.h"
@@ -19,11 +20,11 @@ TEST(RayCrossings, SpherePreservesAffineParameterAndOrdersRoots) {
     EXPECT_EQ(RayCrossingSupport::Supported,
         sphere.emitRayCrossings(ray, RayCrossingQuery(0,10), hits));
     ASSERT_EQ(2u, hits.roots.size());
-    EXPECT_DOUBLE_EQ(1, hits.roots[0]);
-    EXPECT_DOUBLE_EQ(2, hits.roots[1]);
-    EXPECT_EQ(&sphere, hits.geometries[0]);
-    EXPECT_EQ(RayCrossing::Kind::Entering, hits.kinds[0]);
-    EXPECT_EQ(RayCrossing::Kind::Leaving, hits.kinds[1]);
+    EXPECT_DOUBLE_EQ(1, hits.roots.get(0));
+    EXPECT_DOUBLE_EQ(2, hits.roots.get(1));
+    EXPECT_EQ(&sphere, hits.geometries.get(0));
+    EXPECT_EQ(RayCrossing::Kind::Entering, hits.kinds.get(0));
+    EXPECT_EQ(RayCrossing::Kind::Leaving, hits.kinds.get(1));
 }
 
 TEST(RayCrossings, InteriorTangentAndClippedIntervals) {
@@ -32,12 +33,12 @@ TEST(RayCrossings, InteriorTangentAndClippedIntervals) {
     sphere.emitRayCrossings(Ray(Vector3Dd(0,0,0),Vector3Dd(1,0,0)),
         RayCrossingQuery(0,10), inside);
     ASSERT_EQ(1u, inside.roots.size());
-    EXPECT_DOUBLE_EQ(1, inside.roots[0]);
+    EXPECT_DOUBLE_EQ(1, inside.roots.get(0));
     sphere.emitRayCrossings(Ray(Vector3Dd(-2,1,0),Vector3Dd(1,0,0)),
         RayCrossingQuery(0,10), tangent);
     ASSERT_EQ(1u, tangent.roots.size());
-    EXPECT_DOUBLE_EQ(2, tangent.roots[0]);
-    EXPECT_EQ(RayCrossing::Kind::Tangent, tangent.kinds[0]);
+    EXPECT_DOUBLE_EQ(2, tangent.roots.get(0));
+    EXPECT_EQ(RayCrossing::Kind::Tangent, tangent.kinds.get(0));
     sphere.emitRayCrossings(Ray(Vector3Dd(-3,0,0),Vector3Dd(1,0,0)),
         RayCrossingQuery(2.5,3.5), clipped);
     EXPECT_TRUE(clipped.roots.isEmpty());
@@ -65,10 +66,10 @@ TEST(BoxContract, FirstHitCrossingsAndClippedSolidShareAffineParameters) {
     RayCrossingTestCollector hits;
     ASSERT_EQ(RayCrossingSupport::Supported, box.emitRayCrossings(ray, RayCrossingQuery(0,4), hits));
     ASSERT_EQ(2, hits.roots.size());
-    EXPECT_DOUBLE_EQ(1, hits.roots[0]);
-    EXPECT_DOUBLE_EQ(2, hits.roots[1]);
-    EXPECT_EQ(RayCrossing::Kind::Entering, hits.kinds[0]);
-    EXPECT_EQ(RayCrossing::Kind::Leaving, hits.kinds[1]);
+    EXPECT_DOUBLE_EQ(1, hits.roots.get(0));
+    EXPECT_DOUBLE_EQ(2, hits.roots.get(1));
+    EXPECT_EQ(RayCrossing::Kind::Entering, hits.kinds.get(0));
+    EXPECT_EQ(RayCrossing::Kind::Leaving, hits.kinds.get(1));
     RayHit hit(RayHit::DETAIL_POINT | RayHit::DETAIL_NORMAL, false);
     RayBoundary boundary;
     ASSERT_EQ(RayFirstHitStatus::Hit, box.queryFirstHit(ray, RayCrossingQuery(0,4), &hit, &boundary));
@@ -82,14 +83,14 @@ TEST(BoxContract, FirstHitCrossingsAndClippedSolidShareAffineParameters) {
     RaySolidClassification solid;
     ASSERT_EQ(RaySolidQueryStatus::Supported, box.classifyRay(ray, RayCrossingQuery(1.1,1.9), solid));
     ASSERT_EQ(1, solid.insideSegments.size());
-    EXPECT_TRUE(solid.insideSegments[0]);
+    EXPECT_TRUE(solid.insideSegments.get(0));
     EXPECT_TRUE(solid.boundaries.isEmpty());
     ASSERT_EQ(RaySolidQueryStatus::Supported, box.classifyRay(ray, RayCrossingQuery(1,2), solid));
     ASSERT_EQ(2, solid.boundaries.size());
     ASSERT_EQ(3, solid.insideSegments.size());
-    EXPECT_FALSE(solid.insideSegments[0]);
-    EXPECT_TRUE(solid.insideSegments[1]);
-    EXPECT_FALSE(solid.insideSegments[2]);
+    EXPECT_FALSE(solid.insideSegments.get(0));
+    EXPECT_TRUE(solid.insideSegments.get(1));
+    EXPECT_FALSE(solid.insideSegments.get(2));
 }
 
 TEST(BoxContract, TangencyOverlapAndNumericalFailuresAreExplicit) {
@@ -98,12 +99,12 @@ TEST(BoxContract, TangencyOverlapAndNumericalFailuresAreExplicit) {
     const Ray corner = Ray::fromAffine(Vector3Dd(-2,0,0), Vector3Dd(1,1,0));
     ASSERT_EQ(RayCrossingSupport::Supported, box.emitRayCrossings(corner, RayCrossingQuery(0,4), tangent));
     ASSERT_EQ(1, tangent.roots.size());
-    EXPECT_DOUBLE_EQ(1, tangent.roots[0]);
-    EXPECT_EQ(RayCrossing::Kind::Tangent, tangent.kinds[0]);
+    EXPECT_DOUBLE_EQ(1, tangent.roots.get(0));
+    EXPECT_EQ(RayCrossing::Kind::Tangent, tangent.kinds.get(0));
     RaySolidClassification solid;
     ASSERT_EQ(RaySolidQueryStatus::Supported, box.classifyRay(corner, RayCrossingQuery(0,4), solid));
     ASSERT_EQ(1, solid.insideSegments.size());
-    EXPECT_FALSE(solid.insideSegments[0]);
+    EXPECT_FALSE(solid.insideSegments.get(0));
     const Ray alongFace = Ray::fromAffine(Vector3Dd(-2,1,0), Vector3Dd(1,0,0));
     RayCrossingTestCollector overlap;
     EXPECT_EQ(RayCrossingSupport::Indeterminate, box.emitRayCrossings(alongFace, RayCrossingQuery(0,4), overlap));
@@ -169,9 +170,9 @@ TEST(InfinitePlaneContract, SurfaceQueryPreservesAffineParameterAndDetail) {
     RayCrossingTestCollector crossings;
     ASSERT_EQ(RayCrossingSupport::Supported, plane.emitRayCrossings(ray, RayCrossingQuery(0,4), crossings));
     ASSERT_EQ(1, crossings.roots.size());
-    EXPECT_DOUBLE_EQ(2, crossings.roots[0]);
-    EXPECT_EQ(RayCrossing::Kind::Unclassified, crossings.kinds[0]);
-    EXPECT_EQ(&plane, crossings.geometries[0]);
+    EXPECT_DOUBLE_EQ(2, crossings.roots.get(0));
+    EXPECT_EQ(RayCrossing::Kind::Unclassified, crossings.kinds.get(0));
+    EXPECT_EQ(&plane, crossings.geometries.get(0));
     RayHit hit(RayHit::DETAIL_POINT | RayHit::DETAIL_NORMAL, false);
     RayBoundary boundary;
     ASSERT_EQ(RayFirstHitStatus::Hit, plane.queryFirstHit(ray, RayCrossingQuery(2,2), &hit, &boundary));
@@ -249,9 +250,9 @@ TEST(PlanarHalfSpaceContract, OrderedCrossingAndEndpointStates) {
     RayCrossingTestCollector crossings;
     ASSERT_EQ(RayCrossingSupport::Supported, half.emitRayCrossings(leaving, RayCrossingQuery(0,4), crossings));
     ASSERT_EQ(1, crossings.roots.size());
-    EXPECT_DOUBLE_EQ(2, crossings.roots[0]);
-    EXPECT_EQ(RayCrossing::Kind::Leaving, crossings.kinds[0]);
-    EXPECT_EQ(&half, crossings.geometries[0]);
+    EXPECT_DOUBLE_EQ(2, crossings.roots.get(0));
+    EXPECT_EQ(RayCrossing::Kind::Leaving, crossings.kinds.get(0));
+    EXPECT_EQ(&half, crossings.geometries.get(0));
     RayHit hit(RayHit::DETAIL_POINT | RayHit::DETAIL_NORMAL, false);
     RayBoundary boundary;
     ASSERT_EQ(RayFirstHitStatus::Hit, half.queryFirstHit(leaving, RayCrossingQuery(2,2), &hit, &boundary));
@@ -262,18 +263,18 @@ TEST(PlanarHalfSpaceContract, OrderedCrossingAndEndpointStates) {
     ASSERT_EQ(RaySolidQueryStatus::Supported, half.classifyRay(leaving, RayCrossingQuery(2,4), solid));
     ASSERT_EQ(1, solid.boundaries.size());
     ASSERT_EQ(2, solid.insideSegments.size());
-    EXPECT_TRUE(solid.insideSegments[0]);
-    EXPECT_FALSE(solid.insideSegments[1]);
+    EXPECT_TRUE(solid.insideSegments.get(0));
+    EXPECT_FALSE(solid.insideSegments.get(1));
     const Ray entering = Ray::fromAffine(Vector3Dd(3,0,0), Vector3Dd(-2,0,0));
     RayCrossingTestCollector opposite;
     ASSERT_EQ(RayCrossingSupport::Supported, half.emitRayCrossings(entering, RayCrossingQuery(0,4), opposite));
     ASSERT_EQ(1, opposite.roots.size());
-    EXPECT_DOUBLE_EQ(1, opposite.roots[0]);
-    EXPECT_EQ(RayCrossing::Kind::Entering, opposite.kinds[0]);
+    EXPECT_DOUBLE_EQ(1, opposite.roots.get(0));
+    EXPECT_EQ(RayCrossing::Kind::Entering, opposite.kinds.get(0));
     ASSERT_EQ(RaySolidQueryStatus::Supported, half.classifyRay(entering, RayCrossingQuery(1,4), solid));
     ASSERT_EQ(2, solid.insideSegments.size());
-    EXPECT_FALSE(solid.insideSegments[0]);
-    EXPECT_TRUE(solid.insideSegments[1]);
+    EXPECT_FALSE(solid.insideSegments.get(0));
+    EXPECT_TRUE(solid.insideSegments.get(1));
 }
 
 TEST(PlanarHalfSpaceContract, ParallelAndClippedIntervalsRemainDistinct) {
@@ -282,18 +283,18 @@ TEST(PlanarHalfSpaceContract, ParallelAndClippedIntervalsRemainDistinct) {
     ASSERT_EQ(RaySolidQueryStatus::Supported, half.classifyRay(
         Ray::fromAffine(Vector3Dd(-1,0,0), Vector3Dd(0,1,0)), RayCrossingQuery(0,4), solid));
     ASSERT_EQ(1, solid.insideSegments.size());
-    EXPECT_TRUE(solid.insideSegments[0]);
+    EXPECT_TRUE(solid.insideSegments.get(0));
     ASSERT_EQ(RaySolidQueryStatus::Supported, half.classifyRay(
         Ray::fromAffine(Vector3Dd(1,0,0), Vector3Dd(0,1,0)), RayCrossingQuery(0,4), solid));
     ASSERT_EQ(1, solid.insideSegments.size());
-    EXPECT_FALSE(solid.insideSegments[0]);
+    EXPECT_FALSE(solid.insideSegments.get(0));
     EXPECT_EQ(RaySolidQueryStatus::Indeterminate, half.classifyRay(
         Ray::fromAffine(Vector3Dd(), Vector3Dd(0,1,0)), RayCrossingQuery(0,4), solid));
     EXPECT_TRUE(solid.insideSegments.isEmpty());
     ASSERT_EQ(RaySolidQueryStatus::Supported, half.classifyRay(
         Ray::fromAffine(Vector3Dd(-3,0,0), Vector3Dd(1,0,0)), RayCrossingQuery(0,2), solid));
     ASSERT_EQ(1, solid.insideSegments.size());
-    EXPECT_TRUE(solid.insideSegments[0]);
+    EXPECT_TRUE(solid.insideSegments.get(0));
     EXPECT_TRUE(solid.boundaries.isEmpty());
 }
 
@@ -308,10 +309,10 @@ TEST(RaySolidClassification, NonunitRayAndClippedInterior) {
     EXPECT_EQ(RaySolidQueryStatus::Supported,
         sphere.classifyRay(ray, RayCrossingQuery(0,4), result));
     ASSERT_EQ(2u, result.boundaries.size());
-    EXPECT_DOUBLE_EQ(1, result.boundaries[0].t);
-    EXPECT_DOUBLE_EQ(2, result.boundaries[1].t);
-    EXPECT_EQ(&sphere, result.boundaries[0].geometry);
-    EXPECT_FALSE(result.boundaries[0].normalReversed);
+    EXPECT_DOUBLE_EQ(1, result.boundaries.get(0).t);
+    EXPECT_DOUBLE_EQ(2, result.boundaries.get(1).t);
+    EXPECT_EQ(&sphere, result.boundaries.get(0).geometry);
+    EXPECT_FALSE(result.boundaries.get(0).normalReversed);
     ASSERT_EQ(3L, result.insideSegments.size());
     EXPECT_EQ(false, result.insideSegments.get(0));
     EXPECT_EQ(true, result.insideSegments.get(1));
@@ -330,7 +331,7 @@ TEST(RaySolidClassification, InteriorStartAndEndpointLimitingStates) {
     RaySolidClassification result;
     sphere.classifyRay(ray, RayCrossingQuery(0,2), result);
     ASSERT_EQ(1u, result.boundaries.size());
-    EXPECT_DOUBLE_EQ(0.5, result.boundaries[0].t);
+    EXPECT_DOUBLE_EQ(0.5, result.boundaries.get(0).t);
     ASSERT_EQ(2L, result.insideSegments.size());
     EXPECT_EQ(true, result.insideSegments.get(0));
     EXPECT_EQ(false, result.insideSegments.get(1));
@@ -343,7 +344,7 @@ TEST(RaySolidClassification, InteriorStartAndEndpointLimitingStates) {
     EXPECT_EQ(false, result.insideSegments.get(2));
     sphere.classifyRay(ray, RayCrossingQuery(2,3), result);
     ASSERT_EQ(1u, result.boundaries.size());
-    EXPECT_DOUBLE_EQ(2, result.boundaries[0].t);
+    EXPECT_DOUBLE_EQ(2, result.boundaries.get(0).t);
     ASSERT_EQ(2L, result.insideSegments.size());
     EXPECT_EQ(true, result.insideSegments.get(0));
     EXPECT_EQ(false, result.insideSegments.get(1));
@@ -355,7 +356,7 @@ TEST(RaySolidClassification, TangencyIsASurfaceEventButNotAnInterior) {
     RayCrossingTestCollector crossings;
     sphere.emitRayCrossings(ray, RayCrossingQuery(0,4), crossings);
     ASSERT_EQ(1u, crossings.roots.size());
-    EXPECT_EQ(RayCrossingKind::Tangent, crossings.kinds[0]);
+    EXPECT_EQ(RayCrossingKind::Tangent, crossings.kinds.get(0));
     RaySolidClassification result;
     EXPECT_EQ(RaySolidQueryStatus::Supported,
         sphere.classifyRay(ray, RayCrossingQuery(0,4), result));
@@ -376,8 +377,8 @@ TEST(RaySolidClassification, MissAndUnboundedInterval) {
     const double inf = java::Double::POSITIVE_INFINITY;
     sphere.classifyRay(ray, RayCrossingQuery(-inf,inf), result);
     ASSERT_EQ(2u, result.boundaries.size());
-    EXPECT_DOUBLE_EQ(2, result.boundaries[0].t);
-    EXPECT_DOUBLE_EQ(4, result.boundaries[1].t);
+    EXPECT_DOUBLE_EQ(2, result.boundaries.get(0).t);
+    EXPECT_DOUBLE_EQ(4, result.boundaries.get(1).t);
     ASSERT_EQ(3L, result.insideSegments.size());
     EXPECT_EQ(false, result.insideSegments.get(0));
     EXPECT_EQ(true, result.insideSegments.get(1));
@@ -430,22 +431,25 @@ TEST(RaySolidClassification, NativeListsRetainCapacityAndCopiesAreIndependent) {
     RaySolidClassification result;
     sphere.classifyRay(ray, RayCrossingQuery(0,5), result);
     ASSERT_EQ(2L, result.boundaries.size());
-    RaySolidBoundary* boundaryStorage = result.boundaries.data();
-    bool* segmentStorage = result.insideSegments.data();
+    RaySolidBoundary* boundaryStorage = ArrayListStorage::data(result.boundaries);
+    bool* segmentStorage = ArrayListStorage::data(result.insideSegments);
     RaySolidClassification copied(result);
     RaySolidClassification assigned;
     assigned = result;
     sphere.classifyRay(ray, RayCrossingQuery(2.5,3.5), result);
     EXPECT_TRUE(result.boundaries.isEmpty());
-    EXPECT_EQ(boundaryStorage, result.boundaries.data());
-    EXPECT_EQ(segmentStorage, result.insideSegments.data());
+    EXPECT_EQ(segmentStorage, ArrayListStorage::data(result.insideSegments));
     ASSERT_EQ(2L, copied.boundaries.size());
     ASSERT_EQ(2L, assigned.boundaries.size());
-    copied.boundaries[0].t = 99;
-    EXPECT_DOUBLE_EQ(2, assigned.boundaries[0].t);
+    copied.boundaries.get(0).t = 99;
+    EXPECT_DOUBLE_EQ(2, assigned.boundaries.get(0).t);
     EXPECT_EQ(3L, copied.insideSegments.size());
     EXPECT_EQ(1L, result.insideSegments.size());
     EXPECT_TRUE(result.insideSegments.get(0));
+    // The emptied list kept its storage: refilling it does not reallocate
+    sphere.classifyRay(ray, RayCrossingQuery(0,5), result);
+    ASSERT_EQ(2L, result.boundaries.size());
+    EXPECT_EQ(boundaryStorage, ArrayListStorage::data(result.boundaries));
 }
 
 TEST(RaySolidClassification, JavaDoubleClassifiesSpecialValues) {

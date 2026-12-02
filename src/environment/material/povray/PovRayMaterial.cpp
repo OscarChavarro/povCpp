@@ -84,10 +84,10 @@ PovRayMaterial::PovRayMaterial(const PovRayMaterial &other) :
         new Matrix4x4d(*other.textureTransformationInverse) : nullptr)
 {
     for (long int i = 0; i < other.layers.size(); i++) {
-        layers.add(new PovRayMaterial(*other.layers[i]));
+        layers.add(new PovRayMaterial(*other.layers.get(i)));
     }
     for (long int i = 0; i < other.materialMapVariants.size(); i++) {
-        materialMapVariants.add(new PovRayMaterial(*other.materialMapVariants[i]));
+        materialMapVariants.add(new PovRayMaterial(*other.materialMapVariants.get(i)));
     }
     if (other.quickColor != nullptr) {
         quickColor = new ColorRgba(*other.quickColor);
@@ -108,10 +108,10 @@ PovRayMaterial::~PovRayMaterial()
     // exactly one ImageMapPigment/BumpMapNormal/material_map consumer is responsible
     // for them, never PovRayMaterial itself.
     for (long int i = 0; i < layers.size(); i++) {
-        delete layers[i];
+        delete layers.get(i);
     }
     for (long int i = 0; i < materialMapVariants.size(); i++) {
-        delete materialMapVariants[i];
+        delete materialMapVariants.get(i);
     }
 }
 
@@ -201,7 +201,7 @@ PovRayMaterial::prependMaterialLayers(PovRayMaterial *existingMaterial)
     if (existingMaterial != nullptr && existingMaterial != this) {
         layers.add(existingMaterial);
         for (long int i = 0; i < existingMaterial->layers.size(); i++) {
-            layers.add(existingMaterial->layers[i]);
+            layers.add(existingMaterial->layers.get(i));
         }
         existingMaterial->layers.clear();
     }
@@ -232,7 +232,7 @@ PovRayMaterial::prependTextureLayers(
     if (existingHead != nullptr) {
         newHead->layers.add(existingHead);
         for (long int i = 0; i < existingHead->layers.size(); i++) {
-            newHead->layers.add(existingHead->layers[i]);
+            newHead->layers.add(existingHead->layers.get(i));
         }
         existingHead->layers.clear();
     }
@@ -269,7 +269,7 @@ PovRayMaterial::rotateTexture(PovRayMaterial **texturePtr, Vector3Dd *vector)
     }
 
     for (long int i = 0; i < texture->layers.size(); i++) {
-        PovRayMaterial *layer = texture->layers[i];
+        PovRayMaterial *layer = texture->layers.get(i);
         if (needsTransform(layer)) {
             applyRotationTransform(layer, vector);
             if (layer->pigment != nullptr) {
@@ -303,7 +303,7 @@ PovRayMaterial::scaleTexture(PovRayMaterial **texturePtr, Vector3Dd *vector)
     }
 
     for (long int i = 0; i < texture->layers.size(); i++) {
-        PovRayMaterial *layer = texture->layers[i];
+        PovRayMaterial *layer = texture->layers.get(i);
         if (needsTransform(layer)) {
             applyScaleTransform(layer, vector);
             if (layer->pigment != nullptr) {
@@ -340,7 +340,7 @@ PovRayMaterial::translateTexture(PovRayMaterial **texturePtr, Vector3Dd *vector)
     }
 
     for (long int i = 0; i < texture->layers.size(); i++) {
-        PovRayMaterial *layer = texture->layers[i];
+        PovRayMaterial *layer = texture->layers.get(i);
         if (needsTransform(layer)) {
             applyTranslationTransform(layer, vector);
             if (layer->pigment != nullptr) {

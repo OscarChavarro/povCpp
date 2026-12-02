@@ -5,7 +5,7 @@
 #include "java/lang/IllegalArgumentException.h"
 #include "java/lang/IllegalStateException.h"
 #include "java/lang/System.h"
-#include "java/util/HashMapIterationOrder.h"
+#include "vsdk/toolkit/common/dataStructures/HashMapIterationOrder.h"
 #include "vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/PolyhedralBoundedSolid.h"
 #include "vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/nodes/_PolyhedralBoundedSolidEdge.h"
 #include "vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/nodes/_PolyhedralBoundedSolidFace.h"
@@ -63,7 +63,7 @@ int _StepSolidBuilder::findClosedShellId()
     long int i;
     for ( i = 0; i < ids.size(); i++ ) {
         _StepEntity* e = entities.get(ids.get(i));
-        if ( e->name == "MANIFOLD_SOLID_BREP" ) {
+        if ( e->name.equals("MANIFOLD_SOLID_BREP") ) {
             return _StepTokenizer::parseRef(e->params.get(1));
         }
     }
@@ -161,7 +161,7 @@ void _StepSolidBuilder::logEdgeGeometryType(int ecId, _StepEntity* ec)
         return;
     }
     java::String geomName = geomEntity->name;
-    if ( geomName == "SURFACE_CURVE" && geomEntity->params.size() >= 2 ) {
+    if ( geomName.equals("SURFACE_CURVE") && geomEntity->params.size() >= 2 ) {
         java::String innerTok = geomEntity->params.get(1).trim();
         if ( !innerTok.isEmpty() && innerTok.charAt(0) == '#' ) {
             try {
@@ -169,7 +169,7 @@ void _StepSolidBuilder::logEdgeGeometryType(int ecId, _StepEntity* ec)
                 _StepEntity* innerGeom = entities.get(innerGeomId);
                 if ( innerGeom != nullptr ) {
                     geomName = java::String("SURFACE_CURVE->") + innerGeom->name;
-                    if ( innerGeom->name == "B_SPLINE_CURVE_WITH_KNOTS" ) {
+                    if ( innerGeom->name.equals("B_SPLINE_CURVE_WITH_KNOTS") ) {
                         java::System::err.println((
                             java::String("[StepReader] EDGE_CURVE #") +
                             java::String::valueOf(ecId) +
@@ -184,7 +184,7 @@ void _StepSolidBuilder::logEdgeGeometryType(int ecId, _StepEntity* ec)
             }
         }
     }
-    else if ( geomName == "B_SPLINE_CURVE_WITH_KNOTS" ) {
+    else if ( geomName.equals("B_SPLINE_CURVE_WITH_KNOTS") ) {
         java::System::err.println((
             java::String("[StepReader] EDGE_CURVE #") +
             java::String::valueOf(ecId) +
@@ -220,7 +220,7 @@ java::ArrayList<int> _StepSolidBuilder::collectAllVertexPointIds()
     // Java iterates `ecStartVpId.entrySet()` and then `ecEndVpId.entrySet()`:
     // both maps have the same keys, put in the same order
     java::ArrayList<int> ecIds =
-        java::HashMapIterationOrder::integerKeys(ecIdsInInsertionOrder);
+        HashMapIterationOrder::integerKeys(ecIdsInInsertionOrder);
     long int i;
     for ( i = 0; i < ecIds.size(); i++ ) {
         int value = *ecStartVpId.get(ecIds.get(i));
@@ -270,7 +270,7 @@ double _StepSolidBuilder::detectLengthUnitScale()
     long int i;
     for ( i = 0; i < ids.size(); i++ ) {
         _StepEntity* e = entities.get(ids.get(i));
-        if ( !(e->name == _StepEntity::COMPLEX_NAME) ) {
+        if ( !e->name.equals(_StepEntity::COMPLEX_NAME) ) {
             continue;
         }
         java::String body = e->params.get(0);
@@ -309,20 +309,20 @@ double _StepSolidBuilder::detectLengthUnitScale()
 
 double _StepSolidBuilder::siPrefixToScale(const java::String& prefix)
 {
-    if ( prefix == ".ATTO." ) return 1e-18;
-    if ( prefix == ".FEMTO." ) return 1e-15;
-    if ( prefix == ".PICO." ) return 1e-12;
-    if ( prefix == ".NANO." ) return 1e-9;
-    if ( prefix == ".MICRO." ) return 1e-6;
-    if ( prefix == ".MILLI." ) return 1e-3;
-    if ( prefix == ".CENTI." ) return 1e-2;
-    if ( prefix == ".DECI." ) return 1e-1;
-    if ( prefix == ".DECA." ) return 1e1;
-    if ( prefix == ".HECTO." ) return 1e2;
-    if ( prefix == ".KILO." ) return 1e3;
-    if ( prefix == ".MEGA." ) return 1e6;
-    if ( prefix == ".GIGA." ) return 1e9;
-    if ( prefix == ".TERA." ) return 1e12;
+    if ( prefix.equals(".ATTO.") ) return 1e-18;
+    if ( prefix.equals(".FEMTO.") ) return 1e-15;
+    if ( prefix.equals(".PICO.") ) return 1e-12;
+    if ( prefix.equals(".NANO.") ) return 1e-9;
+    if ( prefix.equals(".MICRO.") ) return 1e-6;
+    if ( prefix.equals(".MILLI.") ) return 1e-3;
+    if ( prefix.equals(".CENTI.") ) return 1e-2;
+    if ( prefix.equals(".DECI.") ) return 1e-1;
+    if ( prefix.equals(".DECA.") ) return 1e1;
+    if ( prefix.equals(".HECTO.") ) return 1e2;
+    if ( prefix.equals(".KILO.") ) return 1e3;
+    if ( prefix.equals(".MEGA.") ) return 1e6;
+    if ( prefix.equals(".GIGA.") ) return 1e9;
+    if ( prefix.equals(".TERA.") ) return 1e12;
     return 1.0;   // $ or unrecognised = metres
 }
 
@@ -359,7 +359,7 @@ bool _StepSolidBuilder::parseFaceSameSense(_StepEntity* faceEntity)
     if ( faceEntity->params.size() < 4 ) {
         return true;
     }
-    return !(faceEntity->params.get(3).trim() == ".F.");
+    return !(faceEntity->params.get(3).trim().equals(".F."));
 }
 
 void _StepSolidBuilder::buildLoopsForFace(_PolyhedralBoundedSolidFace* face,
@@ -403,7 +403,7 @@ void _StepSolidBuilder::buildLoop(_PolyhedralBoundedSolidFace* face,
         // isForward restores the canonical half-edge direction so that
         // pass3 always sees exactly one .T. (rightHalf) and one .F.
         // (leftHalf) per EDGE_CURVE.
-        bool isForward = oe->params.get(4).trim() == ".T.";
+        bool isForward = oe->params.get(4).trim().equals(".T.");
         if ( !faceSameSense ) {
             isForward = !isForward;
         }
@@ -467,7 +467,7 @@ void _StepSolidBuilder::pass3WireEdges(PolyhedralBoundedSolid* solid)
     }
 
     java::ArrayList<int> ecIds =
-        java::HashMapIterationOrder::integerKeys(ecIdsInInsertionOrder);
+        HashMapIterationOrder::integerKeys(ecIdsInInsertionOrder);
     for ( i = 0; i < ecIds.size(); i++ ) {
         int ecId = ecIds.get(i);
         _PolyhedralBoundedSolidHalfEdge* const* rightSlot = forwardHe.get(ecId);
@@ -539,7 +539,7 @@ _StepEntity* _StepSolidBuilder::require(int id, const java::String& expectedName
             java::String("Expected entity #") + java::String::valueOf(id) +
             " (" + expectedName + ") but it was not found.");
     }
-    if ( !(expectedName == e->name) ) {
+    if ( !expectedName.equals(e->name) ) {
         throw java::IllegalStateException(
             java::String("Entity #") + java::String::valueOf(id) +
             " expected to be " + expectedName +

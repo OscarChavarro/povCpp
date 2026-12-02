@@ -49,7 +49,7 @@ _Polygon2DWA::_Polygon2DWA(const Polygon2D& polyToCopy, bool copyClean) : curren
 
 _Polygon2DWA::~_Polygon2DWA()
 {
-    for (long int i = 0; i < loops.size(); ++i) delete loops[i];
+    for (long int i = 0; i < loops.size(); ++i) delete loops.get(i);
 }
 
 bool _Polygon2DWA::areCollinearAndOposite2DVectors(const Vertex2D& vEndA, const Vertex2D& vStartAB, const Vertex2D& vEndB)

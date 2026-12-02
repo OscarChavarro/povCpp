@@ -1,136 +1,201 @@
 #include <cstdarg>
-#include <cstdio>
-#include <cstring>
 
+#include "java/io/IOException.h"
 #include "java/io/OutputStream.h"
+#include "java/io/PrintStream.h"
+#include "java/lang/StringBuilder.h"
 #include "java/util/Formatter.h"
+#include "java/util/FormatterClosedException.h"
+#include "java/util/_CFormatter.h"
 namespace java {
 
-java::String
-Formatter::appendText(const java::String &left, const java::String &right) {
-    const char *leftRaw = left.toCString();
-    const char *rightRaw = right.toCString();
-    const std::size_t leftLength = std::strlen(leftRaw);
-    const std::size_t rightLength = std::strlen(rightRaw);
+namespace {
 
-    char *joined = new char[leftLength + rightLength + 1];
-    std::memcpy(joined, leftRaw, leftLength);
-    std::memcpy(joined + leftLength, rightRaw, rightLength);
-    joined[leftLength + rightLength] = '\0';
+/**
+Buffered text over a byte stream: the `BufferedWriter` used by the JDK.
+*/
+class StreamAppendable : public Appendable, public Closeable, public Flushable {
+  private:
+    OutputStream *stream;
+    StringBuilder buffer;
 
-    java::String result(joined);
-    delete[] joined;
-    return result;
-}
-
-java::String
-Formatter::formatToString(const char *formatText, va_list arguments) {
-    if ( formatText == nullptr ) {
-        return java::String();
+    void
+    writeBuffer() {
+        const String text = buffer.toString();
+        buffer.setLength(0);
+        if ( !text.isEmpty() ) {
+            stream->write(reinterpret_cast<const unsigned char *>(text.c_str()), 0, text.length());
+        }
     }
 
-    char localBuffer[256];
-    va_list argumentsCopy;
-    va_copy(argumentsCopy, arguments);
-    const int required = Formatter::vformat(localBuffer, static_cast<int>(sizeof(localBuffer)), formatText, argumentsCopy);
-    va_end(argumentsCopy);
-
-    if ( required < 0 ) {
-        return java::String();
-    }
-    if ( required < static_cast<int>(sizeof(localBuffer)) ) {
-        return java::String(localBuffer);
+    StreamAppendable &
+    writeFullBuffer() {
+        if ( buffer.length() >= 8192 ) {
+            writeBuffer();
+        }
+        return *this;
     }
 
-    char *dynamicBuffer = new char[required + 1];
-    va_copy(argumentsCopy, arguments);
-    Formatter::vformat(dynamicBuffer, required + 1, formatText, argumentsCopy);
-    va_end(argumentsCopy);
+  public:
+    explicit StreamAppendable(OutputStream *stream) : stream(stream), buffer() {}
 
-    java::String result(dynamicBuffer);
-    delete[] dynamicBuffer;
-    return result;
+    StreamAppendable &
+    append(const String &text) override {
+        buffer.append(text);
+        return writeFullBuffer();
+    }
+
+    StreamAppendable &
+    append(const String &text, int start, int end) override {
+        buffer.append(text, start, end);
+        return writeFullBuffer();
+    }
+
+    StreamAppendable &
+    append(char ch) override {
+        buffer.append(ch);
+        return writeFullBuffer();
+    }
+
+    void
+    flush() override {
+        writeBuffer();
+        stream->flush();
+    }
+
+    void
+    close() override {
+        try {
+            flush();
+        }
+        catch ( const IOException & ) {
+            stream->close();
+            throw;
+        }
+        stream->close();
+    }
+};
+
 }
 
 Formatter::Formatter():
-    outputStream(nullptr),
-    content(),
-    closed(false)
+    ownDestination(new StringBuilder()),
+    destination(ownDestination),
+    lastException(nullptr)
 {
 }
 
-Formatter::Formatter(java::OutputStream *outputStream):
-    outputStream(outputStream),
-    content(),
-    closed(false)
+Formatter::Formatter(Appendable *destination):
+    ownDestination(destination == nullptr ? new StringBuilder() : nullptr),
+    destination(destination == nullptr ? ownDestination : destination),
+    lastException(nullptr)
+{
+}
+
+Formatter::Formatter(PrintStream *stream):
+    ownDestination(nullptr),
+    destination(stream),
+    lastException(nullptr)
+{
+}
+
+Formatter::Formatter(OutputStream *stream):
+    ownDestination(new StreamAppendable(stream)),
+    destination(ownDestination),
+    lastException(nullptr)
 {
 }
 
 Formatter::~Formatter() {
-    close();
-}
-
-java::OutputStream *
-Formatter::out() const {
-    return outputStream;
+    delete ownDestination;
+    delete lastException;
 }
 
 void
-Formatter::flush() {
-    if ( closed || outputStream == nullptr ) {
-        return;
+Formatter::checkOpen() const {
+    if ( destination == nullptr ) {
+        throw FormatterClosedException();
     }
-    outputStream->flush();
 }
 
 void
-Formatter::close() {
-    if ( closed ) {
-        return;
-    }
-    flush();
-    outputStream = nullptr;
-    closed = true;
+Formatter::recordException(const IOException &exception) {
+    IOException *copy = new IOException(exception);
+    delete lastException;
+    lastException = copy;
 }
 
 Formatter &
 Formatter::format(const char *formatText, ...) {
-    if ( closed || formatText == nullptr ) {
+    checkOpen();
+    if ( formatText == nullptr ) {
         return *this;
     }
 
     va_list arguments;
     va_start(arguments, formatText);
-    const java::String text = formatToString(formatText, arguments);
+    const String text = _CFormatter::toString(formatText, arguments);
     va_end(arguments);
 
-    content = appendText(content, text);
-    if ( outputStream != nullptr && !text.isEmpty() ) {
-        outputStream->write(reinterpret_cast<const unsigned char *>(text.toCString()), 0, text.length());
+    try {
+        destination->append(text);
+    }
+    catch ( const IOException &exception ) {
+        recordException(exception);
     }
     return *this;
 }
 
-int
-Formatter::format(char *buffer, int bufferSize, const char *formatText, ...) {
-    va_list arguments;
-    va_start(arguments, formatText);
-    const int written = vformat(buffer, bufferSize, formatText, arguments);
-    va_end(arguments);
-    return written;
+Appendable *
+Formatter::out() const {
+    checkOpen();
+    return destination;
 }
 
-int
-Formatter::vformat(char *buffer, int bufferSize, const char *formatText, va_list arguments) {
-    if ( buffer == nullptr || bufferSize <= 0 || formatText == nullptr ) {
-        return -1;
-    }
+String
+Formatter::toString() const {
+    checkOpen();
+    const StringBuilder *builder = dynamic_cast<const StringBuilder *>(destination);
+    return builder == nullptr ? String("") : builder->toString();
+}
 
-    const int written = std::vsnprintf(buffer, static_cast<std::size_t>(bufferSize), formatText, arguments);
-    if ( written < 0 ) {
-        buffer[0] = '\0';
+void
+Formatter::flush() {
+    checkOpen();
+    Flushable *flushable = dynamic_cast<Flushable *>(destination);
+    if ( flushable == nullptr ) {
+        return;
     }
-    return written;
+    try {
+        flushable->flush();
+    }
+    catch ( const IOException &exception ) {
+        recordException(exception);
+    }
+}
+
+void
+Formatter::close() {
+    if ( destination == nullptr ) {
+        return;
+    }
+    Closeable *closeable = dynamic_cast<Closeable *>(destination);
+    destination = nullptr;
+    try {
+        if ( closeable != nullptr ) {
+            closeable->close();
+        }
+    }
+    catch ( const IOException &exception ) {
+        recordException(exception);
+    }
+    delete ownDestination;
+    ownDestination = nullptr;
+}
+
+const IOException *
+Formatter::ioException() const {
+    return lastException;
 }
 
 }

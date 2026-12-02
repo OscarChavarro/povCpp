@@ -27,14 +27,14 @@ TEST(HeightFieldSolidContract, PlaneFieldHasExactCrossingsNormalAndContainment) 
     ASSERT_EQ(solid.classifyRay(ray, RayCrossingQuery(0, java::Double::POSITIVE_INFINITY), classification),
         RaySolidQueryStatus::Supported);
     ASSERT_EQ(classification.boundaries.size(), 2);
-    EXPECT_NEAR(classification.boundaries[0].t, 10 - 2.3, 1e-12);
-    EXPECT_EQ(classification.boundaries[0].surfaceIndex, 0);
-    EXPECT_NEAR(classification.boundaries[1].t, 10, 1e-12);
-    EXPECT_EQ(classification.boundaries[1].surfaceIndex, 3);
+    EXPECT_NEAR(classification.boundaries.get(0).t, 10 - 2.3, 1e-12);
+    EXPECT_EQ(classification.boundaries.get(0).surfaceIndex, 0);
+    EXPECT_NEAR(classification.boundaries.get(1).t, 10, 1e-12);
+    EXPECT_EQ(classification.boundaries.get(1).surfaceIndex, 3);
     ASSERT_EQ(classification.insideSegments.size(), 3);
-    EXPECT_FALSE(classification.insideSegments[0]);
-    EXPECT_TRUE(classification.insideSegments[1]);
-    EXPECT_FALSE(classification.insideSegments[2]);
+    EXPECT_FALSE(classification.insideSegments.get(0));
+    EXPECT_TRUE(classification.insideSegments.get(1));
+    EXPECT_FALSE(classification.insideSegments.get(2));
 
     RayHit hit(RayHit::DETAIL_POINT | RayHit::DETAIL_NORMAL, false);
     ASSERT_EQ(solid.queryFirstHit(ray, RayCrossingQuery(0, java::Double::POSITIVE_INFINITY), &hit),
@@ -52,7 +52,7 @@ TEST(HeightFieldSolidContract, PlaneFieldHasExactCrossingsNormalAndContainment) 
     double depth = 0;
     ASSERT_EQ(solid.traceFirstHit(Vector3Dd(1.3, 10, 2.6), Vector3Dd(0.1, -1, -0.05), depth),
         HeightFieldTraceResult::Hit);
-    EXPECT_NEAR(depth, classification.boundaries[0].t, 1e-9);
+    EXPECT_NEAR(depth, classification.boundaries.get(0).t, 1e-9);
     EXPECT_EQ(solid.traceFirstHit(Vector3Dd(1.3, 10, 2.6), Vector3Dd(0, 1, 0), depth),
         HeightFieldTraceResult::MissedBounds);
 
@@ -81,9 +81,9 @@ TEST(HeightFieldSolidContract, TraversalAndExactClassificationAgreeOnHills) {
             RaySolidQueryStatus::Supported) << i;
         // Membership between boundaries matches point containment.
         for (long k = 0; k + 1 < classification.boundaries.size(); ++k) {
-            const double t = 0.5*(classification.boundaries[k].t + classification.boundaries[k + 1].t);
+            const double t = 0.5*(classification.boundaries.get(k).t + classification.boundaries.get(k + 1).t);
             const GeometryContainment c = solid.classifyPoint(origin.add(direction.multiply(t)), 0);
-            EXPECT_EQ(c == GeometryContainment::Inside, (bool)classification.insideSegments[k + 1]) << i;
+            EXPECT_EQ(c == GeometryContainment::Inside, (bool)classification.insideSegments.get(k + 1)) << i;
         }
         double depth = 0;
         if (solid.traceFirstHit(origin, direction, depth) != HeightFieldTraceResult::Hit) continue;
@@ -91,7 +91,7 @@ TEST(HeightFieldSolidContract, TraversalAndExactClassificationAgreeOnHills) {
         const Vector3Dd p = origin.add(direction.multiply(depth));
         if (p.x() < 1 || p.x() > 15 || p.z() < 1 || p.z() > 15) continue;
         ASSERT_FALSE(classification.boundaries.isEmpty()) << i;
-        const RayBoundary& first = classification.boundaries[0];
+        const RayBoundary& first = classification.boundaries.get(0);
         if (first.surfaceIndex != 0) continue;
         EXPECT_NEAR(depth, first.t, 1e-6*(1 + first.t)) << i;
         ++compared;
@@ -144,13 +144,13 @@ TEST(ReaderMitPrimitives, HeightfieldSceneReadsAltimetryRelativeToTheScene) {
     reader.importEnvironment(VITRAL_REPOSITORY_ROOT "/etc/geometry/mitscenes/heightfield_terrain.ray", &scene);
     java::ArrayList<SimpleBody*>& bodies = scene.getSimpleBodies();
     ASSERT_EQ(2, bodies.size());
-    const HeightFieldSolid* terrain = dynamic_cast<const HeightFieldSolid*>(bodies[0]->getGeometry());
+    const HeightFieldSolid* terrain = dynamic_cast<const HeightFieldSolid*>(bodies.get(0)->getGeometry());
     ASSERT_NE(nullptr, terrain);
     EXPECT_EQ(65, terrain->getColumnCount());
     EXPECT_DOUBLE_EQ(0.6, terrain->getMinimum().y());
     // Straight down onto the grid centre (local 32, 32) lands on its height.
     RayHit hit(RayHit::DETAIL_POINT | RayHit::DETAIL_NORMAL, false);
-    ASSERT_TRUE(bodies[0]->doIntersectionFirstHit(
+    ASSERT_TRUE(bodies.get(0)->doIntersectionFirstHit(
         Ray::fromAffine(Vector3Dd(0, 0, 10), Vector3Dd(0, 0, -1)), &hit));
     EXPECT_NEAR(10 - 0.15*terrain->getHeight(32, 32), hit.getHitDistance(), 1e-9);
     EXPECT_GT(hit.normal.z(), 0);

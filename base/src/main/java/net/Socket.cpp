@@ -39,7 +39,7 @@ int Socket::connectToHost(const java::String& host, int port)
 }
 
 Socket::Socket(const java::String& host, int port)
-    : fd_(connectToHost(host, port)), in_(fd_), out_(fd_), ownsSocket_(true)
+    : fd_(connectToHost(host, port)), in_(fd_), out_(fd_)
 {
 }
 

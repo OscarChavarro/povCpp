@@ -46,18 +46,18 @@ static void groupMeshes(SimpleScene* scene)
     SimpleBody* firstMeshBody = nullptr;
 
     for ( long int i = 0; i < bodies.size(); i++ ) {
-        TriangleMesh* mesh = dynamic_cast<TriangleMesh*>(bodies[i]->getGeometry());
+        TriangleMesh* mesh = dynamic_cast<TriangleMesh*>(bodies.get(i)->getGeometry());
         if ( mesh != nullptr ) {
             meshes.add(*mesh);
             if ( firstMeshBody == nullptr ) {
-                firstMeshBody = bodies[i];
+                firstMeshBody = bodies.get(i);
             }
         }
     }
     firstMeshBody->setGeometry(new TriangleMeshGroup(meshes));
     for ( long int i = bodies.size() - 1; i >= 0; i-- ) {
-        if ( bodies[i] != firstMeshBody ) {
-            delete bodies[i];
+        if ( bodies.get(i) != firstMeshBody ) {
+            delete bodies.get(i);
             bodies.remove(i);
         }
     }

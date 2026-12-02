@@ -34,7 +34,7 @@ void RotateGizmo2DPainter::paint(Gizmo2DDrawList* out,
             gizmo->buildRingStrips(ring);
 
         for ( long i = 0; i < strips.size(); i++ ) {
-            projector.addStrip(strips[i], color, 1.0);
+            projector.addStrip(strips.get(i), color, 1.0);
         }
     }
     projector.addStrip(gizmo->buildCameraRingStrip(),

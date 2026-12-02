@@ -97,9 +97,9 @@ TEST(RefractionReader, given_mitSurfaceWithIndex_when_reading_then_materialKeeps
     reader.importEnvironment(VITRAL_REPOSITORY_ROOT "/etc/geometry/mitscenes/glass_lens.ray", &scene);
     java::ArrayList<SimpleBody*>& bodies = scene.getSimpleBodies();
     ASSERT_EQ(3, bodies.size());
-    EXPECT_DOUBLE_EQ(0.0, bodies[1]->getMaterial()->getRefractionCoefficient());
-    EXPECT_DOUBLE_EQ(0.9, bodies[2]->getMaterial()->getRefractionCoefficient());
-    EXPECT_DOUBLE_EQ(1.5, bodies[2]->getMaterial()->getIndexOfRefraction());
+    EXPECT_DOUBLE_EQ(0.0, bodies.get(1)->getMaterial()->getRefractionCoefficient());
+    EXPECT_DOUBLE_EQ(0.9, bodies.get(2)->getMaterial()->getRefractionCoefficient());
+    EXPECT_DOUBLE_EQ(1.5, bodies.get(2)->getMaterial()->getIndexOfRefraction());
 }
 
 TEST(RefractionRender, given_glassWithIndexOfAir_when_raytracing_then_sphereIsInvisible) {
@@ -138,7 +138,7 @@ TEST(RefractionRender, given_glassWithIndexOfAir_when_raytracing_then_sphereIsIn
     delete snapshot;
 
     // Control: the same sphere with a little ambient reflectance is seen at the center.
-    scene.getSimpleBodies()[0]->setMaterial(new SimpleMaterial(clear.withAmbient(ColorRgb(1, 0, 0))));
+    scene.getSimpleBodies().get(0)->setMaterial(new SimpleMaterial(clear.withAmbient(ColorRgb(1, 0, 0))));
     snapshot = scene.exportToSimpleSceneSnapshot(width, height);
     raytracer.execute(&image, &quality, snapshot, 0, 0);
     image.getPixelRgb(width / 2, height / 2, &center);
@@ -180,7 +180,7 @@ TEST(RefractionRender, given_clearAndGlassSpheres_when_raytracing_then_secondary
 
     // Glass: the same paths are bent (and may be totally reflected inside)
     raytracer.clearRayStatistics();
-    scene.getSimpleBodies()[0]->setMaterial(new SimpleMaterial(glass(1.0)));
+    scene.getSimpleBodies().get(0)->setMaterial(new SimpleMaterial(glass(1.0)));
     snapshot = scene.exportToSimpleSceneSnapshot(width, height);
     raytracer.execute(&image, &quality, snapshot, 0, 0);
     delete snapshot;

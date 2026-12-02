@@ -89,7 +89,7 @@ java::String fingerprint(CsgSampleCorpus sample, int op)
 {
     java::ArrayList<PolyhedralBoundedSolid*> pair =
         CsgSampleCorpusFixtures::createPair(sample);
-    return run(pair[0], pair[1], op);
+    return run(pair.get(0), pair.get(1), op);
 }
 
 java::String join(const java::ArrayList<java::String>& list)
@@ -99,7 +99,7 @@ java::String join(const java::ArrayList<java::String>& list)
         if ( i > 0 ) {
             text += ", ";
         }
-        text += list[i];
+        text += list.get(i);
     }
     return text + "]";
 }
@@ -118,7 +118,7 @@ TEST(SetOpDeterminismTest, ReferencePairsEachOperationRunsTwiceResultsAreIdentic
             fingerprint(CSG_SAMPLE_CORPUS_VALUES[
                 (s + 1) % CSG_SAMPLE_CORPUS_COUNT], Modeler::UNION);
             java::String second = fingerprint(sample, op);
-            if ( !(first == second) ) {
+            if ( !(first.equals(second)) ) {
                 differences.add(java::String(csgSampleCorpusName(sample)) +
                     " " + BooleanOracleFuzz::opName(op));
             }
@@ -135,7 +135,7 @@ TEST(SetOpDeterminismTest, StarPrismsEachOperationRunsTwiceResultsAreIdentical) 
         int op = BooleanOracleFuzz::OPERATIONS[k];
         java::String first = prismFingerprint(op);
         java::String second = prismFingerprint(op);
-        if ( !(first == second) ) {
+        if ( !(first.equals(second)) ) {
             differences.add(BooleanOracleFuzz::opName(op));
         }
     }

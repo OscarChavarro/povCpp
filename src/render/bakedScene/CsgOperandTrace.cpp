@@ -21,7 +21,7 @@ CsgOperandTrace::tracePlanOperandAllCrossings(
             operand->getMaterial() != nullptr ? operand->getMaterial() : materialOverride;
         return SingleCorePlaneCsgTrace::traceTransformedNestedSingleCorePlaneOperandAllCrossings(
             operand,
-            bakedCsgs[operand->getNestedCsgProgramIndex()],
+            bakedCsgs.get(operand->getNestedCsgProgramIndex()),
             bakedCsgs,
             ray,
             depthQueue,

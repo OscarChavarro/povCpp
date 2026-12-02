@@ -2,6 +2,7 @@
 #include "java/util/TreeMap.txx"
 #include <cmath>
 #include "java/util/concurrent/locks/ReentrantLock.h"
+#include "vsdk/toolkit/common/concurrent/ReentrantLockGuard.h"
 
 #include "java/util/ArrayList.txx"
 #include "java/util/Collections.h"
@@ -34,8 +35,9 @@ namespace {
 
     void releaseAll(java::TreeMap<java::String, SpherePolyhedralCache::Entry*>& map)
     {
-        for (long i = 0; i < map.size(); i++) {
-            delete map.getValue(i);
+        java::ArrayList<SpherePolyhedralCache::Entry* > mapValues = map.values();
+        for (long i = 0; i < mapValues.size(); i++) {
+            delete mapValues.get(i);
         }
         map.clear();
     }
@@ -111,10 +113,10 @@ namespace {
                 he = he->next();
             } while (he != start && he != nullptr);
 
-            for (std::size_t i = 1; i + 1 < polygon.size(); i++) {
-                const Vector3Dd& a = polygon[0];
-                const Vector3Dd& b = polygon[i];
-                const Vector3Dd& c = polygon[i + 1];
+            for (std::size_t i = 1; i + 1 < static_cast<std::size_t>(polygon.size()); i++) {
+                const Vector3Dd& a = polygon.get(0);
+                const Vector3Dd& b = polygon.get(i);
+                const Vector3Dd& c = polygon.get(i + 1);
                 Vector3Dd normal = b.subtract(a).crossProduct(c.subtract(a));
                 Vector3Dd center = a.add(b).add(c);
 
@@ -134,9 +136,9 @@ namespace {
 
     void put(java::ArrayList<float>& array, std::size_t index, const Vector3Dd& v)
     {
-        array[3 * index] = (float)v.x();
-        array[3 * index + 1] = (float)v.y();
-        array[3 * index + 2] = (float)v.z();
+        array.get(3 * index) = (float)v.x();
+        array.get(3 * index + 1) = (float)v.y();
+        array.get(3 * index + 2) = (float)v.z();
     }
 }
 
@@ -169,7 +171,7 @@ const java::ArrayList<float>& SpherePolyhedralCache::Entry::getBiNormals() const
 const SpherePolyhedralCache::Entry* SpherePolyhedralCache::obtain(
     const Sphere* sphere, int meridians, int parallels)
 {
-    java::ReentrantLockGuard guard(cacheLock());
+    ReentrantLockGuard guard(cacheLock());
     java::TreeMap<java::String, Entry*>& map = entries();
     java::String key = java::String::format("%f", sphere->getRadius()) + "/" +
         java::String::valueOf(meridians) + "/" + java::String::valueOf(parallels);
@@ -179,7 +181,7 @@ const SpherePolyhedralCache::Entry* SpherePolyhedralCache::obtain(
         return (*it);
     }
     Entry* entry = build(sphere, meridians, parallels);
-    if (map.size() >= MAX_CACHED_ENTRIES) {
+    if (static_cast<size_t>(map.size()) >= MAX_CACHED_ENTRIES) {
         releaseAll(map);
     }
     map.put(key, entry);
@@ -188,7 +190,7 @@ const SpherePolyhedralCache::Entry* SpherePolyhedralCache::obtain(
 
 void SpherePolyhedralCache::clear()
 {
-    java::ReentrantLockGuard guard(cacheLock());
+    ReentrantLockGuard guard(cacheLock());
     releaseAll(entries());
 }
 
@@ -222,7 +224,7 @@ SpherePolyhedralCache::Entry* SpherePolyhedralCache::build(
         bool pole[3];
 
         for (int k = 0; k < 3; k++) {
-            const Vector3Dd& p = triangles[t + k];
+            const Vector3Dd& p = triangles.get(t + k);
             double z = radius > 0 ? p.z() / radius : 0;
 
             phi[k] = std::asin(std::fmax(-1.0, std::fmin(1.0, z)));
@@ -237,12 +239,12 @@ SpherePolyhedralCache::Entry* SpherePolyhedralCache::build(
         for (int k = 0; k < 3; k++) {
             std::size_t i = t + k;
 
-            put(positions, i, triangles[i]);
+            put(positions, i, triangles.get(i));
             put(normals, i, parametric.sphereNormal(theta[k], phi[k]));
             put(tangents, i, parametric.sphereTangent(theta[k], phi[k]));
             put(biNormals, i, parametric.sphereBinormal(theta[k], phi[k]));
-            uvs[2 * i] = (float)(1.0 - theta[k] / (2 * M_PI));
-            uvs[2 * i + 1] = (float)((phi[k] + M_PI / 2) / M_PI);
+            uvs.get(2 * i) = (float)(1.0 - theta[k] / (2 * M_PI));
+            uvs.get(2 * i + 1) = (float)((phi[k] + M_PI / 2) / M_PI);
         }
     }
     return new Entry(radius, meridians, parallels, solid, positions, normals,

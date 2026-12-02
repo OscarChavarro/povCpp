@@ -52,17 +52,17 @@ protected:
     void TearDown() override
     {
         for ( long i = 0; i < bodies.size(); i++ ) {
-            delete bodies[i];
+            delete bodies.get(i);
         }
         for ( long i = 0; i < lights.size(); i++ ) {
-            delete lights[i];
+            delete lights.get(i);
         }
     }
 
     static void deleteAll(java::ArrayList<VisiblePolygon*>& visible)
     {
         for ( long i = 0; i < visible.size(); i++ ) {
-            delete visible[i];
+            delete visible.get(i);
         }
         visible.clear();
     }
@@ -129,7 +129,7 @@ protected:
                 Vector3Dd nearestPoint;
                 double nearestT = java::Double::MAX_VALUE;
                 for ( long b = 0; b < bodies.size(); b++ ) {
-                    SimpleBody* body = bodies[b];
+                    SimpleBody* body = bodies.get(b);
                     RayHit hit(RayHit::DETAIL_POINT, true);
                     if ( body->doIntersectionFirstHit(Ray(ray), &hit) &&
                          hit.getRay() != nullptr &&
@@ -149,15 +149,15 @@ protected:
                 }
                 java::ArrayList<VisiblePolygon*> covering;
                 for ( long i = 0; i < visible.size(); i++ ) {
-                    if ( contains(visible[i]->area, ndc.x(), ndc.y()) ) {
-                        covering.add(visible[i]);
+                    if ( contains(visible.get(i)->area, ndc.x(), ndc.y()) ) {
+                        covering.add(visible.get(i));
                     }
                 }
                 checked++;
                 if ( covering.size() > 1 ) {
                     overlaps++;
                 }
-                if ( covering.size() != 1 || covering[0]->body != nearest ) {
+                if ( covering.size() != 1 || covering.get(0)->body != nearest ) {
                     mismatches++;
                 }
             }
@@ -198,8 +198,8 @@ protected:
                 }
                 VisiblePolygon* covering = nullptr;
                 for ( long i = 0; i < visible.size(); i++ ) {
-                    if ( contains(visible[i]->area, ndc.x(), ndc.y()) ) {
-                        covering = visible[i];
+                    if ( contains(visible.get(i)->area, ndc.x(), ndc.y()) ) {
+                        covering = visible.get(i);
                     }
                 }
                 EXPECT_NE(covering, nullptr);
@@ -208,7 +208,7 @@ protected:
                 }
                 checked++;
                 for ( long l = 0; l < lights.size(); l++ ) {
-                    Light* light = lights[l];
+                    Light* light = lights.get(l);
                     bool expected = light->isAmbient() || !isInShadow(bodies, point, light);
                     if ( expected ) {
                         lit++;
@@ -239,7 +239,7 @@ protected:
         double nearestT = java::Double::MAX_VALUE;
         for ( long b = 0; b < bodies.size(); b++ ) {
             RayHit hit(RayHit::DETAIL_POINT, true);
-            if ( bodies[b]->doIntersectionFirstHit(Ray(ray), &hit) &&
+            if ( bodies.get(b)->doIntersectionFirstHit(Ray(ray), &hit) &&
                  hit.getRay() != nullptr && hit.getRay()->getT() < nearestT ) {
                 nearestT = hit.getRay()->getT();
                 out = ray.getOrigin().add(ray.getDirection().multiply(nearestT));
@@ -264,7 +264,7 @@ protected:
         Ray shadowRay(point.add(direction.multiply(offset)), direction);
         for ( long b = 0; b < bodies.size(); b++ ) {
             RayHit hit(RayHit::DETAIL_POINT, true);
-            if ( bodies[b]->doIntersectionFirstHit(Ray(shadowRay), &hit) &&
+            if ( bodies.get(b)->doIntersectionFirstHit(Ray(shadowRay), &hit) &&
                  hit.getRay() != nullptr && hit.getRay()->getT() > 0.0 &&
                  hit.getRay()->getT() < maxShadowDistance - offset ) {
                 return true;
@@ -313,11 +313,11 @@ protected:
     {
         bool inside = false;
         for ( long l = 0; l < polygon->loops.size(); l++ ) {
-            _Polygon2DContour* loop = polygon->loops[l];
+            _Polygon2DContour* loop = polygon->loops.get(l);
             long n = loop->vertices.size();
             for ( long i = 0, j = n - 1; i < n; j = i++ ) {
-                const Vertex2D& a = loop->vertices[i];
-                const Vertex2D& b = loop->vertices[j];
+                const Vertex2D& a = loop->vertices.get(i);
+                const Vertex2D& b = loop->vertices.get(j);
                 if ( (a.y > y) != (b.y > y) &&
                      x < (b.x - a.x) * (y - a.y) / (b.y - a.y) + a.x ) {
                     inside = !inside;
@@ -331,13 +331,13 @@ protected:
                              double x, double y)
     {
         for ( long p = 0; p < visible.size(); p++ ) {
-            Polygon2D* area = visible[p]->area;
+            Polygon2D* area = visible.get(p)->area;
             for ( long l = 0; l < area->loops.size(); l++ ) {
-                _Polygon2DContour* loop = area->loops[l];
+                _Polygon2DContour* loop = area->loops.get(l);
                 long n = loop->vertices.size();
                 for ( long i = 0; i < n; i++ ) {
-                    const Vertex2D& a = loop->vertices[i];
-                    const Vertex2D& b = loop->vertices[(i + 1) % n];
+                    const Vertex2D& a = loop->vertices.get(i);
+                    const Vertex2D& b = loop->vertices.get((i + 1) % n);
                     if ( distanceToSegment(x, y, a, b) < EDGE_TOLERANCE ) {
                         return true;
                     }

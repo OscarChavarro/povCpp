@@ -351,7 +351,7 @@ BooleanOracleFuzz::FamilySummary BooleanOracleFuzz::runFamily(Family family)
     for ( i = 0; i < pairList.size(); i++ ) {
         for ( k = 0; k < 4; k++ ) {
             int op = OPERATIONS[k];
-            CaseResult r = run(family, (int)i, pairList[i], op);
+            CaseResult r = run(family, (int)i, pairList.get(i), op);
             summary.total++;
             summary.byOutcome[(int)r.outcome]++;
             if ( r.outcome == REJECTED_NON_MANIFOLD ) {

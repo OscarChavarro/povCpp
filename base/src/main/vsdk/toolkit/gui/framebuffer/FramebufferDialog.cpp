@@ -17,11 +17,11 @@ FramebufferDialog::FramebufferDialog(const java::String &text)
 
 FramebufferDialog::~FramebufferDialog() {
     for (long controlIndex = 0; controlIndex < controls.size(); controlIndex++) {
-        FramebufferControl *control = controls[controlIndex];
+        FramebufferControl *control = controls.get(controlIndex);
         delete control;
     }
     for (long buttonIndex = 0; buttonIndex < buttons.size(); buttonIndex++) {
-        FramebufferButton *button = buttons[buttonIndex];
+        FramebufferButton *button = buttons.get(buttonIndex);
         delete button;
     }
 }
@@ -86,7 +86,7 @@ FramebufferDialog::spacing() const {
 bool
 FramebufferDialog::isButton(const FramebufferControl *control) const {
     for (long buttonIndex = 0; buttonIndex < buttons.size(); buttonIndex++) {
-        const FramebufferButton *button = buttons[buttonIndex];
+        const FramebufferButton *button = buttons.get(buttonIndex);
         if (button == control) {
             return true;
         }
@@ -109,7 +109,7 @@ FramebufferDialog::layout() {
     int bodyHeight = 0;
     int stretchable = 0;
     for (long controlIndex = 0; controlIndex < controls.size(); controlIndex++) {
-        FramebufferControl *control = controls[controlIndex];
+        FramebufferControl *control = controls.get(controlIndex);
         int w = control->preferredWidth(*surface);
         contentWidth = w > contentWidth ? w : contentWidth;
         bodyHeight += control->preferredHeight(*surface);
@@ -119,7 +119,7 @@ FramebufferDialog::layout() {
     int buttonWidth = 0;
     int buttonHeight = 0;
     for (long buttonIndex = 0; buttonIndex < buttons.size(); buttonIndex++) {
-        FramebufferButton *button = buttons[buttonIndex];
+        FramebufferButton *button = buttons.get(buttonIndex);
         int w = button->preferredWidth(*surface);
         int h = button->preferredHeight(*surface);
         buttonWidth = w > buttonWidth ? w : buttonWidth;
@@ -166,7 +166,7 @@ FramebufferDialog::layout() {
     int remaining = extra;
     int stretched = 0;
     for (long controlIndex = 0; controlIndex < controls.size(); controlIndex++) {
-        FramebufferControl *control = controls[controlIndex];
+        FramebufferControl *control = controls.get(controlIndex);
         int h = control->preferredHeight(*surface);
         if (control->isStretchable() && stretchable > 0) {
             stretched++;
@@ -182,7 +182,7 @@ FramebufferDialog::layout() {
     buttonsY = top + decorationTop + m + contentHeight - buttonHeight;
     int bx = cx + (contentWidth - rowWidth) / 2;
     for (long buttonIndex = 0; buttonIndex < buttons.size(); buttonIndex++) {
-        FramebufferButton *button = buttons[buttonIndex];
+        FramebufferButton *button = buttons.get(buttonIndex);
         button->place(bx, buttonsY, buttonWidth, buttonHeight);
         bx += buttonWidth + gap;
     }
@@ -209,11 +209,11 @@ FramebufferDialog::drawAll() {
         painter.separator(frame.clientX() + m / 2, buttonsY - spacing() - 2, frame.clientWidth() - m);
     }
     for (long controlIndex = 0; controlIndex < controls.size(); controlIndex++) {
-        FramebufferControl *control = controls[controlIndex];
+        FramebufferControl *control = controls.get(controlIndex);
         control->draw(*surface, theme, control == focus);
     }
     for (long buttonIndex = 0; buttonIndex < buttons.size(); buttonIndex++) {
-        FramebufferButton *button = buttons[buttonIndex];
+        FramebufferButton *button = buttons.get(buttonIndex);
         button->draw(*surface, theme, button == focus);
     }
     surface->endDrawing();
@@ -258,13 +258,13 @@ FramebufferDialog::close(FramebufferButton *button) {
 void
 FramebufferDialog::focusable(java::ArrayList<FramebufferControl *> &out) const {
     for (long controlIndex = 0; controlIndex < controls.size(); controlIndex++) {
-        FramebufferControl *control = controls[controlIndex];
+        FramebufferControl *control = controls.get(controlIndex);
         if (control->isFocusable()) {
             out.add(control);
         }
     }
     for (long buttonIndex = 0; buttonIndex < buttons.size(); buttonIndex++) {
-        FramebufferButton *button = buttons[buttonIndex];
+        FramebufferButton *button = buttons.get(buttonIndex);
         out.add(button);
     }
 }
@@ -278,25 +278,25 @@ FramebufferDialog::moveFocus(int direction) {
     }
     int index = -1;
     for (int i = 0; i < (int)order.size(); i++) {
-        if (order[i] == focus) {
+        if (order.get(i) == focus) {
             index = i;
         }
     }
     int count = (int)order.size();
     index = index < 0 ? 0 : ((index + direction) % count + count) % count;
-    setFocus(order[index]);
+    setFocus(order.get(index));
 }
 
 FramebufferControl *
 FramebufferDialog::controlAt(int px, int py) const {
     for (long controlIndex = 0; controlIndex < controls.size(); controlIndex++) {
-        FramebufferControl *control = controls[controlIndex];
+        FramebufferControl *control = controls.get(controlIndex);
         if (control->contains(px, py)) {
             return control;
         }
     }
     for (long buttonIndex = 0; buttonIndex < buttons.size(); buttonIndex++) {
-        FramebufferButton *button = buttons[buttonIndex];
+        FramebufferButton *button = buttons.get(buttonIndex);
         if (button->contains(px, py)) {
             return button;
         }
@@ -402,14 +402,14 @@ FramebufferDialog::run(Framebuffer &target, FramebufferInput &input, const Frame
         focusable(order);
         focus = defaultButton;
         for (long controlIndex = 0; controlIndex < order.size(); controlIndex++) {
-            FramebufferControl *control = order[controlIndex];
+            FramebufferControl *control = order.get(controlIndex);
             if (!isButton(control)) {
                 focus = control;
                 break;
             }
         }
         if (!focus && order.size() > 0) {
-            focus = order[0];
+            focus = order.get(0);
         }
     }
     running = true;

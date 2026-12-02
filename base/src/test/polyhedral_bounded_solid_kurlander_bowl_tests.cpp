@@ -41,10 +41,10 @@ const int STAR_VERTEX_COUNT = 10;
 PolyhedralBoundedSolid* setOpAndRelease(java::ArrayList<PolyhedralBoundedSolid*>& operands,
     int op, bool maximizeResultFaces)
 {
-    PolyhedralBoundedSolid* result = Modeler::setOp(operands[0], operands[1],
+    PolyhedralBoundedSolid* result = Modeler::setOp(operands.get(0), operands.get(1),
         op, false, maximizeResultFaces);
-    delete operands[0];
-    delete operands[1];
+    delete operands.get(0);
+    delete operands.get(1);
     operands.clear();
     return result;
 }
@@ -213,16 +213,16 @@ PolyhedralBoundedSolid* createClosedDoubleWalkStarLamina()
     int vertexId = 1;
     int i;
 
-    PolyhedralBoundedSolidEulerOperators::mvfs(solid, starPoints[0], 1, 1);
+    PolyhedralBoundedSolidEulerOperators::mvfs(solid, starPoints.get(0), 1, 1);
     for ( i = 1; i < (int)starPoints.size(); i++ ) {
         vertexId++;
         PolyhedralBoundedSolidEulerOperators::smev(solid, 1, vertexId - 1,
-            vertexId, starPoints[i]);
+            vertexId, starPoints.get(i));
     }
     for ( i = (int)starPoints.size() - 2; i >= 1; i-- ) {
         vertexId++;
         PolyhedralBoundedSolidEulerOperators::smev(solid, 1, vertexId - 1,
-            vertexId, starPoints[i]);
+            vertexId, starPoints.get(i));
     }
     PolyhedralBoundedSolidEulerOperators::smef(solid, 1, vertexId, 1, 2);
     return solid;
@@ -310,8 +310,8 @@ int countZeroAreaClosedStarDoubleWalkLoops(PolyhedralBoundedSolid* solid,
 TEST(CsgKurlanderBowlAllMotifsRegressionTest, BowlMinusFirstMoonStaysNonEmptyAndKeepsMouthOpen) {
     java::ArrayList<PolyhedralBoundedSolid*> operands =
         CsgKurlanderBowlFixture::createBowlAndFirstStarOperands(FIRST_MOON_MOTIF_INDEX);
-    double topZ = maxZ(operands[0]);
-    double innerMouthRadius = findReferenceTopInnerMouthRadius(operands[0], topZ);
+    double topZ = maxZ(operands.get(0));
+    double innerMouthRadius = findReferenceTopInnerMouthRadius(operands.get(0), topZ);
     PolyhedralBoundedSolid* result = setOpAndRelease(operands,
         Modeler::SUBTRACT, true);
 
@@ -325,10 +325,10 @@ TEST(CsgKurlanderBowlAllMotifsRegressionTest, BowlMinusFirstMoonStaysNonEmptyAnd
 TEST(CsgKurlanderBowlAllMotifsRegressionTest, BowlMinusThirdMoonModifiesTheBowl) {
     java::ArrayList<PolyhedralBoundedSolid*> operands =
         CsgKurlanderBowlFixture::createBowlAndFirstStarOperands(THIRD_MOON_MOTIF_INDEX);
-    long originalFaces = operands[0]->getPolygonsList().size();
-    long originalEdges = operands[0]->getEdgesList().size();
-    long originalVertices = operands[0]->getVerticesList().size();
-    double* originalBounds = operands[0]->getMinMax();
+    long originalFaces = operands.get(0)->getPolygonsList().size();
+    long originalEdges = operands.get(0)->getEdgesList().size();
+    long originalVertices = operands.get(0)->getVerticesList().size();
+    double* originalBounds = operands.get(0)->getMinMax();
     PolyhedralBoundedSolid* result = setOpAndRelease(operands,
         Modeler::SUBTRACT, true);
 
@@ -373,7 +373,7 @@ TEST(CsgKurlanderBowlAllMotifsRegressionTest, FirstStarPlacementKeepsTopTipUprig
 TEST(CsgKurlanderBowlAllMotifsRegressionTest, FirstMoonOperandIsRolledAndInsetIntoBowl) {
     java::ArrayList<PolyhedralBoundedSolid*> operands =
         CsgKurlanderBowlFixture::createBowlAndFirstStarOperands(FIRST_MOON_MOTIF_INDEX);
-    PolyhedralBoundedSolid* moon = operands[1];
+    PolyhedralBoundedSolid* moon = operands.get(1);
     double* minMax = moon->getMinMax();
     Matrix4x4d placement =
         CsgKurlanderBowlFixture::createMoonPlacementTransformation(4.0, -90.0);
@@ -390,8 +390,8 @@ TEST(CsgKurlanderBowlAllMotifsRegressionTest, FirstMoonOperandIsRolledAndInsetIn
     expectVectorClose(cylinderAxis, Vector3Dd(0.0, -0.5, 0.0));
     expectVectorClose(crescentOffset, Vector3Dd(0.11, -0.06, 0.0));
     delete[] minMax;
-    delete operands[0];
-    delete operands[1];
+    delete operands.get(0);
+    delete operands.get(1);
 }
 
 //= CsgKurlanderBowlFirstStarRegressionTest ===========================

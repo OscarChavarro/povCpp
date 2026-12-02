@@ -468,7 +468,7 @@ int classifySectorAgainstReferenceVertex(
 void registerCoplanarRelation(java::ArrayList<OnFace>& nbr, size_t index,
                               int relation)
 {
-    OnFace& n = nbr[index];
+    OnFace& n = nbr.get(index);
     if ( relation > n.coplanarRelation ) {
         n.coplanarRelation = relation;
     }
@@ -885,7 +885,7 @@ void Processor::applyCoplanarRulesToVertexFaceNeighborhood(
     bool sameOrientation;
 
     for ( i = 0; i < nnbr; i++ ) {
-        SectorOnFace& current = nbr[i];
+        SectorOnFace& current = nbr.get(i);
         he = current.sector;
         if ( he == nullptr || he->parentLoop == nullptr ||
              he->parentLoop->parentFace == nullptr ) {
@@ -936,8 +936,8 @@ void Processor::applyCoplanarRulesToVertexFaceNeighborhood(
                 java::String("  resolved vertexFace coplanar overlap sameOrientation=") +
                 booleanName(sameOrientation) + " class=" +
                 java::String::valueOf(resolvedClass));
-            nbr[i].classification = resolvedClass;
-            nbr[(i+1)%nnbr].classification = resolvedClass;
+            nbr.get(i).classification = resolvedClass;
+            nbr.get((i+1)%nnbr).classification = resolvedClass;
         }
     }
 }

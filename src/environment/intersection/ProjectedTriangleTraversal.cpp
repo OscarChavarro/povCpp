@@ -28,7 +28,7 @@ ProjectedTriangleTraversal::ProjectedTriangleTraversal(const ProjectedTriangleTr
     triangleDegenerate(other.triangleDegenerate), triangleVpCached(other.triangleVpCached),
     triangleVpNormDotOrigin(other.triangleVpNormDotOrigin)
 {
-    for (long int i = 0; i < triangleVpCached.size(); ++i) triangleVpCached[i] = false;
+    for (long int i = 0; i < triangleVpCached.size(); ++i) triangleVpCached.get(i) = false;
 }
 ProjectedTriangleTraversal::~ProjectedTriangleTraversal() {}
 
@@ -56,16 +56,16 @@ ProjectedTriangleTraversal::getTrianglePoints(int index, Vector3Dd& p0, Vector3D
 {
     const java::ArrayList<int>& indices = geometry->getTriangleIndexesView();
     const java::ArrayList<double>& vertices = geometry->getVertexPositionsView();
-    const int a = indices[index*3]*3, b = indices[index*3+1]*3, c = indices[index*3+2]*3;
-    p0 = Vector3Dd(vertices[a], vertices[a+1], vertices[a+2]);
-    p1 = Vector3Dd(vertices[b], vertices[b+1], vertices[b+2]);
-    p2 = Vector3Dd(vertices[c], vertices[c+1], vertices[c+2]);
+    const int a = indices.get(index*3)*3, b = indices.get(index*3+1)*3, c = indices.get(index*3+2)*3;
+    p0 = Vector3Dd(vertices.get(a), vertices.get(a+1), vertices.get(a+2));
+    p1 = Vector3Dd(vertices.get(b), vertices.get(b+1), vertices.get(b+2));
+    p2 = Vector3Dd(vertices.get(c), vertices.get(c+1), vertices.get(c+2));
 }
 
 Vector3Dd
 ProjectedTriangleTraversal::getTriangleNormal(int index) const
 {
-    return triangleNormals[index];
+    return triangleNormals.get(index);
 }
 
 Vector3Dd
@@ -73,7 +73,7 @@ ProjectedTriangleTraversal::getNativeNormal(int index) const
 {
     const java::ArrayList<double>& normals = geometry->getTriangleNormalsView();
     if (normals.size() >= (long)(index+1)*3)
-        return Vector3Dd(normals[index*3], normals[index*3+1], normals[index*3+2]);
+        return Vector3Dd(normals.get(index*3), normals.get(index*3+1), normals.get(index*3+2));
     Vector3Dd p0, p1, p2;
     getTrianglePoints(index, p0, p1, p2);
     return p1.subtract(p0).crossProduct(p2.subtract(p0)).normalized();
@@ -118,18 +118,18 @@ ProjectedTriangleTraversal::computeTriangle(int index, bool initializeNativeNorm
     Vector3Dd normal;
     double distance;
     if (!Triangle::supportingPlane(p1, p2, p3, 1.0e-9, normal, distance)) {
-        triangleDegenerate[index] = true;
+        triangleDegenerate.get(index) = true;
         return;
     }
-    triangleNormals[index] = normal;
+    triangleNormals.get(index) = normal;
     if (initializeNativeNormal) {
         java::ArrayList<double>& normals = geometry->getTriangleNormals();
-        normals[index*3] = -normal.x(); normals[index*3+1] = -normal.y(); normals[index*3+2] = -normal.z();
+        normals.get(index*3) = -normal.x(); normals.get(index*3+1) = -normal.y(); normals.get(index*3+2) = -normal.z();
     }
-    triangleDistance[index] = distance;
+    triangleDistance.get(index) = distance;
     const Triangle::ProjectionAxis axis = Triangle::dominantProjection(normal);
-    triangleDominantAxis[index] = static_cast<int>(axis);
-    triangleProjectionSwap[index] = Triangle::requiresProjectionSwap(p1, p2, p3, axis);
+    triangleDominantAxis.get(index) = static_cast<int>(axis);
+    triangleProjectionSwap.get(index) = Triangle::requiresProjectionSwap(p1, p2, p3, axis);
 }
 
 int
@@ -170,22 +170,22 @@ ProjectedTriangleTraversal::intersectTriangle(RayWithTracingState *ray, int inde
     GeometryStatistics &stats = *ray->getGeometryStatistics();
 
     stats.incrementRayTriangleTests();
-    if (triangleDegenerate[index]) {
+    if (triangleDegenerate.get(index)) {
         return false;
     }
 
-    const double distance = triangleDistance[index];
+    const double distance = triangleDistance.get(index);
 
     if (ray->isPrimaryRayEnabled()) {
-        if (!triangleVpCached[index]) {
-            triangleVpNormDotOrigin[index] = normal.dotProduct(ray->getOrigin());
-            triangleVpNormDotOrigin[index] += distance;
-            triangleVpNormDotOrigin[index] *= -1.0;
-            triangleVpCached[index] = true;
+        if (!triangleVpCached.get(index)) {
+            triangleVpNormDotOrigin.get(index) = normal.dotProduct(ray->getOrigin());
+            triangleVpNormDotOrigin.get(index) += distance;
+            triangleVpNormDotOrigin.get(index) *= -1.0;
+            triangleVpCached.get(index) = true;
         }
 
         normalDotDirection = normal.dotProduct(ray->getDirection());
-        if (InfinitePlane::intersectionDepth(triangleVpNormDotOrigin[index], normalDotDirection,
+        if (InfinitePlane::intersectionDepth(triangleVpNormDotOrigin.get(index), normalDotDirection,
                 IntersectionTolerances::SMALL_TOLERANCE, IntersectionTolerances::SMALL_TOLERANCE,
                 IntersectionTolerances::MAX_DISTANCE, false, *depth) != RayFirstHitStatus::Hit) {
             return false;
@@ -205,11 +205,11 @@ ProjectedTriangleTraversal::intersectTriangle(RayWithTracingState *ray, int inde
 
     Vector3Dd p1, p2, p3;
     getTrianglePoints(index, p1, p2, p3);
-    if (triangleProjectionSwap[index]) { const Vector3Dd temporary = p1; p1 = p2; p2 = temporary; }
+    if (triangleProjectionSwap.get(index)) { const Vector3Dd temporary = p1; p1 = p2; p2 = temporary; }
     const Vector3Dd point = ray->getOrigin().add(ray->getDirection().multiply(*depth));
     const bool inside = Triangle::containsProjected(p1, p2, p3, point,
-        static_cast<Triangle::ProjectionAxis>(triangleDominantAxis[index]));
-    if (inside == triangleInverted[index]) return false;
+        static_cast<Triangle::ProjectionAxis>(triangleDominantAxis.get(index)));
+    if (inside == triangleInverted.get(index)) return false;
     stats.incrementRayTriangleTestsSucceeded();
     return true;
 }
@@ -238,6 +238,6 @@ int ProjectedTriangleTraversal::emit(RayWithTracingState* ray,
 
 void ProjectedTriangleTraversal::invert()
 {
-    for (long int i = 0; i < triangleInverted.size(); ++i) triangleInverted[i] = !triangleInverted[i];
+    for (long int i = 0; i < triangleInverted.size(); ++i) triangleInverted.get(i) = !triangleInverted.get(i);
 }
 

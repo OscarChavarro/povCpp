@@ -76,10 +76,10 @@ RaySolidQueryStatus CsgRayLeafQuery::collect(const CsgExpression& expression, co
                 if (classification.insideSegments.size()!=classification.boundaries.size()+1)
                     status=RaySolidQueryStatus::Indeterminate;
                 for (long int k=0;status==RaySolidQueryStatus::Supported && k<classification.boundaries.size();++k) {
-                    const double t=classification.boundaries[k].t;
-                    if (!classification.boundaries[k].geometry || !java::Double::isFinite(t) ||
-                        t<query.minT || t>query.maxT || (k>0 && t<classification.boundaries[k-1].t) ||
-                        classification.insideSegments[k]==classification.insideSegments[k+1])
+                    const double t=classification.boundaries.get(k).t;
+                    if (!classification.boundaries.get(k).geometry || !java::Double::isFinite(t) ||
+                        t<query.minT || t>query.maxT || (k>0 && t<classification.boundaries.get(k-1).t) ||
+                        classification.insideSegments.get(k)==classification.insideSegments.get(k+1))
                         status=RaySolidQueryStatus::Indeterminate;
                 }
             }

@@ -55,7 +55,7 @@ TEST_P(BooleanOracleFuzzGateTest, SeededBoxPairsCorrectCountDoesNotRegress) {
     printf("%s: %d / %d correct %s\n", Fuzz::familyName(family),
         summary.correct, summary.total, summary.byOutcomeText().c_str());
     for ( long i = 0; i < summary.failures.size(); i++ ) {
-        printf("  %s\n", summary.failures[i].toString().c_str());
+        printf("  %s\n", summary.failures.get(i).toString().c_str());
     }
     EXPECT_GE(summary.correct, minimumOk(family))
         << "correct results in family " << Fuzz::familyName(family)

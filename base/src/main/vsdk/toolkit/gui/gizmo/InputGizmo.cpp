@@ -130,37 +130,37 @@ int InputGizmo::getNumberOfFields() const
 
 double InputGizmo::getValue(int field) const
 {
-    return values[field];
+    return values.get(field);
 }
 
 void InputGizmo::setValue(int field, double value)
 {
-    values[field] = value;
+    values.get(field) = value;
 }
 
 const ColorRgb& InputGizmo::getFieldColor(int field) const
 {
-    return colors[field];
+    return colors.get(field);
 }
 
 void InputGizmo::setFieldColor(int field, const ColorRgb& color)
 {
-    colors[field] = color;
+    colors.get(field) = color;
 }
 
 bool InputGizmo::isFieldHighlighted(int field) const
 {
-    return highlighted[field];
+    return highlighted.get(field);
 }
 
 void InputGizmo::setFieldHighlighted(int field, bool highlighted)
 {
-    this->highlighted[field] = highlighted;
+    this->highlighted.get(field) = highlighted;
 }
 
 ColorRgb InputGizmo::getFieldDisplayColor(int field) const
 {
-    return highlighted[field] ? HIGHLIGHT_COLOR : colors[field];
+    return highlighted.get(field) ? HIGHLIGHT_COLOR : colors.get(field);
 }
 
 int InputGizmo::getSelectedField() const
@@ -187,14 +187,14 @@ void InputGizmo::selectPreviousField()
 
 bool InputGizmo::isEditing(int field) const
 {
-    return editing[field];
+    return editing.get(field);
 }
 
 bool InputGizmo::isEditing() const
 {
     long i;
     for ( i = 0; i < editing.size(); i++ ) {
-        if ( editing[i] ) {
+        if ( editing.get(i) ) {
             return true;
         }
     }
@@ -203,23 +203,23 @@ bool InputGizmo::isEditing() const
 
 java::String InputGizmo::getEditText(int field) const
 {
-    return editing[field] ? editTexts[field] : java::String("");
+    return editing.get(field) ? editTexts.get(field) : java::String("");
 }
 
 java::String InputGizmo::getDisplayText(int field) const
 {
-    if ( editing[field] ) {
-        return editTexts[field];
+    if ( editing.get(field) ) {
+        return editTexts.get(field);
     }
-    return format(values[field], decimals);
+    return format(values.get(field), decimals);
 }
 
 void InputGizmo::cancelEditing()
 {
     long i;
     for ( i = 0; i < editTexts.size(); i++ ) {
-        editTexts[i] = "";
-        editing[i] = false;
+        editTexts.get(i) = "";
+        editing.get(i) = false;
     }
     commitPending = false;
 }
@@ -309,8 +309,8 @@ java::ArrayList<double> InputGizmo::getValuesWithEdits() const
     for ( i = 0; i < result.size(); i++ ) {
         double value;
 
-        if ( editing[i] && parse(editTexts[i], &value) ) {
-            result[i] = value;
+        if ( editing.get(i) && parse(editTexts.get(i), &value) ) {
+            result.get(i) = value;
         }
     }
     return result;
@@ -385,8 +385,8 @@ double InputGizmo::stepOf(const KeyEvent& event) const
 void InputGizmo::stepSelected(double step)
 {
     double typed;
-    double current = values[selectedField];
-    if ( editing[selectedField] && parse(editTexts[selectedField], &typed) ) {
+    double current = values.get(selectedField);
+    if ( editing.get(selectedField) && parse(editTexts.get(selectedField), &typed) ) {
         current = typed;
     }
     double next = valueChangeRules.applyStep(current, step);
@@ -416,16 +416,16 @@ void InputGizmo::stepSelected(double step)
 
 java::String InputGizmo::selectedEditTextOrEmpty() const
 {
-    if ( editing[selectedField] ) {
-        return editTexts[selectedField];
+    if ( editing.get(selectedField) ) {
+        return editTexts.get(selectedField);
     }
     return java::String("");
 }
 
 void InputGizmo::setSelectedEditText(const java::String& text)
 {
-    editTexts[selectedField] = text;
-    editing[selectedField] = true;
+    editTexts.get(selectedField) = text;
+    editing.get(selectedField) = true;
 }
 
 void InputGizmo::appendToSelected(char character)

@@ -59,8 +59,8 @@ int main() {
     if (dynamic_cast<const QuadricSurface*>(sharedQuadric.getSurface()) == nullptr ||
         sharedQuadric.classifyRay(slabRay, RayCrossingQuery(0,10), quadricSegments) != RaySolidQueryStatus::Supported ||
         quadricSegments.boundaries.size() != 2 ||
-        quadricSegments.boundaries[0].geometry != sharedQuadric.getSurface() ||
-        quadricSegments.boundaries[0].t != 2 || quadricSegments.boundaries[1].t != 4) return 113;
+        quadricSegments.boundaries.get(0).geometry != sharedQuadric.getSurface() ||
+        quadricSegments.boundaries.get(0).t != 2 || quadricSegments.boundaries.get(1).t != 4) return 113;
     sharedQuadric.invert();
     sharedQuadric.getSurfaceBounds(sharedQuadricBounds);
     if (sharedQuadricBounds.getKind() != GeometryBounds::Kind::Unbounded) return 116;
@@ -74,14 +74,14 @@ int main() {
         !cachedQuadricBody.getSurfaceIntersectionState()->hasNonZeroSquareTerm() ||
         sharedQuadric.classifyPoint(Vector3Dd(),0) != GeometryContainment::Outside ||
         sharedQuadric.classifyRay(slabRay, RayCrossingQuery(0,10), quadricSegments) != RaySolidQueryStatus::Supported ||
-        !quadricSegments.insideSegments[0] || quadricSegments.insideSegments[1] ||
-        !quadricSegments.insideSegments[2]) return 114;
+        !quadricSegments.insideSegments.get(0) || quadricSegments.insideSegments.get(1) ||
+        !quadricSegments.insideSegments.get(2)) return 114;
     PovrayBody* slabGeometry = &slab;
     TestCrossingCollector slabCrossings;
     if (slabGeometry->emitRayCrossings(slabRay, RayCrossingQuery(0,10), slabCrossings) !=
             RayCrossingSupport::Supported || slabCrossings.hits.size() != 2 ||
-        slabCrossings.hits[0]->t != 2 || slabCrossings.hits[1]->t != 4 ||
-        slabCrossings.hits[0]->geometry != slab.getSurface()) return 29;
+        slabCrossings.hits.get(0)->t != 2 || slabCrossings.hits.get(1)->t != 4 ||
+        slabCrossings.hits.get(0)->geometry != slab.getSurface()) return 29;
     RayCastingQueryAdapter slabContext(slabRay);
     IntersectionCandidate slabHit;
     if (!slab.doIntersectionFirstHitViaCrossings(&slabContext.ray, slabHit) ||
@@ -116,28 +116,28 @@ int main() {
     const double expectedOffset=java::Math::sqrt(0.75);
     if (affineBody.classifyRay(affineRay,RayCrossingQuery(0,10),affineSegments) != RaySolidQueryStatus::Supported ||
         affineSegments.boundaries.size()!=2 ||
-        java::Math::abs(affineSegments.boundaries[0].t-(3-expectedOffset)/2)>1e-10 ||
-        java::Math::abs(affineSegments.boundaries[1].t-(3+expectedOffset)/2)>1e-10 ||
-        affineSegments.boundaries[0].geometry != affineSphere ||
-        affineSegments.boundaries[0].getInstanceCount()!=1 ||
+        java::Math::abs(affineSegments.boundaries.get(0).t-(3-expectedOffset)/2)>1e-10 ||
+        java::Math::abs(affineSegments.boundaries.get(1).t-(3+expectedOffset)/2)>1e-10 ||
+        affineSegments.boundaries.get(0).geometry != affineSphere ||
+        affineSegments.boundaries.get(0).getInstanceCount()!=1 ||
         affineBody.classifyPoint(placement.multiply(Vector3Dd()),0) != GeometryContainment::Inside ||
         affineBody.classifyPoint(placement.multiply(Vector3Dd()),0.1) != GeometryContainment::Inside) return 123;
     TestCrossingCollector affineEvents;
     if (affineBody.emitRayCrossings(affineRay,RayCrossingQuery(0,10),affineEvents) != RayCrossingSupport::Supported ||
-        affineEvents.hits.size()!=2 || affineEvents.hits[0]->geometry != affineSphere ||
-        affineEvents.hits[0]->getInstanceCount()!=1 || affineEvents.hits[0]->body != &affineBody ||
-        affineEvents.hits[0]->kind != RayCrossing::Kind::Entering ||
-        java::Math::abs(affineEvents.hits[0]->t-(3-expectedOffset)/2)>1e-10) return 127;
+        affineEvents.hits.size()!=2 || affineEvents.hits.get(0)->geometry != affineSphere ||
+        affineEvents.hits.get(0)->getInstanceCount()!=1 || affineEvents.hits.get(0)->body != &affineBody ||
+        affineEvents.hits.get(0)->kind != RayCrossing::Kind::Entering ||
+        java::Math::abs(affineEvents.hits.get(0)->t-(3-expectedOffset)/2)>1e-10) return 127;
     affineBody.invert();
     if (affineBody.classifyRay(affineRay,RayCrossingQuery(0,10),affineSegments) != RaySolidQueryStatus::Supported ||
-        !affineSegments.insideSegments[0] || affineSegments.insideSegments[1] ||
-        !affineSegments.insideSegments[2] || !affineSegments.boundaries[0].normalReversed ||
+        !affineSegments.insideSegments.get(0) || affineSegments.insideSegments.get(1) ||
+        !affineSegments.insideSegments.get(2) || !affineSegments.boundaries.get(0).normalReversed ||
         affineBody.classifyPoint(placement.multiply(Vector3Dd()),0) != GeometryContainment::Outside ||
         affineBody.classifyPoint(placement.multiply(Vector3Dd()),0.1) != GeometryContainment::Outside) return 124;
     TestCrossingCollector invertedAffineEvents;
     if (affineBody.emitRayCrossings(affineRay,RayCrossingQuery(0,10),invertedAffineEvents) != RayCrossingSupport::Supported ||
-        invertedAffineEvents.hits.size()!=2 || !invertedAffineEvents.hits[0]->normalReversed ||
-        invertedAffineEvents.hits[0]->kind != RayCrossing::Kind::Leaving) return 128;
+        invertedAffineEvents.hits.size()!=2 || !invertedAffineEvents.hits.get(0)->normalReversed ||
+        invertedAffineEvents.hits.get(0)->kind != RayCrossing::Kind::Leaving) return 128;
     const Matrix4x4d editedForward = Matrix4x4d().translation(-2,1,0).multiply(
         Matrix4x4d::identityMatrix().withVal(0,1,0.25)).multiply(Matrix4x4d().scale(2,1,1));
     const Matrix4x4d editedInverse = Matrix4x4d().scale(0.5,1,1).multiply(
@@ -236,9 +236,9 @@ int main() {
     TestCrossingCollector boxCrossings;
     if (nativeBox.emitRayCrossings(
             slabRay, RayCrossingQuery(0,10), boxCrossings) != RayCrossingSupport::Supported ||
-        boxCrossings.hits.size() != 2 || boxCrossings.hits[0]->t != 2 ||
-        boxCrossings.hits[1]->t != 4 ||
-        boxCrossings.hits[0]->geometry != nativeBox.getSurface()) return 36;
+        boxCrossings.hits.size() != 2 || boxCrossings.hits.get(0)->t != 2 ||
+        boxCrossings.hits.get(1)->t != 4 ||
+        boxCrossings.hits.get(0)->geometry != nativeBox.getSurface()) return 36;
     RayHit boxDetail(RayHit::DETAIL_NORMAL, false);
     if (!nativeBox.doIntersectionFirstHit(slabRay, &boxDetail) ||
         boxDetail.normal.x() != -1) return 37;
@@ -252,7 +252,7 @@ int main() {
     if (arbitraryBox.queryFirstHit(boxRay,RayCrossingQuery(0,10),nullptr,&boxBoundary) != RayFirstHitStatus::Hit ||
         boxBoundary.geometry != &arbitraryBox || boxBoundary.t != 2 ||
         arbitraryBox.classifyRay(boxRay,RayCrossingQuery(0,10),arbitrarySegments) != RaySolidQueryStatus::Supported ||
-        arbitrarySegments.boundaries.size() != 2 || arbitrarySegments.boundaries[1].t != 8) return 117;
+        arbitrarySegments.boundaries.size() != 2 || arbitrarySegments.boundaries.get(1).t != 8) return 117;
     arbitraryBox.getBounds(boxLocalBounds);
     if (boxLocalBounds.getKind() != GeometryBounds::Kind::Finite ||
         boxLocalBounds.getMinimum().x() != -2 || boxLocalBounds.getMaximum().x() != 4) return 106;
@@ -267,13 +267,13 @@ int main() {
         false, stateRegions, stateRegions);
     invertedBox.invert();
     if (invertedBox.classifyRay(boxRay,RayCrossingQuery(0,10),arbitrarySegments) != RaySolidQueryStatus::Supported ||
-        arbitrarySegments.insideSegments.size() != 3 || !arbitrarySegments.insideSegments[0] ||
-        arbitrarySegments.insideSegments[1] || !arbitrarySegments.insideSegments[2] ||
-        !arbitrarySegments.boundaries[0].normalReversed) return 118;
+        arbitrarySegments.insideSegments.size() != 3 || !arbitrarySegments.insideSegments.get(0) ||
+        arbitrarySegments.insideSegments.get(1) || !arbitrarySegments.insideSegments.get(2) ||
+        !arbitrarySegments.boundaries.get(0).normalReversed) return 118;
     TestCrossingCollector invertedBoxEvents;
     if (invertedBox.emitRayCrossings(boxRay,RayCrossingQuery(0,10),invertedBoxEvents) != RayCrossingSupport::Supported ||
-        invertedBoxEvents.hits.size() != 2 || invertedBoxEvents.hits[0]->kind != RayCrossing::Kind::Leaving ||
-        !invertedBoxEvents.hits[0]->normalReversed) return 119;
+        invertedBoxEvents.hits.size() != 2 || invertedBoxEvents.hits.get(0)->kind != RayCrossing::Kind::Leaving ||
+        !invertedBoxEvents.hits.get(0)->normalReversed) return 119;
     invertedBox.getWorldBounds(boxLocalBounds);
     if (boxLocalBounds.getKind() != GeometryBounds::Kind::Unbounded) return 107;
     if (invertedBox.doContainmentTest(Vector3Dd(-2,0,0), 0) != Geometry::OUTSIDE ||
@@ -298,8 +298,8 @@ int main() {
     TestCrossingCollector planeCrossings;
     if (nativePlane.emitRayCrossings(
             slabRay, RayCrossingQuery(0,10), planeCrossings) != RayCrossingSupport::Supported ||
-        planeCrossings.hits.size() != 1 || planeCrossings.hits[0]->t != 3 ||
-        planeCrossings.hits[0]->geometry != nativePlane.getSurface()) return 40;
+        planeCrossings.hits.size() != 1 || planeCrossings.hits.get(0)->t != 3 ||
+        planeCrossings.hits.get(0)->geometry != nativePlane.getSurface()) return 40;
     RayHit planeDetail(RayHit::DETAIL_NORMAL, false);
     if (!nativePlane.doIntersectionFirstHit(slabRay, &planeDetail) ||
         planeDetail.normal.x() != 1) return 41;
@@ -316,11 +316,11 @@ int main() {
         sharedPlaneBoundary.t != 3 ||
         sharedPlane.emitRayCrossings(slabRay, RayCrossingQuery(0,10), sharedPlaneEvents) !=
             RayCrossingSupport::Supported || sharedPlaneEvents.hits.size() != 1 ||
-        sharedPlaneEvents.hits[0]->geometry != &sharedPlane ||
+        sharedPlaneEvents.hits.get(0)->geometry != &sharedPlane ||
         sharedPlane.classifyPoint(Vector3Dd(-1,0,0), 0) != GeometryContainment::Inside ||
         sharedPlane.classifyRay(slabRay, RayCrossingQuery(0,10), sharedPlaneSegments) !=
             RaySolidQueryStatus::Supported || sharedPlaneSegments.boundaries.size() != 1 ||
-        sharedPlaneSegments.boundaries[0].geometry != &sharedPlane) return 109;
+        sharedPlaneSegments.boundaries.get(0).geometry != &sharedPlane) return 109;
     RayCastingQueryAdapter planeContext(slabRay);
     double planeDepth = 0;
     SurfaceIntersectionState planeState;
@@ -354,8 +354,8 @@ int main() {
     TestCrossingCollector halfCrossings;
     if (halfSpace.emitRayCrossings(
             slabRay, RayCrossingQuery(0,10), halfCrossings) != RayCrossingSupport::Supported ||
-        halfCrossings.hits.size() != 1 || halfCrossings.hits[0]->t != 3 ||
-        halfCrossings.hits[0]->geometry != halfSpace.getSurface() ||
+        halfCrossings.hits.size() != 1 || halfCrossings.hits.get(0)->t != 3 ||
+        halfCrossings.hits.get(0)->geometry != halfSpace.getSurface() ||
         halfSpace.doContainmentTest(Vector3Dd(-1,0,0), 0) != Geometry::INSIDE ||
         halfSpace.doContainmentTest(Vector3Dd(1,0,0), 0) != Geometry::OUTSIDE) return 44;
     PovrayBody triangleMesh(new TriangleMesh(), nullptr, nullptr, nullptr, false, bindingRegions, bindingRegions);
@@ -366,9 +366,9 @@ int main() {
     TestCrossingCollector triangleCrossings;
     if (triangleMesh.emitRayCrossings(
             triangleRay, RayCrossingQuery(0,10), triangleCrossings) != RayCrossingSupport::Supported ||
-        triangleCrossings.hits.size() != 1 || triangleCrossings.hits[0]->t != 2 ||
-        triangleCrossings.hits[0]->geometry != triangleMesh.getSurface() ||
-        triangleCrossings.hits[0]->surfaceIndex != 0) return 45;
+        triangleCrossings.hits.size() != 1 || triangleCrossings.hits.get(0)->t != 2 ||
+        triangleCrossings.hits.get(0)->geometry != triangleMesh.getSurface() ||
+        triangleCrossings.hits.get(0)->surfaceIndex != 0) return 45;
     const TriangleMesh* sharedTriangleMesh = dynamic_cast<const TriangleMesh*>(triangleMesh.getSurface());
     if (sharedTriangleMesh == nullptr || sharedTriangleMesh->getNumTriangles() != 1) return 49;
     GeometryBounds triangleBounds;
@@ -387,42 +387,42 @@ int main() {
     TestCrossingCollector placedTriangleEvents;
     if (triangleBody.emitRayCrossings(Ray::fromAffine(Vector3Dd(0.5,0.5,9),Vector3Dd(0,0,-2)),
             RayCrossingQuery(0,10),placedTriangleEvents) != RayCrossingSupport::Supported ||
-        placedTriangleEvents.hits.size()!=1 || placedTriangleEvents.hits[0]->t!=2 ||
-        placedTriangleEvents.hits[0]->geometry!=placedTriangle ||
-        placedTriangleEvents.hits[0]->surfaceIndex!=0 || placedTriangleEvents.hits[0]->getInstanceCount()!=1 ||
-        placedTriangleEvents.hits[0]->body!=&triangleBody) return 134;
+        placedTriangleEvents.hits.size()!=1 || placedTriangleEvents.hits.get(0)->t!=2 ||
+        placedTriangleEvents.hits.get(0)->geometry!=placedTriangle ||
+        placedTriangleEvents.hits.get(0)->surfaceIndex!=0 || placedTriangleEvents.hits.get(0)->getInstanceCount()!=1 ||
+        placedTriangleEvents.hits.get(0)->body!=&triangleBody) return 134;
     PovrayBody normalTriangleCopy(triangleMesh);
     if (normalTriangleCopy.getSurface() == triangleMesh.getSurface()) return 51;
     TriangleMesh* nativeMesh = new TriangleMesh();
     nativeMesh->initVertexPositionsArray(3);
     java::ArrayList<double>& nativePositions = nativeMesh->getVertexPositions();
     const double nativeVertices[] = {0,0,0, 2,0,0, 0,2,0};
-    for (int i = 0; i < 9; ++i) nativePositions[i] = nativeVertices[i];
+    for (int i = 0; i < 9; ++i) nativePositions.get(i) = nativeVertices[i];
     nativeMesh->initTriangleArrays(1);
     nativeMesh->setTriangleAt(0, Triangle(0,1,2));
     PovrayBody genericTriangle(nativeMesh, nullptr, nullptr, nullptr, false, bindingRegions, bindingRegions);
     TestCrossingCollector genericTriangleCrossings;
     if (genericTriangle.emitRayCrossings(
             triangleRay, RayCrossingQuery(0,10), genericTriangleCrossings) != RayCrossingSupport::Supported ||
-        genericTriangleCrossings.hits.size() != 1 || genericTriangleCrossings.hits[0]->surfaceIndex != 0 ||
-        genericTriangleCrossings.hits[0]->geometry != nativeMesh) return 53;
+        genericTriangleCrossings.hits.size() != 1 || genericTriangleCrossings.hits.get(0)->surfaceIndex != 0 ||
+        genericTriangleCrossings.hits.get(0)->geometry != nativeMesh) return 53;
     RayHit genericTriangleDetail(RayHit::DETAIL_NORMAL, false);
     if (!genericTriangle.doIntersectionFirstHit(triangleRay, &genericTriangleDetail) ||
         genericTriangleDetail.normal.z() != 1) return 54;
     java::ArrayList<double>& nativeNormals = nativeMesh->getTriangleNormals();
-    nativeNormals[0] = 0.25; nativeNormals[1] = 0.5; nativeNormals[2] = 0.75;
-    const int originalFirst = nativeMesh->getTriangleIndexes()[0];
-    const int originalSecond = nativeMesh->getTriangleIndexes()[1];
+    nativeNormals.get(0) = 0.25; nativeNormals.get(1) = 0.5; nativeNormals.get(2) = 0.75;
+    const int originalFirst = nativeMesh->getTriangleIndexes().get(0);
+    const int originalSecond = nativeMesh->getTriangleIndexes().get(1);
     genericTriangle.setTriangleTraversal(new ProjectedTriangleTraversal(static_cast<TriangleMesh*>(genericTriangle.getGeometry())));
-    if (nativeMesh->getTriangleIndexes()[0] != originalFirst ||
-        nativeMesh->getTriangleIndexes()[1] != originalSecond ||
-        nativeNormals[0] != 0.25 || nativeNormals[1] != 0.5 || nativeNormals[2] != 0.75) return 57;
+    if (nativeMesh->getTriangleIndexes().get(0) != originalFirst ||
+        nativeMesh->getTriangleIndexes().get(1) != originalSecond ||
+        nativeNormals.get(0) != 0.25 || nativeNormals.get(1) != 0.5 || nativeNormals.get(2) != 0.75) return 57;
     TestCrossingCollector projectedNativeCrossings;
     if (genericTriangle.emitRayCrossings(
             triangleRay, RayCrossingQuery(0,10), projectedNativeCrossings) != RayCrossingSupport::Supported ||
-        projectedNativeCrossings.hits.size() != 1 || projectedNativeCrossings.hits[0]->t != 2 ||
-        projectedNativeCrossings.hits[0]->geometry != nativeMesh ||
-        projectedNativeCrossings.hits[0]->surfaceIndex != 0) return 58;
+        projectedNativeCrossings.hits.size() != 1 || projectedNativeCrossings.hits.get(0)->t != 2 ||
+        projectedNativeCrossings.hits.get(0)->geometry != nativeMesh ||
+        projectedNativeCrossings.hits.get(0)->surfaceIndex != 0) return 58;
     TriangleMesh* badMesh = new TriangleMesh();
     badMesh->initVertexPositionsArray(3);
     badMesh->initTriangleArrays(1);
@@ -461,12 +461,12 @@ int main() {
     csgTriangle->setTriangleTraversal(
         new ProjectedTriangleTraversal(*normalTriangleCopy.getTriangleTraversal(), csgMesh));
     triangleUnion.addOperand(csgTriangle);
-    const Geometry* csgLeaf = triangleUnion.getOperands()[0]->getSurface();
+    const Geometry* csgLeaf = triangleUnion.getOperands().get(0)->getSurface();
     TestCrossingCollector csgTriangleCrossings;
     if (triangleUnionBody.emitRayCrossings(
             triangleRay, RayCrossingQuery(0,10), csgTriangleCrossings) != RayCrossingSupport::Supported ||
-        csgTriangleCrossings.hits.size() != 1 || csgTriangleCrossings.hits[0]->geometry != csgLeaf ||
-        csgTriangleCrossings.hits[0]->surfaceIndex != 0) return 56;
+        csgTriangleCrossings.hits.size() != 1 || csgTriangleCrossings.hits.get(0)->geometry != csgLeaf ||
+        csgTriangleCrossings.hits.get(0)->surfaceIndex != 0) return 56;
     triangleMesh.invert();
     triangleMesh.getSurfaceBounds(triangleBounds);
     const bool triangleIsUnbounded=triangleMesh.getAABB().isUnbounded();
@@ -479,7 +479,7 @@ int main() {
     if (triangleMesh.emitRayCrossings(
             Ray::fromAffine(Vector3Dd(3,3,4), Vector3Dd(0,0,-2)),
             RayCrossingQuery(0,10), invertedExterior) != RayCrossingSupport::Supported ||
-        invertedExterior.hits.size() != 1 || invertedExterior.hits[0]->t != 2) return 48;
+        invertedExterior.hits.size() != 1 || invertedExterior.hits.get(0)->t != 2) return 48;
     PovrayBody combinedTriangles(new TriangleMesh(), nullptr, nullptr, nullptr, false, bindingRegions, bindingRegions);
     combinedTriangles.setTriangleTraversal(new ProjectedTriangleTraversal(static_cast<TriangleMesh*>(combinedTriangles.getGeometry())));
     combinedTriangles.getTriangleTraversal()->appendFrom(
@@ -493,8 +493,8 @@ int main() {
         combinedTriangles.emitRayCrossings(
             Ray::fromAffine(Vector3Dd(3,3,4), Vector3Dd(0,0,-2)),
             RayCrossingQuery(0,10), mergedExterior) != RayCrossingSupport::Supported ||
-        mergedExterior.hits.size() != 1 || mergedInterior.hits[0]->surfaceIndex != 0 ||
-        mergedExterior.hits[0]->surfaceIndex != 1) return 52;
+        mergedExterior.hits.size() != 1 || mergedInterior.hits.get(0)->surfaceIndex != 0 ||
+        mergedExterior.hits.get(0)->surfaceIndex != 1) return 52;
     PovrayBody unsupported(new Torus(2,1), nullptr, nullptr, nullptr, false, bindingRegions, bindingRegions);
     bool rejectedUnsupported = false;
     try { unsupported.doIntersectionFirstHitViaCrossings(&slabContext.ray, slabHit); }
@@ -504,7 +504,7 @@ int main() {
     TestCrossingCollector preservedProvenance;
     if (reversedBoundary.emitRayCrossings(
             slabRay, RayCrossingQuery(0,10), preservedProvenance) != RayCrossingSupport::Supported ||
-        preservedProvenance.hits.size() != 2 || !preservedProvenance.hits[0]->normalReversed) return 35;
+        preservedProvenance.hits.size() != 2 || !preservedProvenance.hits.get(0)->normalReversed) return 35;
     Sphere* intrinsicPointer = new Sphere(2.0);
     PovrayBody bridge(intrinsicPointer, nullptr, nullptr, nullptr, false, bindingRegions, bindingRegions);
     const Sphere& intrinsic = *intrinsicPointer;
@@ -524,7 +524,7 @@ int main() {
     TestCrossingCollector nativeCrossings;
     if (intrinsic.emitRayCrossings(nativeRay, RayCrossingQuery(0,10), nativeCrossings) !=
             RayCrossingSupport::Supported || nativeCrossings.hits.size() != 2 ||
-        nativeCrossings.hits[0]->t != 1.0 || nativeCrossings.hits[1]->t != 5.0) return 26;
+        nativeCrossings.hits.get(0)->t != 1.0 || nativeCrossings.hits.get(1)->t != 5.0) return 26;
     PovrayBody bridgeCopy(bridge);
     intrinsicPointer->setRadius(1.0);
     const Sphere* copiedSphere = dynamic_cast<const Sphere*>(bridgeCopy.getSurface());
@@ -532,8 +532,8 @@ int main() {
     TestCrossingCollector bridgeCrossings;
     if (bridgeCopy.emitRayCrossings(nativeRay, RayCrossingQuery(0,10), bridgeCrossings) !=
             RayCrossingSupport::Supported || bridgeCrossings.hits.size() != 2 ||
-        bridgeCrossings.hits[0]->geometry != copiedSphere ||
-        bridgeCrossings.hits[1]->geometry != copiedSphere) return 27;
+        bridgeCrossings.hits.get(0)->geometry != copiedSphere ||
+        bridgeCrossings.hits.get(1)->geometry != copiedSphere) return 27;
     java::ArrayList<PovrayBody*> shellRegions(0);
     PovrayBody shellBody(nullptr, nullptr, nullptr, nullptr, false, shellRegions, shellRegions);
     shellBody.setCsg(new ConstructiveSolidGeometry(CsgOperation::DIFFERENCE, CsgBodyEvaluator::ROTH));
@@ -582,12 +582,12 @@ int main() {
     const double expected[] = {1,2,4,5};
     if (crossings.hits.size() != 4) return 5;
     for (int i=0;i<4;++i) {
-        if (std::abs(crossings.hits[i]->t-expected[i]) > 1e-10 || !crossings.hits[i]->geometry) return 6;
+        if (std::abs(crossings.hits.get(i)->t-expected[i]) > 1e-10 || !crossings.hits.get(i)->geometry) return 6;
     }
-    if (crossings.hits[0]->geometry != outer ||
-        crossings.hits[1]->geometry != inner ||
-        crossings.hits[2]->geometry != inner ||
-        crossings.hits[3]->geometry != outer) return 28;
+    if (crossings.hits.get(0)->geometry != outer ||
+        crossings.hits.get(1)->geometry != inner ||
+        crossings.hits.get(2)->geometry != inner ||
+        crossings.hits.get(3)->geometry != outer) return 28;
     IntersectionAttributes attributes;
     java::ArrayList<PovrayBody*> ownerRegions;
     PovrayBody owner(new Sphere(1.0), nullptr, nullptr, nullptr,
@@ -616,10 +616,10 @@ int main() {
     TestCrossingCollector bodyCrossings;
     if (sharedBody->emitRayCrossings(Ray(Vector3Dd(-3,0,0),Vector3Dd(1,0,0)),
         RayCrossingQuery(0.001,10), bodyCrossings) != RayCrossingSupport::Supported) return 9;
-    if (bodyCrossings.hits.size()!=2 || bodyCrossings.hits[0]->body!=body ||
-        bodyCrossings.hits[0]->material!=material ||
-        bodyCrossings.hits[0]->geometry!=bodySphere ||
-        bodyCrossings.hits[1]->geometry!=bodySphere) return 10;
+    if (bodyCrossings.hits.size()!=2 || bodyCrossings.hits.get(0)->body!=body ||
+        bodyCrossings.hits.get(0)->material!=material ||
+        bodyCrossings.hits.get(0)->geometry!=bodySphere ||
+        bodyCrossings.hits.get(1)->geometry!=bodySphere) return 10;
     // VITRAL renders the sphere through its own scene body: the POV body is
     // not a SimpleBody and VITRAL renderers draw SimpleBody appearance.
     auto* vitralBody = new SimpleBody();
@@ -695,12 +695,12 @@ int main() {
         // Roth: one entry and one exit; the heuristic keeps internal surfaces.
         if (rothRender.hits.size()!=2 || sharedRoth.getSolid().boundaries.size()!=2) return 202;
         for (long int i=0;i<2;++i)
-            if (std::abs(rothRender.hits[i]->t-sharedRoth.getSolid().boundaries[i].t)>1e-12) return 203;
+            if (std::abs(rothRender.hits.get(i)->t-sharedRoth.getSolid().boundaries.get(i).t)>1e-12) return 203;
         if (morganRender.hits.size()!=4 || sharedHeuristic.size()!=4) return 204;
         for (long int i=0;i<4;++i)
-            if (std::abs(morganRender.hits[i]->t-sharedHeuristic.getT(i))>1e-12) return 205;
+            if (std::abs(morganRender.hits.get(i)->t-sharedHeuristic.getT(i))>1e-12) return 205;
         if (!sharedRoth.getVersions().isCurrent()) return 206;
-        rothUnion.getOperands()[1]->translate(new Vector3Dd(0.1,0,0));
+        rothUnion.getOperands().get(1)->translate(new Vector3Dd(0.1,0,0));
         if (sharedRoth.getVersions().isCurrent()) return 207;
 
         // Morgan difference as the parser builds it: an intersection with an
@@ -711,7 +711,7 @@ int main() {
         ConstructiveSolidGeometry& shell = *shellBody.getCsg();
         shell.addShape(new Sphere(2),nullptr);
         shell.addShape(new Sphere(1),nullptr);
-        shell.getOperands()[1]->invert();
+        shell.getOperands().get(1)->invert();
         TestCrossingCollector shellRender;
         CsgRayClassification shellRoth;
         CsgRaySurfaceEvents shellHeuristic;
@@ -721,8 +721,8 @@ int main() {
         const double shellT[4]={3,4,6,7};
         if (shellRender.hits.size()!=4 || shellRoth.getSolid().boundaries.size()!=4 || shellHeuristic.size()!=4) return 209;
         for (int i=0;i<4;++i) {
-            if (std::abs(shellRender.hits[i]->t-shellT[i])>1e-12 ||
-                std::abs(shellRoth.getSolid().boundaries[i].t-shellT[i])>1e-12 ||
+            if (std::abs(shellRender.hits.get(i)->t-shellT[i])>1e-12 ||
+                std::abs(shellRoth.getSolid().boundaries.get(i).t-shellT[i])>1e-12 ||
                 std::abs(shellHeuristic.getT(i)-shellT[i])>1e-12) return 210;
         }
 
@@ -739,9 +739,9 @@ int main() {
         CsgRayClassification touchingRoth;
         if (touchingBody.emitRayCrossings(xRay,window,touchingRender)!=RayCrossingSupport::Supported ||
             CsgRothRayClassifier::classify(touching,xRay,window,touchingRoth)!=RaySolidQueryStatus::Supported) return 211;
-        if (touchingRender.hits.size()!=4 || touchingRender.hits[1]->t!=6 || touchingRender.hits[2]->t!=6) return 212;
-        if (touchingRoth.getSolid().boundaries.size()!=2 || touchingRoth.getSolid().boundaries[0].t!=4 ||
-            touchingRoth.getSolid().boundaries[1].t!=8) return 213;
+        if (touchingRender.hits.size()!=4 || touchingRender.hits.get(1)->t!=6 || touchingRender.hits.get(2)->t!=6) return 212;
+        if (touchingRoth.getSolid().boundaries.size()!=2 || touchingRoth.getSolid().boundaries.get(0).t!=4 ||
+            touchingRoth.getSolid().boundaries.get(1).t!=8) return 213;
 
         // Coincident spheres: the boundary-inclusive heuristic keeps both
         // faces, as the Morgan render does; Roth reports one face each.

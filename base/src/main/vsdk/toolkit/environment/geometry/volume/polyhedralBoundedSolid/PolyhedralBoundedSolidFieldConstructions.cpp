@@ -68,15 +68,15 @@ private:
             for ( int j = 1; j < nodesY - 1; j++ ) {
                 for ( int i = 1; i < nodesX - 1; i++ ) {
                     int node = nodeIndex(i, j, k);
-                    double v = original[node];
+                    double v = original.get(node);
                     if ( !java::Double::isFinite(v) ) {
                         continue;
                     }
                     double largestDifference = 0;
                     for ( int n = 0; n < 14; n++ ) {
                         const int* offset = TETRAHEDRA_NEIGHBORS[n];
-                        double w = original[nodeIndex(i + offset[0],
-                            j + offset[1], k + offset[2])];
+                        double w = original.get(nodeIndex(i + offset[0],
+                            j + offset[1], k + offset[2]));
                         if ( java::Double::isFinite(w) ) {
                             largestDifference = java::Math::max(largestDifference,
                                 java::Math::abs(w - v));
@@ -84,7 +84,7 @@ private:
                     }
                     double minimum = NODE_SEPARATION * largestDifference;
                     if ( java::Math::abs(v) < minimum ) {
-                        separated[node] = v < 0 ? -minimum : minimum;
+                        separated.get(node) = v < 0 ? -minimum : minimum;
                     }
                 }
             }
@@ -117,7 +117,7 @@ private:
 
     bool isInside(int node) const
     {
-        return !isBorder(node) && values[node] < 0;
+        return !isBorder(node) && values.get(node) < 0;
     }
 
     /**
@@ -132,8 +132,8 @@ private:
         if ( index != nullptr ) {
             return *index;
         }
-        double a = values[inside];
-        double b = values[outside];
+        double a = values.get(inside);
+        double b = values.get(outside);
         double t;
         if ( isBorder(outside) ) {
             // Caps: half way to the border, so they are flat
@@ -207,14 +207,14 @@ private:
 
         if ( polygon.size() == 4 && !isPlanar(polygon) ) {
             java::ArrayList<int> first;
-            first.add(polygon[0]);
-            first.add(polygon[1]);
-            first.add(polygon[2]);
+            first.add(polygon.get(0));
+            first.add(polygon.get(1));
+            first.add(polygon.get(2));
             polygons.add(first);
             java::ArrayList<int> second;
-            second.add(polygon[0]);
-            second.add(polygon[2]);
-            second.add(polygon[3]);
+            second.add(polygon.get(0));
+            second.add(polygon.get(2));
+            second.add(polygon.get(3));
             polygons.add(second);
         }
         else {
@@ -237,8 +237,8 @@ private:
         double y = 0;
         double z = 0;
         for ( int i = 0; i < polygon.size(); i++ ) {
-            const Vector3Dd& p = positions[polygon[i]];
-            const Vector3Dd& q = positions[polygon[(i + 1) % polygon.size()]];
+            const Vector3Dd& p = positions.get(polygon.get(i));
+            const Vector3Dd& q = positions.get(polygon.get((i + 1) % polygon.size()));
             x += (p.y() - q.y()) * (p.z() + q.z());
             y += (p.z() - q.z()) * (p.x() + q.x());
             z += (p.x() - q.x()) * (p.y() + q.y());
@@ -248,10 +248,10 @@ private:
 
     bool isPlanar(const java::ArrayList<int>& quad) const
     {
-        const Vector3Dd& p0 = positions[quad[0]];
-        const Vector3Dd& p1 = positions[quad[1]];
-        const Vector3Dd& p2 = positions[quad[2]];
-        const Vector3Dd& p3 = positions[quad[3]];
+        const Vector3Dd& p0 = positions.get(quad.get(0));
+        const Vector3Dd& p1 = positions.get(quad.get(1));
+        const Vector3Dd& p2 = positions.get(quad.get(2));
+        const Vector3Dd& p3 = positions.get(quad.get(3));
         Vector3Dd n = p1.subtract(p0).crossProduct(p2.subtract(p0));
         double size = java::Math::max(p2.subtract(p0).length(),
             p3.subtract(p1).length());
@@ -266,9 +266,9 @@ private:
     static void reverse(java::ArrayList<int>& polygon)
     {
         for ( long i = 0, j = polygon.size() - 1; i < j; i++, j-- ) {
-            int tmp = polygon[i];
-            polygon[i] = polygon[j];
-            polygon[j] = tmp;
+            int tmp = polygon.get(i);
+            polygon.get(i) = polygon.get(j);
+            polygon.get(j) = tmp;
         }
     }
 
@@ -333,7 +333,7 @@ PolyhedralBoundedSolidFieldConstructions::createFromScalarField(
         minimum.y() + 0.5 * (size.y() - (nodesY - 1) * h) + GRID_SHIFT * h,
         minimum.z() + 0.5 * (size.z() - (nodesZ - 1) * h) + GRID_SHIFT * h);
     java::ArrayList<double> values;
-    values.reserve((long)nodesX * nodesY * nodesZ);
+    values.ensureCapacity((long)nodesX * nodesY * nodesZ);
     for ( long n = 0; n < (long)nodesX * nodesY * nodesZ; n++ ) {
         values.add(0.0);
     }
@@ -341,7 +341,7 @@ PolyhedralBoundedSolidFieldConstructions::createFromScalarField(
     for ( int k = 0; k < nodesZ; k++ ) {
         for ( int j = 0; j < nodesY; j++ ) {
             for ( int i = 0; i < nodesX; i++ ) {
-                values[i + nodesX * (j + nodesY * k)] = field.apply(
+                values.get(i + nodesX * (j + nodesY * k)) = field.apply(
                     Vector3Dd(origin.x() + i * h, origin.y() + j * h,
                         origin.z() + k * h));
             }

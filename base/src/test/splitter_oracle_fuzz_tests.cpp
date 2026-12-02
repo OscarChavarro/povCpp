@@ -54,12 +54,14 @@ java::String vectorText(const Vector3Dd& v)
 java::String byReasonText(const java::TreeMap<java::String, int>& byReason)
 {
     java::String text("{");
-    for ( long i = 0; i < byReason.size(); i++ ) {
+    java::ArrayList<java::String > byReasonKeys(byReason.keySet());
+    java::ArrayList<int > byReasonValues = byReason.values();
+    for ( long i = 0; i < byReasonKeys.size(); i++ ) {
         if ( i > 0 ) {
             text += ", ";
         }
-        text += byReason.getKey(i) + "=" +
-            java::String::valueOf(byReason.getValue(i));
+        text += byReasonKeys.get(i) + "=" +
+            java::String::valueOf(byReasonValues.get(i));
     }
     return text + "}";
 }
@@ -97,8 +99,8 @@ java::String splitterOracleCheck(PolyhedralBoundedSolid* base,
     }
     catch ( const java::Throwable& t ) {
         delete solid;
-        for ( long j = 0; j < above.size(); j++ ) delete above[j];
-        for ( long j = 0; j < below.size(); j++ ) delete below[j];
+        for ( long j = 0; j < above.size(); j++ ) delete above.get(j);
+        for ( long j = 0; j < below.size(); j++ ) delete below.get(j);
         return java::String("exception ") + throwableSimpleName(t);
     }
     bool strict = true;
@@ -108,7 +110,7 @@ java::String splitterOracleCheck(PolyhedralBoundedSolid* base,
         java::ArrayList<PolyhedralBoundedSolid*>& pieces =
             side > 0 ? above : below;
         for ( long j = 0; j < pieces.size(); j++ ) {
-            PolyhedralBoundedSolid* piece = pieces[j];
+            PolyhedralBoundedSolid* piece = pieces.get(j);
             java::String message;
             strict &= PolyhedralBoundedSolidValidationEngine::validateStrict(
                 piece, &message);
@@ -124,8 +126,8 @@ java::String splitterOracleCheck(PolyhedralBoundedSolid* base,
     }
     // C++ ownership: the copy and the pieces are released
     delete solid;
-    for ( long j = 0; j < above.size(); j++ ) delete above[j];
-    for ( long j = 0; j < below.size(); j++ ) delete below[j];
+    for ( long j = 0; j < above.size(); j++ ) delete above.get(j);
+    for ( long j = 0; j < below.size(); j++ ) delete below.get(j);
     if ( std::fabs(total - volume) > TOLERANCE * std::fmax(1.0, volume) ) {
         return "volume";
     }
@@ -167,8 +169,8 @@ TEST(SplitterOracleFuzzTest, CorpusSolidsAndPlanesThroughVerticesSplitCorrectCou
         for ( int which = 0; which < 2; which++ ) {
             java::String name = java::String(csgSampleCorpusName(sample)) +
                 (which == 0 ? "/A" : "/B");
-            PolyhedralBoundedSolid* base = pair[which];
-            bool lShape = name == "HOLLOW_BRICK/A";
+            PolyhedralBoundedSolid* base = pair.get(which);
+            bool lShape = name.equals("HOLLOW_BRICK/A");
             int vertexCount = base->getVerticesList().size();
             for ( k = 0; k < (lShape ? 52 : 12); k++ ) {
                 Vector3Dd p = base->getVerticesList().get(
@@ -211,13 +213,13 @@ TEST(SplitterOracleFuzzTest, CorpusSolidsAndPlanesThroughVerticesSplitCorrectCou
                 }
             }
         }
-        delete pair[0];
-        delete pair[1];
+        delete pair.get(0);
+        delete pair.get(1);
     }
     printf("split fuzz: %d / %d %s\n", correct, total,
         byReasonText(byReason).c_str());
     for ( long i = 0; i < failures.size(); i++ ) {
-        printf("  %s\n", failures[i].c_str());
+        printf("  %s\n", failures.get(i).c_str());
     }
     EXPECT_GE(correct, MINIMUM_CORRECT)
         << "correct split results must not regress";

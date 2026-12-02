@@ -17,8 +17,8 @@ namespace {
 
 bool typeIsSupported(const java::String &type)
 {
-    return type == "double" || type == "float" || type == "int" ||
-        type == "long";
+    return type.equals("double") || type.equals("float") || type.equals("int") ||
+        type.equals("long");
 }
 
 /**
@@ -27,16 +27,16 @@ bool typeIsSupported(const java::String &type)
 */
 double parseValue(const java::String &type, const java::String &text)
 {
-    if ( type == "double" ) {
+    if ( type.equals("double") ) {
         return java::Double::parseDouble(text);
     }
-    if ( type == "float" ) {
+    if ( type.equals("float") ) {
         return java::Float::parseFloat(text);
     }
-    if ( type == "int" ) {
+    if ( type.equals("int") ) {
         return java::Integer::parseInt(text);
     }
-    if ( type == "long" ) {
+    if ( type.equals("long") ) {
         return (double)java::Long::parseLong(text);
     }
     throw java::NumberFormatException(java::String("Unsupported type ") + type);
@@ -254,7 +254,7 @@ GenericEditor::findGetter(const ControlSpecification &specification) const
         reportMissingAccessor(specification, methodName + "()");
         return nullptr;
     }
-    if ( specification.getType() != accessor->getType() ) {
+    if ( !specification.getType().equals(accessor->getType()) ) {
         reportMissingAccessor(specification, methodName + "() returning " +
             specification.getType());
         return nullptr;
@@ -269,7 +269,7 @@ GenericEditor::findSetter(const ControlSpecification &specification) const
     const EntityControlAccessor *accessor =
         entity->getControlAccessor(specification.getName());
     if ( accessor == nullptr ||
-         specification.getType() != accessor->getType() ) {
+         !specification.getType().equals(accessor->getType()) ) {
         reportMissingAccessor(specification, methodName + "(" +
             specification.getType() + ")");
         return nullptr;

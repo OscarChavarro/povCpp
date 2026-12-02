@@ -106,7 +106,7 @@ Gizmo2DDrawList::getPrimitivesInDrawingOrder() const
     java::ArrayList<Primitive> overlays;
 
     for ( long i = 0; i < primitives.size(); i++ ) {
-        const Primitive& p = primitives[i];
+        const Primitive& p = primitives.get(i);
         if ( p.isOverlay() ) {
             overlays.add(p);
         }

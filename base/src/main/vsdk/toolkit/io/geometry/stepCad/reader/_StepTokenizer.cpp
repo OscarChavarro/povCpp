@@ -7,6 +7,7 @@
 #include "java/lang/IllegalArgumentException.h"
 #include "java/lang/Integer.h"
 #include "java/lang/NumberFormatException.h"
+#include "vsdk/toolkit/common/dataStructures/ArrayListStorage.h"
 
 const char* const _StepEntity::COMPLEX_NAME = "**COMPLEX**";
 
@@ -23,7 +24,7 @@ void _StepTokenizer::parse(java::InputStream* in, _StepEntityMap& outEntities)
         }
     }
     bytes.add('\0');
-    java::String text(bytes.data());
+    java::String text(ArrayListStorage::data(bytes));
 
     int dataStart = findSectionStart(text, "DATA;");
     int dataEnd = findSectionEnd(text, dataStart);

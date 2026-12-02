@@ -745,7 +745,7 @@ _Polygon2DWA* WeilerAthertonPolygonClipper::getSubjectPolyWA() { return subjectP
 
 void WeilerAthertonPolygonClipper::resetOutputPolygon(Polygon2D* polygon)
 {
-    for (long int i = 0; i < polygon->loops.size(); ++i) delete polygon->loops[i];
+    for (long int i = 0; i < polygon->loops.size(); ++i) delete polygon->loops.get(i);
     polygon->loops.clear();
     polygon->nextLoop();
 }

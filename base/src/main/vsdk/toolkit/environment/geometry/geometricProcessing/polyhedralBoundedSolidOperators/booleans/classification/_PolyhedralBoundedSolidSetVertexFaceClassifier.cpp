@@ -98,7 +98,7 @@ void Classifier::applyCoplanarRulesToVertexFaceNeighborhood(
     java::ArrayList<SectorOnFace> backup(nbr);
 
     for ( i = 0; i < nnbr; i++ ) {
-        he = nbr[i].sector;
+        he = nbr.get(i).sector;
         if ( he == nullptr || he->parentLoop == nullptr ||
              he->parentLoop->parentFace == nullptr ) {
             continue;
@@ -128,17 +128,17 @@ void Classifier::applyCoplanarRulesToVertexFaceNeighborhood(
             referencePlane->getNormal());
         if ( compareToZero(d) == 1 ) {
             if ( BvsA != 0 ) {
-                nbr[i].classification = classFor(op, true);
-                nbr[(i + 1) % nnbr].classification = classFor(op, true);
+                nbr.get(i).classification = classFor(op, true);
+                nbr.get((i + 1) % nnbr).classification = classFor(op, true);
             }
             else {
-                nbr[i].classification = classFor(op, false);
-                nbr[(i + 1) % nnbr].classification = classFor(op, false);
+                nbr.get(i).classification = classFor(op, false);
+                nbr.get((i + 1) % nnbr).classification = classFor(op, false);
             }
         }
         else {
-            nbr[i].classification = classFor(op, true);
-            nbr[(i + 1) % nnbr].classification = classFor(op, true);
+            nbr.get(i).classification = classFor(op, true);
+            nbr.get((i + 1) % nnbr).classification = classFor(op, true);
         }
 
         traceCoplanarTangential(
@@ -147,13 +147,13 @@ void Classifier::applyCoplanarRulesToVertexFaceNeighborhood(
             " face=" + java::String::valueOf(referenceFace->id) +
             " localFace=" + java::String::valueOf(localFace->id) +
             " sectorIndex=" + java::String::valueOf(i) +
-            " class=" + java::String::valueOf(nbr[i].classification));
+            " class=" + java::String::valueOf(nbr.get(i).classification));
     }
 
     size_t ins = 0;
     size_t outs = 0;
     for ( i = 0; i < nnbr; i++ ) {
-        if ( nbr[i].classification == OnSector::OUT ) {
+        if ( nbr.get(i).classification == OnSector::OUT ) {
             outs++;
         }
         else {
@@ -162,7 +162,7 @@ void Classifier::applyCoplanarRulesToVertexFaceNeighborhood(
     }
     if ( outs == nnbr || ins == nnbr ) {
         for ( i = 0; i < nnbr; i++ ) {
-            nbr[i].classification = backup[i].classification;
+            nbr.get(i).classification = backup.get(i).classification;
         }
     }
 }
@@ -201,7 +201,7 @@ java::ArrayList<Classifier::SectorOnFace> Classifier::vertexFaceGetNeighborhood(
             vtx, *referencePlane);
     int i;
     for ( i = 0; i < neighborSectorsInfo.size(); i++ ) {
-        neighborSectorsInfo[i].referencePlane = referencePlane;
+        neighborSectorsInfo.get(i).referencePlane = referencePlane;
     }
     return neighborSectorsInfo;
 }
@@ -227,8 +227,8 @@ void Classifier::printNbr(const java::ArrayList<SectorOnFace>& neighborSectorsIn
 {
     size_t i;
 
-    for ( i = 0; i < neighborSectorsInfo.size(); i++ ) {
-        printf("    . %s\n", neighborSectorsInfo[i].toString().c_str());
+    for ( i = 0; i < static_cast<size_t>(neighborSectorsInfo.size()); i++ ) {
+        printf("    . %s\n", neighborSectorsInfo.get(i).toString().c_str());
     }
 }
 
@@ -236,8 +236,8 @@ bool Classifier::inplaneEdgesOn(const java::ArrayList<SectorOnFace>& nbr)
 {
     size_t i;
 
-    for ( i = 0; i < nbr.size(); i++ ) {
-        if ( nbr[i].situation == SectorOnFace::INPLANE_EDGE ) {
+    for ( i = 0; i < static_cast<size_t>(nbr.size()); i++ ) {
+        if ( nbr.get(i).situation == SectorOnFace::INPLANE_EDGE ) {
             return true;
         }
     }
@@ -253,8 +253,8 @@ void Classifier::vertexFaceReclassifyOnEdges(java::ArrayList<SectorOnFace>& nbr,
 {
     size_t i;
 
-    for ( i = 0; i < nbr.size(); i++ ) {
-        nbr[i].applyRules(op);
+    for ( i = 0; i < static_cast<size_t>(nbr.size()); i++ ) {
+        nbr.get(i).applyRules(op);
     }
 }
 
@@ -304,20 +304,20 @@ void Classifier::vertexFaceInsertNullEdges(java::ArrayList<SectorOnFace>& nbr,
     }
 
     i = 0;
-    while ( !(isInClass(nbr[i].classification) && isOutClass(nbr[(i + 1) % nnbr].classification)) ) {
+    while ( !(isInClass(nbr.get(i).classification) && isOutClass(nbr.get((i + 1) % nnbr).classification)) ) {
         i++;
         if ( i >= nnbr ) {
             return;
         }
     }
     start = i;
-    head = nbr[i].sector;
+    head = nbr.get(i).sector;
 
     while ( true ) {
-        while ( !(isOutClass(nbr[i].classification) && isInClass(nbr[(i + 1) % nnbr].classification)) ) {
+        while ( !(isOutClass(nbr.get(i).classification) && isInClass(nbr.get((i + 1) % nnbr).classification)) ) {
             i = (i + 1) % nnbr;
         }
-        tail = nbr[i].sector;
+        tail = nbr.get(i).sector;
 
         if ( (debugFlags & DEBUG_03_VERTEX_FACE_CLASSIFIER) != 0x00 &&
              (debugFlags & DEBUG_99_SHOW_OPERATIONS) != 0x00 ) {
@@ -345,7 +345,7 @@ void Classifier::vertexFaceInsertNullEdges(java::ArrayList<SectorOnFace>& nbr,
 
         makeRing(f, v, BvsA, inSolidA, inSolidB);
 
-        while ( !(isInClass(nbr[i].classification) && isOutClass(nbr[(i + 1) % nnbr].classification)) ) {
+        while ( !(isInClass(nbr.get(i).classification) && isOutClass(nbr.get((i + 1) % nnbr).classification)) ) {
             i = (i + 1) % nnbr;
             if ( i == start ) {
                 return;
@@ -355,7 +355,7 @@ void Classifier::vertexFaceInsertNullEdges(java::ArrayList<SectorOnFace>& nbr,
         // edge. The previous lmev moved the old head to the new
         // vertex, so reusing it would split the wrong vertex when the
         // neighbourhood alternates more than once (B-03).
-        head = nbr[i].sector;
+        head = nbr.get(i).sector;
     }
 }
 
@@ -393,8 +393,8 @@ void Classifier::vertexFaceClassify(_PolyhedralBoundedSolidVertex* v,
     vertexFaceReclassifyOnSectors(nbr, f, reclassifyPlane, BvsA, op);
 
     size_t i;
-    for ( i = 0; i < nbr.size(); i++ ) {
-        nbr[i].updateLabel(BvsA);
+    for ( i = 0; i < static_cast<size_t>(nbr.size()); i++ ) {
+        nbr.get(i).updateLabel(BvsA);
     }
 
     if ( (debugFlags & DEBUG_03_VERTEX_FACE_CLASSIFIER) != 0x00 ) {

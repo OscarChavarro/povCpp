@@ -34,12 +34,14 @@ java::String Fuzz::Summary::byOutcomeText() const
 {
     java::String text("{");
     long i;
-    for ( i = 0; i < byOutcome.size(); i++ ) {
+    java::ArrayList<java::String > byOutcomeKeys(byOutcome.keySet());
+    java::ArrayList<int > byOutcomeValues = byOutcome.values();
+    for ( i = 0; i < byOutcomeKeys.size(); i++ ) {
         if ( i > 0 ) {
             text += ", ";
         }
-        text += byOutcome.getKey(i) + "=" +
-            java::String::valueOf(byOutcome.getValue(i));
+        text += byOutcomeKeys.get(i) + "=" +
+            java::String::valueOf(byOutcomeValues.get(i));
     }
     return text + "}";
 }
@@ -67,7 +69,7 @@ Fuzz::Summary Fuzz::runFamily(Family family)
         summary.total++;
         java::String key = firstWord(outcome);
         summary.byOutcome.put(key, summary.byOutcome.getOrDefault(key, 0) + 1);
-        if ( outcome == "OK" ) {
+        if ( outcome.equals("OK") ) {
             summary.correct++;
         }
         else {

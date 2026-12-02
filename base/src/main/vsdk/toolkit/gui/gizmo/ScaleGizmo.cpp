@@ -367,7 +367,7 @@ int ScaleGizmo::pickElement(const Ray& ray) const
         double t;
 
         if ( rayTriangleT(ray.getOrigin(), ray.getDirection(),
-                          triangles[k], triangles[k + 1], triangles[k + 2],
+                          triangles.get(k), triangles.get(k + 1), triangles.get(k + 2),
                           &t) &&
              t < nearestDistance ) {
             nearestDistance = t;
@@ -636,7 +636,7 @@ bool ScaleGizmo::processKeyPressedEvent(const KeyEvent& keyEvent)
             java::ArrayList<double> values = inputGizmo.getValuesWithEdits();
 
             inputGizmo.cancelEditing();
-            scale = Vector3Dd(values[0], values[1], values[2]);
+            scale = Vector3Dd(values.get(0), values.get(1), values.get(2));
             return true;
         }
         return false;

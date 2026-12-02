@@ -19,7 +19,7 @@ FramebufferFileDialog::FramebufferFileDialog(const java::String &text, bool savi
 
 FramebufferFileDialog::~FramebufferFileDialog() {
     for (long i = 0; i < filters.size(); i++) {
-        delete filters[i];
+        delete filters.get(i);
     }
 }
 
@@ -66,7 +66,7 @@ FramebufferFileDialog::normalize(const java::String &path) {
     }
     java::String result("");
     for (long partIndex = 0; partIndex < parts.size(); partIndex++) {
-        const java::String &part = parts[partIndex];
+        const java::String &part = parts.get(partIndex);
         result += "/";
         result += part;
     }
@@ -78,7 +78,7 @@ FramebufferFileDialog::filterText() const {
     if (filterIndex < 0 || filters.size() == 0) {
         return filterLabel + " *";
     }
-    return filterLabel + " " + filters[filterIndex]->description();
+    return filterLabel + " " + filters.get(filterIndex)->description();
 }
 
 java::String
@@ -92,13 +92,13 @@ FramebufferFileDialog::resolve(const java::String &name) const {
 static void
 sortNames(java::ArrayList<java::String> &names) {
     for (int i = 1; i < (int)names.size(); i++) {
-        java::String value = names[i];
+        java::String value = names.get(i);
         int k = i - 1;
-        while (k >= 0 && names[k] > value) {
-            names[k + 1] = names[k];
+        while (k >= 0 && names.get(k).compareTo(value) > 0) {
+            names.get(k + 1) = names.get(k);
             k--;
         }
-        names[k + 1] = value;
+        names.get(k + 1) = value;
     }
 }
 
@@ -116,7 +116,7 @@ FramebufferFileDialog::fill() {
         bool directory = java::File(path).isDirectory();
         if (directory) {
             folders.add(name);
-        } else if (filterIndex < 0 || filters[filterIndex]->accepts(path, false)) {
+        } else if (filterIndex < 0 || filters.get(filterIndex)->accepts(path, false)) {
             files.add(name);
         }
     }
@@ -127,11 +127,11 @@ FramebufferFileDialog::fill() {
         entries->add("../", 0, PARENT_ROW);
     }
     for (long nameIndex = 0; nameIndex < folders.size(); nameIndex++) {
-        const java::String &name = folders[nameIndex];
+        const java::String &name = folders.get(nameIndex);
         entries->add(name + "/", 0, FOLDER_ROW);
     }
     for (long nameIndex = 0; nameIndex < files.size(); nameIndex++) {
-        const java::String &name = files[nameIndex];
+        const java::String &name = files.get(nameIndex);
         entries->add(name, 0, FILE_ROW);
     }
     folderText->setText(folder);

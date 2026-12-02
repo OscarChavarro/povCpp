@@ -124,7 +124,7 @@ java::String Classifier::summarizeSector(const VertexVertexClassificationData& d
     if ( index < 0 || index >= (int)data.sectors.size() ) {
         return "sector[idx=" + java::String::valueOf(index) + "]=<out>";
     }
-    const OnSector& sector = data.sectors[(size_t)index];
+    const OnSector& sector = data.sectors.get((size_t)index);
     return "sector[idx=" + java::String::valueOf(index) +
         ",intersect=" + booleanName(sector.intersect) +
         ",sectA=" + java::String::valueOf(sector.secta) +
@@ -133,8 +133,8 @@ java::String Classifier::summarizeSector(const VertexVertexClassificationData& d
         ",s2a=" + labelSectorState(sector.s2a) +
         ",s1b=" + labelSectorState(sector.s1b) +
         ",s2b=" + labelSectorState(sector.s2b) +
-        ",hea=" + summarizeHalfEdge(data.nba[(size_t)sector.secta].he) +
-        ",heb=" + summarizeHalfEdge(data.nbb[(size_t)sector.sectb].he) +
+        ",hea=" + summarizeHalfEdge(data.nba.get((size_t)sector.secta).he) +
+        ",heb=" + summarizeHalfEdge(data.nbb.get((size_t)sector.sectb).he) +
         "]";
 }
 
@@ -189,12 +189,12 @@ _PolyhedralBoundedSolidHalfEdge* Classifier::selectAlternativeBHalfEdge(
     nextsectb = (sectb == nbbSize - 1) ? 0 : sectb + 1;
     prevsectb = (sectb == 0) ? nbbSize - 1 : sectb - 1;
 
-    candidate = data.nbb[(size_t)nextsectb].he;
+    candidate = data.nbb.get((size_t)nextsectb).he;
     if ( candidate != nullptr && candidate != avoid ) {
         return candidate;
     }
 
-    candidate = data.nbb[(size_t)prevsectb].he;
+    candidate = data.nbb.get((size_t)prevsectb).he;
     if ( candidate != nullptr && candidate != avoid ) {
         return candidate;
     }
@@ -211,8 +211,8 @@ _PolyhedralBoundedSolidHalfEdge* Classifier::resolveBEndpointCandidate(
     _PolyhedralBoundedSolidHalfEdge* avoid;
     _PolyhedralBoundedSolidHalfEdge* alternative;
 
-    const OnSector& sector = data.sectors[(size_t)sectorIndex];
-    candidate = data.nbb[(size_t)sector.sectb].he;
+    const OnSector& sector = data.sectors.get((size_t)sectorIndex);
+    candidate = data.nbb.get((size_t)sector.sectb).he;
     avoid = selectHb1 ? hb2 : hb1;
 
     if ( candidate != nullptr &&
@@ -243,19 +243,19 @@ void Classifier::traceIntersectingSectorsSnapshot(
         return;
     }
 
-    for ( idx = 0; idx < data.sectors.size(); idx++ ) {
-        if ( !data.sectors[idx].intersect ) {
+    for ( idx = 0; idx < static_cast<size_t>(data.sectors.size()); idx++ ) {
+        if ( !data.sectors.get(idx).intersect ) {
             continue;
         }
         traceCoplanarTangential(
             "  sector idx=" + java::String::valueOf(idx) +
             " cursor=" + java::String::valueOf(cursor) +
-            " sectA=" + java::String::valueOf(data.sectors[idx].secta) +
-            " sectB=" + java::String::valueOf(data.sectors[idx].sectb) +
-            " s1a=" + java::String::valueOf(data.sectors[idx].s1a) +
-            " s2a=" + java::String::valueOf(data.sectors[idx].s2a) +
-            " s1b=" + java::String::valueOf(data.sectors[idx].s1b) +
-            " s2b=" + java::String::valueOf(data.sectors[idx].s2b));
+            " sectA=" + java::String::valueOf(data.sectors.get(idx).secta) +
+            " sectB=" + java::String::valueOf(data.sectors.get(idx).sectb) +
+            " s1a=" + java::String::valueOf(data.sectors.get(idx).s1a) +
+            " s2a=" + java::String::valueOf(data.sectors.get(idx).s2a) +
+            " s1b=" + java::String::valueOf(data.sectors.get(idx).s1b) +
+            " s2b=" + java::String::valueOf(data.sectors.get(idx).s2b));
     }
 }
 
@@ -640,22 +640,22 @@ _PolyhedralBoundedSolidHalfEdge* Classifier::selectMissingEndpoint(
     size_t i;
 
     fallback = nullptr;
-    for ( i = 0; i < data.sectors.size(); i++ ) {
+    for ( i = 0; i < static_cast<size_t>(data.sectors.size()); i++ ) {
         _PolyhedralBoundedSolidHalfEdge* candidate;
         bool containsState;
 
-        const OnSector& sector = data.sectors[i];
+        const OnSector& sector = data.sectors.get(i);
         if ( !sector.intersect ) {
             continue;
         }
 
         if ( fromSolidA ) {
             containsState = sectorContainsAState(sector, wantedState);
-            candidate = data.nba[(size_t)sector.secta].he;
+            candidate = data.nba.get((size_t)sector.secta).he;
         }
         else {
             containsState = sectorContainsBState(sector, wantedState);
-            candidate = data.nbb[(size_t)sector.sectb].he;
+            candidate = data.nbb.get((size_t)sector.sectb).he;
         }
 
         if ( !containsState ) {
@@ -729,12 +729,12 @@ void Classifier::vertexVertexInsertNullEdges(_SetOperationContext& ctx,
     int count = 0;
 
     for ( i = 0; i < n; i++ ) {
-        if ( data.sectors[i].intersect ) count++;
+        if ( data.sectors.get(i).intersect ) count++;
     }
 
     if ( count == 0 && n > 0 ) {
-        ha1 = data.nba[(size_t)data.sectors[0].secta].he;
-        hb1 = data.nbb[(size_t)data.sectors[0].sectb].he;
+        ha1 = data.nba.get((size_t)data.sectors.get(0).secta).he;
+        hb1 = data.nbb.get((size_t)data.sectors.get(0).sectb).he;
     }
 
     traceCoplanarTangential(
@@ -748,24 +748,24 @@ void Classifier::vertexVertexInsertNullEdges(_SetOperationContext& ctx,
         if ( i >= n ) {
             return;
         }
-        while ( !data.sectors[i].intersect ) {
+        while ( !data.sectors.get(i).intersect ) {
             i++;
             if ( i == n ) {
                 return;
             }
         }
-        if ( data.sectors[i].s1a == OnSector::OUT ) {
-            ha1 = data.nba[(size_t)data.sectors[i].secta].he;
+        if ( data.sectors.get(i).s1a == OnSector::OUT ) {
+            ha1 = data.nba.get((size_t)data.sectors.get(i).secta).he;
         }
         else {
-            ha2 = data.nba[(size_t)data.sectors[i].secta].he;
+            ha2 = data.nba.get((size_t)data.sectors.get(i).secta).he;
         }
-        if ( data.sectors[i].s1b == OnSector::IN ) {
-            hb1 = data.nbb[(size_t)data.sectors[i].sectb].he;
+        if ( data.sectors.get(i).s1b == OnSector::IN ) {
+            hb1 = data.nbb.get((size_t)data.sectors.get(i).sectb).he;
             i++;
         }
         else {
-            hb2 = data.nbb[(size_t)data.sectors[i].sectb].he;
+            hb2 = data.nbb.get((size_t)data.sectors.get(i).sectb).he;
             i++;
         }
 
@@ -773,24 +773,24 @@ void Classifier::vertexVertexInsertNullEdges(_SetOperationContext& ctx,
         if ( i >= n ) {
             return;
         }
-        while ( !data.sectors[i].intersect ) {
+        while ( !data.sectors.get(i).intersect ) {
             i++;
             if ( i == n ) {
                 return;
             }
         }
-        if ( data.sectors[i].s1a == OnSector::OUT ) {
-            ha1 = data.nba[(size_t)data.sectors[i].secta].he;
+        if ( data.sectors.get(i).s1a == OnSector::OUT ) {
+            ha1 = data.nba.get((size_t)data.sectors.get(i).secta).he;
         }
         else {
-            ha2 = data.nba[(size_t)data.sectors[i].secta].he;
+            ha2 = data.nba.get((size_t)data.sectors.get(i).secta).he;
         }
-        if ( data.sectors[i].s1b == OnSector::IN ) {
-            hb1 = data.nbb[(size_t)data.sectors[i].sectb].he;
+        if ( data.sectors.get(i).s1b == OnSector::IN ) {
+            hb1 = data.nbb.get((size_t)data.sectors.get(i).sectb).he;
             i++;
         }
         else {
-            hb2 = data.nbb[(size_t)data.sectors[i].sectb].he;
+            hb2 = data.nbb.get((size_t)data.sectors.get(i).sectb).he;
             i++;
         }
 
@@ -808,7 +808,7 @@ void Classifier::vertexVertexInsertNullEdges(_SetOperationContext& ctx,
             size_t j;
 
             for ( j = 0; j < n; j++ ) {
-                data.sectors[j].intersect = false;
+                data.sectors.get(j).intersect = false;
             }
             if ( (debugFlags & DEBUG_04_VERTEX_VERTEX_CLASSIFIER) != 0x00 ) {
                 printf("    . Incomplete coplanar pairing, skipping split\n");
@@ -897,9 +897,9 @@ void Classifier::setOpClassify(_SetOperationContext& ctx, int op,
         printf("VERTICES OF {A} TOUCHING FACES ON {B} (sonva array of %zu matches)\n", ctx.sonva.size());
     }
 
-    for ( i = 0; i < ctx.sonva.size(); i++ ) {
+    for ( i = 0; i < static_cast<size_t>(ctx.sonva.size()); i++ ) {
         _PolyhedralBoundedSolidSetVertexFaceClassifier classifier;
-        classifier.classify(ctx.sonva[i].v, ctx.sonva[i].f, op, 0, debugFlags,
+        classifier.classify(ctx.sonva.get(i).v, ctx.sonva.get(i).f, op, 0, debugFlags,
             &ctx.sonea, &ctx.soneb, inSolidA, inSolidB);
     }
 
@@ -908,9 +908,9 @@ void Classifier::setOpClassify(_SetOperationContext& ctx, int op,
         printf("VERTICES OF {B} TOUCHING FACES ON {A} (sonvb array of %zu matches):\n", ctx.sonvb.size());
     }
 
-    for ( i = 0; i < ctx.sonvb.size(); i++ ) {
+    for ( i = 0; i < static_cast<size_t>(ctx.sonvb.size()); i++ ) {
         _PolyhedralBoundedSolidSetVertexFaceClassifier classifier;
-        classifier.classify(ctx.sonvb[i].v, ctx.sonvb[i].f, op, 1, debugFlags,
+        classifier.classify(ctx.sonvb.get(i).v, ctx.sonvb.get(i).f, op, 1, debugFlags,
             &ctx.sonea, &ctx.soneb, inSolidA, inSolidB);
     }
 
@@ -919,7 +919,7 @@ void Classifier::setOpClassify(_SetOperationContext& ctx, int op,
         printf("VERTEX-VERTEX PAIRS (sonvv array of %zu pairs):\n", ctx.sonvv.size());
     }
 
-    for ( i = 0; i < ctx.sonvv.size(); i++ ) {
-        vertexVertexClassify(ctx, ctx.sonvv[i].va, ctx.sonvv[i].vb, op, inSolidA, inSolidB);
+    for ( i = 0; i < static_cast<size_t>(ctx.sonvv.size()); i++ ) {
+        vertexVertexClassify(ctx, ctx.sonvv.get(i).va, ctx.sonvv.get(i).vb, op, inSolidA, inSolidB);
     }
 }

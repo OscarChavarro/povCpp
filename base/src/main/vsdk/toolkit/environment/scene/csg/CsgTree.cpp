@@ -8,7 +8,7 @@ CsgTree::~CsgTree() {}
 CsgOperation CsgTree::getOperation() const { return operation; }
 long int CsgTree::getOperandCount() const { return operands.size(); }
 const CsgOperandView* CsgTree::getOperand(long int index) const
-{ return index < 0 || index >= operands.size() ? nullptr : operands[index]; }
+{ return index < 0 || index >= operands.size() ? nullptr : operands.get(index); }
 bool CsgTree::canAttach(const CsgOperandView& operand) const
 {
     const CsgExpression* child = operand.getChildExpression();
@@ -17,11 +17,11 @@ bool CsgTree::canAttach(const CsgOperandView& operand) const
     java::ArrayList<const CsgExpression*> visited;
     if (!pending.add(child)) return false;
     for (long int i = 0; i < pending.size(); ++i) {
-        const CsgExpression* current = pending[i];
+        const CsgExpression* current = pending.get(i);
         if (current == static_cast<const CsgExpression*>(this)) return false;
         bool known = false;
         for (long int j = 0; j < visited.size(); ++j) {
-            if (visited[j] == current) { known = true; break; }
+            if (visited.get(j) == current) { known = true; break; }
         }
         if (known) continue;
         if (!visited.add(current)) return false;

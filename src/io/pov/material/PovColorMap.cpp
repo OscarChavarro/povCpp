@@ -6,9 +6,9 @@ PovColorMap::PovColorMap() {
 
 PovColorMap::~PovColorMap() {
     for (long int i = 0; i < _spans.size(); i++) {
-        if (_spans[i] != nullptr) {
-            delete _spans[i];
-            _spans[i] = nullptr;
+        if (_spans.get(i) != nullptr) {
+            delete _spans.get(i);
+            _spans.get(i) = nullptr;
         }
     }
     _spans.clear();

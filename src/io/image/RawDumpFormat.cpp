@@ -101,7 +101,7 @@ RawDumpFormat::open(char *name, int *w, int *h, int bufferSize, int openMode, in
             if (located == nullptr) {
                 return 0;
             }
-            inputStream = new java::FileInputStream(located->getPath().toCString());
+            inputStream = new java::FileInputStream(located->getPath().c_str());
             delete located;
         }
         *w = PersistenceElement::readSignedShortLE(*inputStream);

@@ -1,44 +1,41 @@
-#include "java/lang/String.h"
 #include <cstdlib>
 #include <cstring>
 
+#include "java/lang/String.h"
 #include "java/io/InputStream.h"
 #include "java/io/OutputStream.h"
 #include "java/net/Socket.h"
-#include "java/net/WebSocket.h"
-
-namespace java {
-namespace net {
+#include "vsdk/toolkit/io/network/WebSocketClient.h"
 
 static int findText(const java::String& text, const char* needle, int fromIndex = 0)
 {
     const char* base = text.c_str();
     const char* p = std::strstr(base + fromIndex, needle);
     if ( p == 0 ) {
-        return java::String::npos;
+        return -1;
     }
     return static_cast<int>(p - base);
 }
 
-WebSocket::WebSocket(Socket* socket)
-    : socket_(socket), open_(socket != 0 && socket->isConnected())
+WebSocketClient::WebSocketClient(java::net::Socket* socket)
+    : socket(socket), open(socket != 0 && socket->isConnected())
 {
 }
 
-WebSocket::~WebSocket()
+WebSocketClient::~WebSocketClient()
 {
     close();
-    delete socket_;
+    delete socket;
 }
 
-WebSocket* WebSocket::connect(const java::String& serviceUrl)
+WebSocketClient* WebSocketClient::connect(const java::String& serviceUrl)
 {
     ParsedUrl url;
     if ( !parseUrl(serviceUrl, &url) ) {
         return 0;
     }
 
-    Socket* socket = new Socket(url.host, url.port);
+    java::net::Socket* socket = new java::net::Socket(url.host, url.port);
     if ( !socket->isConnected() ) {
         delete socket;
         return 0;
@@ -56,18 +53,18 @@ WebSocket* WebSocket::connect(const java::String& serviceUrl)
         return 0;
     }
 
-    return new WebSocket(socket);
+    return new WebSocketClient(socket);
 }
 
-bool WebSocket::readText(java::String* outPayload)
+bool WebSocketClient::readText(java::String* outPayload)
 {
-    if ( socket_ == 0 || !open_ || outPayload == 0 ) {
+    if ( socket == 0 || !open || outPayload == 0 ) {
         return false;
     }
 
     unsigned char header[2];
-    if ( !readExact(socket_, header, 2) ) {
-        open_ = false;
+    if ( !readExact(socket, header, 2) ) {
+        open = false;
         return false;
     }
 
@@ -77,16 +74,16 @@ bool WebSocket::readText(java::String* outPayload)
 
     if ( payloadLen == 126 ) {
         unsigned char ext[2];
-        if ( !readExact(socket_, ext, 2) ) {
-            open_ = false;
+        if ( !readExact(socket, ext, 2) ) {
+            open = false;
             return false;
         }
         payloadLen = (static_cast<unsigned long long>(ext[0]) << 8) | ext[1];
     }
     else if ( payloadLen == 127 ) {
         unsigned char ext[8];
-        if ( !readExact(socket_, ext, 8) ) {
-            open_ = false;
+        if ( !readExact(socket, ext, 8) ) {
+            open = false;
             return false;
         }
         payloadLen = 0;
@@ -96,23 +93,23 @@ bool WebSocket::readText(java::String* outPayload)
     }
 
     unsigned char mask[4] = {0, 0, 0, 0};
-    if ( masked && !readExact(socket_, mask, 4) ) {
-        open_ = false;
+    if ( masked && !readExact(socket, mask, 4) ) {
+        open = false;
         return false;
     }
 
     if ( opcode == 8 ) {
-        open_ = false;
+        open = false;
         return false;
     }
     if ( opcode != 1 || payloadLen > 1024 * 1024 ) {
-        return discard(socket_, payloadLen);
+        return discard(socket, payloadLen);
     }
 
     char* payload = new char[static_cast<size_t>(payloadLen) + 1];
-    if ( !readExact(socket_, reinterpret_cast<unsigned char*>(payload), static_cast<int>(payloadLen)) ) {
+    if ( !readExact(socket, reinterpret_cast<unsigned char*>(payload), static_cast<int>(payloadLen)) ) {
         delete[] payload;
-        open_ = false;
+        open = false;
         return false;
     }
     for ( unsigned long long i = 0; i < payloadLen; i++ ) {
@@ -126,20 +123,20 @@ bool WebSocket::readText(java::String* outPayload)
     return true;
 }
 
-void WebSocket::close()
+void WebSocketClient::close()
 {
-    open_ = false;
-    if ( socket_ != 0 ) {
-        socket_->close();
+    open = false;
+    if ( socket != 0 ) {
+        socket->close();
     }
 }
 
-bool WebSocket::isOpen() const
+bool WebSocketClient::isOpen() const
 {
-    return open_;
+    return open;
 }
 
-bool WebSocket::parseUrl(const java::String& url, ParsedUrl* outUrl)
+bool WebSocketClient::parseUrl(const java::String& url, ParsedUrl* outUrl)
 {
     const char* prefix = "ws://";
     if ( !extractStringPrefix(url, prefix) ) {
@@ -147,29 +144,29 @@ bool WebSocket::parseUrl(const java::String& url, ParsedUrl* outUrl)
     }
 
     int hostStart = 5;
-    int pathStart = url.find('/', hostStart);
-    java::String hostPort = pathStart == java::String::npos ?
-        url.substr(hostStart) : url.substr(hostStart, pathStart - hostStart);
-    outUrl->path = pathStart == java::String::npos ? java::String("/") : url.substr(pathStart);
+    int pathStart = url.indexOf('/', hostStart);
+    java::String hostPort = pathStart == -1 ?
+        url.substring(hostStart) : url.substring(hostStart, hostStart + (pathStart - hostStart));
+    outUrl->path = pathStart == -1 ? java::String("/") : url.substring(pathStart);
 
-    int colon = hostPort.find(':');
-    if ( colon == java::String::npos ) {
+    int colon = hostPort.indexOf(':');
+    if ( colon == -1 ) {
         outUrl->host = hostPort;
         outUrl->port = 80;
     }
     else {
-        outUrl->host = hostPort.substr(0, colon);
-        outUrl->port = std::atoi(hostPort.substr(colon + 1).c_str());
+        outUrl->host = hostPort.substring(0, colon);
+        outUrl->port = std::atoi(hostPort.substring(colon + 1).c_str());
     }
     return !outUrl->host.isEmpty() && outUrl->port > 0;
 }
 
-bool WebSocket::extractStringPrefix(const java::String& text, const char* prefix)
+bool WebSocketClient::extractStringPrefix(const java::String& text, const char* prefix)
 {
     return findText(text, prefix) == 0;
 }
 
-bool WebSocket::readHttpHeader(Socket* socket, java::String* outHeader)
+bool WebSocketClient::readHttpHeader(java::net::Socket* socket, java::String* outHeader)
 {
     char buffer[8192];
     int n = 0;
@@ -190,7 +187,7 @@ bool WebSocket::readHttpHeader(Socket* socket, java::String* outHeader)
     return true;
 }
 
-bool WebSocket::sendHandshake(Socket* socket, const ParsedUrl& url)
+bool WebSocketClient::sendHandshake(java::net::Socket* socket, const ParsedUrl& url)
 {
     java::String request = java::String("GET ") + url.path + " HTTP/1.1\r\n"
         + "Host: " + url.host + "\r\n"
@@ -204,10 +201,10 @@ bool WebSocket::sendHandshake(Socket* socket, const ParsedUrl& url)
     output->flush();
 
     java::String response;
-    return readHttpHeader(socket, &response) && findText(response, "101") != java::String::npos;
+    return readHttpHeader(socket, &response) && findText(response, "101") != -1;
 }
 
-bool WebSocket::readExact(Socket* socket, unsigned char* buffer, int length)
+bool WebSocketClient::readExact(java::net::Socket* socket, unsigned char* buffer, int length)
 {
     int done = 0;
     java::InputStream* input = socket->getInputStream();
@@ -221,7 +218,7 @@ bool WebSocket::readExact(Socket* socket, unsigned char* buffer, int length)
     return true;
 }
 
-bool WebSocket::discard(Socket* socket, unsigned long long length)
+bool WebSocketClient::discard(java::net::Socket* socket, unsigned long long length)
 {
     unsigned char buffer[512];
     while ( length > 0 ) {
@@ -234,5 +231,3 @@ bool WebSocket::discard(Socket* socket, unsigned long long length)
     return true;
 }
 
-} // net
-} // java

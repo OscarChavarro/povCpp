@@ -58,7 +58,7 @@ GifFormat::readGifImage(IndexedColorImageHDRUncompressed *image, const char *fil
     {
         java::File * const located = locator.locate(filename);
         if (located != nullptr) {
-            gif.setBitStream(new java::FileInputStream(located->getPath().toCString()));
+            gif.setBitStream(new java::FileInputStream(located->getPath().c_str()));
             delete located;
         }
     }

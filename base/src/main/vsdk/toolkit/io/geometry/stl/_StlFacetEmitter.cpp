@@ -29,7 +29,7 @@ void _StlFacetEmitter::writeBinaryStl(java::OutputStream& outputStream,
     PersistenceElement::writeLongLE(outputStream, (long)facets.size());
 
     for ( i = 0; i < (int)facets.size(); i++ ) {
-        const Facet& facet = facets[i];
+        const Facet& facet = facets.get(i);
         writeVector(outputStream, facet.normal, 1.0, "normal", i);
         writeVector(outputStream, facet.vertex0, scaleFactor, "vertex a", i);
         writeVector(outputStream, facet.vertex1, scaleFactor, "vertex b", i);

@@ -442,9 +442,9 @@ QuadMesh* ParametricBiCubicPatch::exportToQuadMesh()
             Vector3Dd p;
             evaluate(p, s, (double)j / steps);
             index = i*n + j;
-            positions[3*index] = p.x();
-            positions[3*index+1] = p.y();
-            positions[3*index+2] = p.z();
+            positions.get(3*index) = p.x();
+            positions.get(3*index+1) = p.y();
+            positions.get(3*index+2) = p.z();
         }
     }
     mesh->initQuadArrays(steps*steps);

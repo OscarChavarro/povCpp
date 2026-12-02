@@ -6,6 +6,7 @@
 #include "vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/PolyhedralBoundedSolidModeler.h"
 #include "vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/booleans/_PolyhedralBoundedSolidSetOperator.h"
 #include "vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/PolyhedralBoundedSolid.h"
+#include "vsdk/toolkit/common/dataStructures/ArrayListStorage.h"
 #include "BooleanOracleFuzz.h"
 #include "CsgSampleCorpusFixtures.h"
 #include "PolyhedralBoundedSolidVolumeOracle.h"
@@ -38,7 +39,7 @@ java::String join(const java::ArrayList<java::String>& list)
         if ( i > 0 ) {
             text += ", ";
         }
-        text += list[i];
+        text += list.get(i);
     }
     return text + "]";
 }
@@ -153,7 +154,7 @@ TEST_P(SetOpConnectRingInvariantCorpusTest, ReferencePairSetOpReachesConnectRing
     bool bMinusA = row.operation == Fuzz::B_MINUS_A;
     try {
         PolyhedralBoundedSolid* result = Modeler::setOp(
-            bMinusA ? p[1] : p[0], bMinusA ? p[0] : p[1],
+            bMinusA ? p.get(1) : p.get(0), bMinusA ? p.get(0) : p.get(1),
             bMinusA ? (int)Modeler::SUBTRACT : row.operation, false, true, false);
         delete result;
     }
@@ -163,12 +164,13 @@ TEST_P(SetOpConnectRingInvariantCorpusTest, ReferencePairSetOpReachesConnectRing
     }
     assertViolationsEmpty(java::String(csgSampleCorpusName(row.sample)) +
         " " + Fuzz::opName(row.operation));
-    delete p[0];
-    delete p[1];
+    delete p.get(0);
+    delete p.get(1);
 }
 
 INSTANTIATE_TEST_SUITE_P(Corpus, SetOpConnectRingInvariantCorpusTest,
-    ::testing::ValuesIn(CORPUS_CASES.begin(), CORPUS_CASES.end()),
+    ::testing::ValuesIn(ArrayListStorage::data(CORPUS_CASES),
+        ArrayListStorage::data(CORPUS_CASES) + CORPUS_CASES.size()),
     [](const ::testing::TestParamInfo<CorpusCase>& info) {
         return std::string(csgSampleCorpusName(info.param.sample)) + "_op" +
             std::to_string(info.param.operation);
@@ -187,7 +189,8 @@ TEST_P(SetOpConnectRingInvariantSectionTest, SectionRingInsideAFaceSetOpRingInva
 }
 
 INSTANTIATE_TEST_SUITE_P(SectionRings, SetOpConnectRingInvariantSectionTest,
-    ::testing::ValuesIn(SECTION_RING_CASES.begin(), SECTION_RING_CASES.end()),
+    ::testing::ValuesIn(ArrayListStorage::data(SECTION_RING_CASES),
+        ArrayListStorage::data(SECTION_RING_CASES) + SECTION_RING_CASES.size()),
     [](const ::testing::TestParamInfo<SectionRingCase>& info) {
         std::string name(info.param.name);
         for ( char& c : name ) {

@@ -49,7 +49,7 @@ const WidgetDialogElement* WidgetDialogElement::findAction(
         return this;
     }
     for ( int i = 0; i < (int)children.size(); i++ ) {
-        const WidgetDialogElement* found = children[i].findAction(action);
+        const WidgetDialogElement* found = children.get(i).findAction(action);
         if ( found != nullptr ) {
             return found;
         }

@@ -33,18 +33,18 @@ FramebufferList::add(const java::String &text, int indent, long tag) {
 void
 FramebufferList::setSelected(int row, bool selected) {
     if (row >= 0 && row < count()) {
-        items[row].selected = selected;
+        items.get(row).selected = selected;
     }
 }
 
 void
 FramebufferList::selectOnly(int row) {
     for (long itemIndex = 0; itemIndex < items.size(); itemIndex++) {
-        Item &item = items[itemIndex];
+        Item &item = items.get(itemIndex);
         item.selected = false;
     }
     if (row >= 0 && row < count()) {
-        items[row].selected = true;
+        items.get(row).selected = true;
         lead = row;
         scrollTo(row);
     }
@@ -53,7 +53,7 @@ FramebufferList::selectOnly(int row) {
 int
 FramebufferList::firstSelected() const {
     for (int i = 0; i < count(); i++) {
-        if (items[i].selected) {
+        if (items.get(i).selected) {
             return i;
         }
     }
@@ -119,7 +119,7 @@ FramebufferList::draw(Framebuffer &surface, const FramebufferTheme &theme, bool 
     surface.setClip(x + inset, y + inset, textRight - x - 2 * inset, height - 2 * inset);
     int shown = visibleRows();
     for (int i = 0; i < shown && top + i < count(); i++) {
-        const Item &item = items[top + i];
+        const Item &item = items.get(top + i);
         int rowY = y + inset + i * rowHeight;
         uint32_t color = theme.text;
         if (item.selected) {
@@ -158,7 +158,7 @@ FramebufferList::moveLead(int row, bool extend) {
         int from = lead < row ? lead : row;
         int to = lead < row ? row : lead;
         for (int i = from; i <= to; i++) {
-            items[i].selected = true;
+            items.get(i).selected = true;
         }
         lead = row;
         scrollTo(row);
@@ -190,7 +190,7 @@ FramebufferList::keyPressed(const KeyEvent &event) {
         if (!multiple || lead < 0) {
             return FramebufferResponse::Ignored;
         }
-        items[lead].selected = !items[lead].selected;
+        items.get(lead).selected = !items.get(lead).selected;
         return FramebufferResponse::Changed;
     case KeyEvent::KEY_ENTER:
     case KeyEvent::KEY_NUMENTER:
@@ -246,13 +246,13 @@ FramebufferList::mouseEvent(const FramebufferEvent &event) {
     if (row < 0 || row >= count() || py < y + inset) {
         return FramebufferResponse::Consumed;
     }
-    if (event.mouse.getClicks() >= 2 && items[row].selected) {
+    if (event.mouse.getClicks() >= 2 && items.get(row).selected) {
         lead = row;
         return FramebufferResponse::Activated;
     }
     int modifiers = event.mouse.getModifiers();
     if (multiple && (modifiers & MouseEvent::CTRL_DOWN_MASK)) {
-        items[row].selected = !items[row].selected;
+        items.get(row).selected = !items.get(row).selected;
         lead = row;
         return FramebufferResponse::Changed;
     }

@@ -5,6 +5,7 @@
 #include "vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/MonotoneDecompositionTriangulator.h"
 #include "vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/monotoneDecomposition/_ContourAwarePolygonTriangulator.h"
 #include "vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/monotoneDecomposition/_RandomSegmentOrder.h"
+#include "vsdk/toolkit/common/dataStructures/ArrayListStorage.h"
 void MonotoneDecompositionTriangulator::stage1PrepareAndOrder(
     const Polygon2D &input, int &numVertices) {
     if (input.loops.size() <= 0) {
@@ -17,15 +18,15 @@ void MonotoneDecompositionTriangulator::stage1PrepareAndOrder(
     Polygon2D &mutableInput = const_cast<Polygon2D &>(input);
     for (int contourIndex = 0; contourIndex < mutableInput.loops.size();
          contourIndex++) {
-        _Polygon2DContour *contour = mutableInput.loops[contourIndex];
+        _Polygon2DContour *contour = mutableInput.loops.get(contourIndex);
         const int pointCount = static_cast<int>(contour->vertices.size());
         if (pointCount <= 0) {
             continue;
         }
         contourSizes.add(pointCount);
         for (int pointIndex = 0; pointIndex < pointCount; pointIndex++) {
-            vertices.add(contour->vertices[pointIndex].x);
-            vertices.add(contour->vertices[pointIndex].y);
+            vertices.add(contour->vertices.get(pointIndex).x);
+            vertices.add(contour->vertices.get(pointIndex).y);
         }
     }
 
@@ -36,8 +37,8 @@ void MonotoneDecompositionTriangulator::stage1PrepareAndOrder(
     }
 
     numVertices = _SegmentTableBuilder::prepareSegments(
-        vertices.data(), static_cast<int>(vertices.size() / 2),
-        contourSizes.data(), static_cast<int>(contourSizes.size()));
+        ArrayListStorage::data(vertices), static_cast<int>(vertices.size() / 2),
+        ArrayListStorage::data(contourSizes), static_cast<int>(contourSizes.size()));
 }
 
 void MonotoneDecompositionTriangulator::stage2BootStrap(int numVertices) {

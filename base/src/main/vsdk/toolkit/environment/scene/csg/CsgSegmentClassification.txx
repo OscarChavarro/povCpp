@@ -53,9 +53,9 @@ CsgSegmentClassification<Payload> CsgSegmentClassification<Payload>::merge(
         } else if (i >= leftEvents.size()) {
             takeLeft = false;
         } else {
-            takeLeft = leftEvents[i].getT() <= rightEvents[j].getT();
+            takeLeft = leftEvents.get(i).getT() <= rightEvents.get(j).getT();
         }
-        const CsgSegmentEvent<Payload>& event = takeLeft ? leftEvents[i] : rightEvents[j];
+        const CsgSegmentEvent<Payload>& event = takeLeft ? leftEvents.get(i) : rightEvents.get(j);
         if (takeLeft) {
             insideLeft = event.isEntering();
             i++;

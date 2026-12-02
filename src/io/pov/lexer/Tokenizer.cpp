@@ -184,7 +184,7 @@ Tokenizer::initializeTokenizer(const char *filename)
 
     {
         java::File * const located = mFileLocator->locate(filename);
-        sGlobalDataFile->setFile(located == nullptr ? nullptr : fopen(located->getPath().toCString(), "r"));
+        sGlobalDataFile->setFile(located == nullptr ? nullptr : fopen(located->getPath().c_str(), "r"));
         delete located;
     }
     if (sGlobalDataFile->getFile() == nullptr) {
@@ -550,7 +550,7 @@ Tokenizer::getToken()
 
             {
                 java::File * const located = mFileLocator->locate(token().getTokenString());
-                sGlobalDataFile->setFile(located == nullptr ? nullptr : fopen(located->getPath().toCString(), "r"));
+                sGlobalDataFile->setFile(located == nullptr ? nullptr : fopen(located->getPath().c_str(), "r"));
                 delete located;
             }
             if (sGlobalDataFile->getFile() == nullptr) {

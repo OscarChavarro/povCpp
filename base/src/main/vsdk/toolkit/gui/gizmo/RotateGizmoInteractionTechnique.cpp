@@ -63,9 +63,9 @@ bool RotateGizmoInteractionTechnique::processKeyPressedEvent(
 
             Matrix4x4d rotation =
                 RotateGizmo::createRotationFromAnglesInDegrees(
-                    values[0], values[1], values[2]).withoutTranslation();
+                    values.get(0), values.get(1), values.get(2)).withoutTranslation();
             double cameraDeltaDegrees =
-                values[RotateGizmo::CAMERA_INPUT_FIELD_INDEX];
+                values.get(RotateGizmo::CAMERA_INPUT_FIELD_INDEX);
 
             if ( std::fabs(cameraDeltaDegrees) > VSDK::EPSILON ) {
                 // The fourth field is relative: it rotates on top of the

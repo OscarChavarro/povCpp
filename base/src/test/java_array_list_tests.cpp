@@ -3,6 +3,7 @@
 #include "java/lang/IndexOutOfBoundsException.h"
 #include "java/lang/String.h"
 #include "java/util/ArrayList.txx"
+#include "vsdk/toolkit/common/dataStructures/ArrayListStorage.h"
 
 /*
 Contract tests for `java::ArrayList`, the C++ emulation of
@@ -74,7 +75,7 @@ TEST(JavaArrayListTest, DefaultListIsEmptyAndGrowsOnAdd)
     java::ArrayList<int> list;
     EXPECT_EQ(0, list.size());
     EXPECT_TRUE(list.isEmpty());
-    EXPECT_EQ(nullptr, list.data());
+    EXPECT_EQ(nullptr, ArrayListStorage::data(list));
     for ( int i = 0; i < 1000; i++ ) {
         EXPECT_TRUE(list.add(i));
     }
@@ -187,13 +188,13 @@ TEST(JavaArrayListTest, OperatorBracketGivesAWritableReference)
     java::ArrayList<OwningItem> list;
     list.add(OwningItem(1));
     list.add(OwningItem(2));
-    list[1].set(20);
-    OwningItem &first = list[0];
+    list.get(1).set(20);
+    OwningItem &first = list.get(0);
     first.set(10);
     EXPECT_EQ(10, list.get(0).get());
     EXPECT_EQ(20, list.get(1).get());
     const java::ArrayList<OwningItem> &view = list;
-    EXPECT_EQ(20, view[1].get());
+    EXPECT_EQ(20, view.get(1).get());
 }
 
 TEST(JavaArrayListTest, CopiesAreIndependentForOwningElements)
@@ -208,8 +209,8 @@ TEST(JavaArrayListTest, CopiesAreIndependentForOwningElements)
         java::ArrayList<OwningItem> assigned;
         assigned.add(OwningItem(-1));
         assigned = original;
-        copy[0].set(100);
-        assigned[1].set(200);
+        copy.get(0).set(100);
+        assigned.get(1).set(200);
         EXPECT_EQ(0, original.get(0).get());
         EXPECT_EQ(1, original.get(1).get());
         EXPECT_EQ(100, copy.get(0).get());
@@ -277,14 +278,18 @@ TEST(JavaArrayListTest, SortIsStable)
     }
 }
 
-TEST(JavaArrayListTest, RangeForVisitsTheElementsInOrder)
+TEST(JavaArrayListTest, IteratorVisitsTheElementsInOrder)
 {
     java::ArrayList<int> list = listOf(5);
+    java::Iterator<int> iterator = list.iterator();
     int sum = 0;
     int expected = 0;
-    for ( int value : list ) {
+    while ( iterator.hasNext() ) {
+        int value = iterator.next();
         EXPECT_EQ(expected++, value);
         sum += value;
     }
     EXPECT_EQ(10, sum);
+    EXPECT_THROW(iterator.next(), java::NoSuchElementException);
+    EXPECT_THROW(iterator.remove(), java::UnsupportedOperationException);
 }

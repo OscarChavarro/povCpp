@@ -105,10 +105,10 @@ TEST(PrismTest, given_squarePrism_when_randomRaysClassified_then_matchesBox)
         ASSERT_EQ(fromPrism.boundaries.size(), fromBox.boundaries.size());
         ASSERT_EQ(fromPrism.insideSegments.size(), fromBox.insideSegments.size());
         for ( long j = 0; j < fromBox.boundaries.size(); j++ ) {
-            EXPECT_NEAR(fromPrism.boundaries[j].t, fromBox.boundaries[j].t, 1e-9);
+            EXPECT_NEAR(fromPrism.boundaries.get(j).t, fromBox.boundaries.get(j).t, 1e-9);
         }
         for ( long j = 0; j < fromBox.insideSegments.size(); j++ ) {
-            EXPECT_EQ(fromPrism.insideSegments[j], fromBox.insideSegments[j]);
+            EXPECT_EQ(fromPrism.insideSegments.get(j), fromBox.insideSegments.get(j));
         }
 
         RayHit prismHit(RayHit::DETAIL_ALL, true);
@@ -133,15 +133,15 @@ TEST(PrismTest, given_concavePrism_when_rayCrossesNotch_then_twoInteriorInterval
     ASSERT_EQ(prism.classifyRay(ray(-1, 1.5, 0.5, 1, 0, 0),
         RayCrossingQuery(-10, 10), result), RaySolidQueryStatus::Supported);
     ASSERT_EQ(result.boundaries.size(), 4);
-    EXPECT_NEAR(result.boundaries[0].t, 1.0, EPS);
-    EXPECT_NEAR(result.boundaries[1].t, 2.0, EPS);
-    EXPECT_NEAR(result.boundaries[2].t, 3.0, EPS);
-    EXPECT_NEAR(result.boundaries[3].t, 4.0, EPS);
-    EXPECT_FALSE(result.insideSegments[0]);
-    EXPECT_TRUE(result.insideSegments[1]);
-    EXPECT_FALSE(result.insideSegments[2]);
-    EXPECT_TRUE(result.insideSegments[3]);
-    EXPECT_FALSE(result.insideSegments[4]);
+    EXPECT_NEAR(result.boundaries.get(0).t, 1.0, EPS);
+    EXPECT_NEAR(result.boundaries.get(1).t, 2.0, EPS);
+    EXPECT_NEAR(result.boundaries.get(2).t, 3.0, EPS);
+    EXPECT_NEAR(result.boundaries.get(3).t, 4.0, EPS);
+    EXPECT_FALSE(result.insideSegments.get(0));
+    EXPECT_TRUE(result.insideSegments.get(1));
+    EXPECT_FALSE(result.insideSegments.get(2));
+    EXPECT_TRUE(result.insideSegments.get(3));
+    EXPECT_FALSE(result.insideSegments.get(4));
 
     // The first hit from inside the notch is the inner wall of the right arm
     RayHit hit(RayHit::DETAIL_ALL, true);
@@ -162,23 +162,23 @@ TEST(PrismTest, given_concavePrism_when_rayPassesThroughVertices_then_intervalsA
         RayCrossingQuery(-10, 10), result), RaySolidQueryStatus::Supported);
     ASSERT_EQ(result.boundaries.size(), 2);
     // (Ray normalizes its direction: t is a distance)
-    EXPECT_NEAR(result.boundaries[0].t, 1.0 * std::sqrt(2.0), EPS);
-    EXPECT_NEAR(result.boundaries[1].t, 3.0 * std::sqrt(2.0), EPS);
+    EXPECT_NEAR(result.boundaries.get(0).t, 1.0 * std::sqrt(2.0), EPS);
+    EXPECT_NEAR(result.boundaries.get(1).t, 3.0 * std::sqrt(2.0), EPS);
 
     // Line y = x: inside from the corner (0,0) to the reflex corner (1,1),
     // where it enters the notch; it touches the corner (2,2) of the right arm
     ASSERT_EQ(prism.classifyRay(ray(-1, -1, 0.5, 1, 1, 0),
         RayCrossingQuery(-10, 10), result), RaySolidQueryStatus::Supported);
     ASSERT_EQ(result.boundaries.size(), 2);
-    EXPECT_NEAR(result.boundaries[0].t, 1.0 * std::sqrt(2.0), EPS);
-    EXPECT_NEAR(result.boundaries[1].t, 2.0 * std::sqrt(2.0), EPS);
+    EXPECT_NEAR(result.boundaries.get(0).t, 1.0 * std::sqrt(2.0), EPS);
+    EXPECT_NEAR(result.boundaries.get(1).t, 2.0 * std::sqrt(2.0), EPS);
 
     // Line touching the convex corner (3,0) only: no interior
     ASSERT_EQ(prism.classifyRay(ray(2, -1, 0.5, 1, 1, 0),
         RayCrossingQuery(-10, 10), result), RaySolidQueryStatus::Supported);
     EXPECT_EQ(result.boundaries.size(), 0);
     ASSERT_EQ(result.insideSegments.size(), 1);
-    EXPECT_FALSE(result.insideSegments[0]);
+    EXPECT_FALSE(result.insideSegments.get(0));
 }
 
 TEST(PrismTest, given_prism_when_rayRunsAlongAFace_then_isIndeterminate)
@@ -221,7 +221,7 @@ TEST(PrismTest, given_clockwiseBase_when_constructed_then_isStoredCounterclockwi
     java::ArrayList<Vector2Dd> clockwise;
     java::ArrayList<Vector2Dd> counterclockwise = square(1.0);
     for ( long i = counterclockwise.size() - 1; i >= 0; i-- ) {
-        clockwise.add(counterclockwise[i]);
+        clockwise.add(counterclockwise.get(i));
     }
     Prism prism(clockwise, 1.0);
     ASSERT_TRUE(prism.hasValidParameters());
@@ -291,10 +291,10 @@ TEST(PrismTest, given_prismsAsCsgOperands_when_rothEvaluated_then_differenceHasT
     ASSERT_EQ(body.classifyRay(ray(-5, 0, 0.5, 1, 0, 0),
         RayCrossingQuery(0, 20), result), RaySolidQueryStatus::Supported);
     ASSERT_EQ(result.boundaries.size(), 4);
-    EXPECT_NEAR(result.boundaries[0].t, 3.0, EPS);
-    EXPECT_NEAR(result.boundaries[1].t, 4.0, EPS);
-    EXPECT_NEAR(result.boundaries[2].t, 6.0, EPS);
-    EXPECT_NEAR(result.boundaries[3].t, 7.0, EPS);
+    EXPECT_NEAR(result.boundaries.get(0).t, 3.0, EPS);
+    EXPECT_NEAR(result.boundaries.get(1).t, 4.0, EPS);
+    EXPECT_NEAR(result.boundaries.get(2).t, 6.0, EPS);
+    EXPECT_NEAR(result.boundaries.get(3).t, 7.0, EPS);
 
     // From the hole, the first hit is the diamond wall, facing the hole
     RayHit hit(RayHit::DETAIL_POINT | RayHit::DETAIL_NORMAL, false);
@@ -332,15 +332,15 @@ TEST(PrismTest, given_concaveBase_when_triangulated_then_trianglesCoverTheBase)
     double polygonArea = 0;
     const java::ArrayList<Vector2Dd>& base = prism.getBase();
     for ( long i = 0; i < base.size(); i++ ) {
-        const Vector2Dd& a = base[i];
-        const Vector2Dd& b = base[(i + 1) % base.size()];
+        const Vector2Dd& a = base.get(i);
+        const Vector2Dd& b = base.get((i + 1) % base.size());
         polygonArea += 0.5 * (a.x * b.y - b.x * a.y);
     }
     double trianglesArea = 0;
     for ( long i = 0; i < triangles.size(); i += 3 ) {
-        const Vector2Dd& a = base[triangles[i]];
-        const Vector2Dd& b = base[triangles[i + 1]];
-        const Vector2Dd& c = base[triangles[i + 2]];
+        const Vector2Dd& a = base.get(triangles.get(i));
+        const Vector2Dd& b = base.get(triangles.get(i + 1));
+        const Vector2Dd& c = base.get(triangles.get(i + 2));
         double area = 0.5 * ((b.x - a.x) * (c.y - a.y) - (c.x - a.x) * (b.y - a.y));
         EXPECT_GT(area, 0.0);
         trianglesArea += area;
@@ -365,7 +365,7 @@ TEST(PrismTest, given_prism_when_editedThroughControlAccessors_then_parametersCh
 
     java::String text;
     ASSERT_TRUE(sides->readValue(prism, text));
-    EXPECT_EQ(text, java::String("6"));
+    EXPECT_STREQ(text.c_str(), "6");
     ASSERT_TRUE(sides->writeValue(prism, "8"));
     EXPECT_EQ(prism.getNumberOfSides(), 8);
     EXPECT_NEAR(prism.getCircumradius(), 1.0, EPS);

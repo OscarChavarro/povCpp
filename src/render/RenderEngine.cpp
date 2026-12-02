@@ -15,12 +15,12 @@
 #include "java/util/PriorityQueue.txx"
 #include "vsdk/toolkit/common/memoryManagement/MemoryPool.txx"
 
-java::Void
+java::Void *
 RenderTileCallable::call()
 {
     engine->renderTile(
         task->worker, task->pool, task->statistics, task->area);
-    return java::Void();
+    return nullptr;
 }
 
 RenderEngine::RenderEngine()
@@ -222,9 +222,9 @@ RenderEngine::startTracingParallel()
         this->getConfig().hasOptionFlags(PovRayRendererConfiguration::ANTIALIAS);
 
     java::ArrayList<RenderTask *> tasks;
-    tasks.reserve(tileAreas.size());
+    tasks.ensureCapacity(tileAreas.size());
     for (long i = 0; i < tileAreas.size(); i++) {
-        RenderTask *task = new RenderTask(this, tileAreas[i]);
+        RenderTask *task = new RenderTask(this, tileAreas.get(i));
         // Each task's RenderWorker needs its own line buffers (this is only
         // ever done once, engine-wide, for the serial worker member, in
         // initializeRenderer); ray.setOrigin mirrors that same setup.
@@ -261,16 +261,16 @@ RenderEngine::startTracingParallel()
             "startTracingParallel", _logMsg);
     }
 
-    java::ArrayList<java::Future<java::Void>> futures;
-    futures.reserve(tasks.size());
+    java::ArrayList<java::Future<java::Void *>> futures;
+    futures.ensureCapacity(tasks.size());
     for (long i = 0; i < tasks.size(); i++) {
         futures.add(
-            threadPool->submit(new RenderTileCallable(this, tasks[i])));
+            threadPool->submit(new RenderTileCallable(this, tasks.get(i))));
     }
     // get() blocks until each tile's task has finished (join) and rethrows
     // any exception the worker thread caught while rendering its tile.
     for (long i = 0; i < futures.size(); i++) {
-        futures[i].get();
+        futures.get(i).get();
     }
     threadPool->shutdownNow();
     delete threadPool;
@@ -279,14 +279,14 @@ RenderEngine::startTracingParallel()
     // existing parts-summing constructor, exactly as a single-task reduction
     // would (so serial-equivalent numbers come out the other end).
     java::ArrayList<PovRayRenderStatistics *> statisticsParts;
-    statisticsParts.reserve(tasks.size());
+    statisticsParts.ensureCapacity(tasks.size());
     for (long i = 0; i < tasks.size(); i++) {
-        statisticsParts.add(&tasks[i]->statistics);
+        statisticsParts.add(&tasks.get(i)->statistics);
     }
     context->getStatistics() = PovRayRenderStatistics(&statisticsParts);
 
     for (long i = 0; i < tasks.size(); i++) {
-        delete tasks[i];
+        delete tasks.get(i);
     }
 
     persistDestinationImage();
@@ -414,11 +414,11 @@ RenderEngine::trace(RenderWorker &localWorker, RayWithTracingState *localRay, Co
     const java::ArrayList<int> &boundedObjects = bakedScene.boundedObjectIndices;
     const java::ArrayList<int> &unboundedObjects = bakedScene.unboundedObjectIndices;
     for (long int i = boundedObjects.size() - 1; i >= 0; i--) {
-        const int objectIndex = boundedObjects[i];
+        const int objectIndex = boundedObjects.get(i);
         const double currentBestT =
             (intersectionFound && localIntersection.getIntersection().t > 0.0) ?
                 localIntersection.getIntersection().t : 1e30;
-        if (!bakedScene.traceableObjects[objectIndex]->getWorldBounds()
+        if (!bakedScene.traceableObjects.get(objectIndex)->getWorldBounds()
                 .intersectsRayBefore(*localRay, currentBestT)) {
             continue;
         }
@@ -434,7 +434,7 @@ RenderEngine::trace(RenderWorker &localWorker, RayWithTracingState *localRay, Co
         }
     }
     for (long int i = unboundedObjects.size() - 1; i >= 0; i--) {
-        const int objectIndex = unboundedObjects[i];
+        const int objectIndex = unboundedObjects.get(i);
         const bool hit = BakedTrace::traceFirstHit(
             bakedScene, objectIndex, localRay, newIntersection, raySharedCache);
         if (hit) {

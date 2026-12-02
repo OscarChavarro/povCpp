@@ -3,6 +3,7 @@
 #include "vsdk/toolkit/gui/framebuffer/FramebufferEvent.h"
 #include "vsdk/toolkit/gui/framebuffer/FramebufferPainter.h"
 #include "vsdk/toolkit/gui/framebuffer/FramebufferToolBar.h"
+#include "vsdk/toolkit/common/dataStructures/ArrayListStorage.h"
 
 FramebufferToolBar::FramebufferToolBar()
     : surface(nullptr), theme(FramebufferTheme::monochrome()), barX(0), barY(0), barWidth(0), barHeight(0),
@@ -22,7 +23,7 @@ FramebufferToolBar::add(const java::String &label, int width, int height, const 
     button.iconHeight = argb && width > 0 && height > 0 ? height : 0;
     if (button.iconWidth > 0) {
         long count = (long)width * height;
-        button.icon.reserve(count);
+        button.icon.ensureCapacity(count);
         for (long i = 0; i < count; i++) {
             button.icon.add(argb[i]);
         }
@@ -56,15 +57,15 @@ FramebufferToolBar::prepareIcon(Button &button, int size) {
     button.shownWidth = w;
     button.shownHeight = h;
     long count = (long)w * h;
-    button.shown.reserve(count);
+    button.shown.ensureCapacity(count);
     for (long i = 0; i < count; i++) {
         button.shown.add(0);
     }
     uint32_t face = theme.face;
     for (int row = 0; row < h; row++) {
         for (int column = 0; column < w; column++) {
-            uint32_t p = button.icon[(long)row * button.iconHeight / h * button.iconWidth +
-                                     (long)column * button.iconWidth / w];
+            uint32_t p = button.icon.get((long)row * button.iconHeight / h * button.iconWidth +
+                                     (long)column * button.iconWidth / w);
             uint32_t a = p >> 24;
             uint32_t rgb = 0;
             for (int shift = 0; shift <= 16; shift += 8) {
@@ -76,7 +77,7 @@ FramebufferToolBar::prepareIcon(Button &button, int size) {
                 uint32_t luminance = ((rgb >> 16 & 0xFF) * 3 + (rgb >> 8 & 0xFF) * 4 + (rgb & 0xFF) * 2) / 9;
                 rgb = a > 64 && luminance < 160 ? 0x000000 : 0xFFFFFF;
             }
-            button.shown[(long)row * w + column] = rgb;
+            button.shown.get((long)row * w + column) = rgb;
         }
     }
 }
@@ -96,7 +97,7 @@ FramebufferToolBar::layout(Framebuffer &target, const FramebufferTheme &style, i
     int column = x + m;
     int row = y + m;
     for (long buttonIndex = 0; buttonIndex < buttons.size(); buttonIndex++) {
-        Button &button = buttons[buttonIndex];
+        Button &button = buttons.get(buttonIndex);
         prepareIcon(button, iconSize);
         int w = button.iconWidth > 0 ? height : surface->textWidth(button.label.c_str(), -1) + 2 * surface->fontWidth();
         if (column + w > x + width - m && column > x + m) {
@@ -109,13 +110,13 @@ FramebufferToolBar::layout(Framebuffer &target, const FramebufferTheme &style, i
         button.height = height;
         column += w;
     }
-    barHeight = (buttons.size() == 0) ? 0 : buttons[buttons.size() - 1].y + height + m - y;
+    barHeight = (buttons.size() == 0) ? 0 : buttons.get(buttons.size() - 1).y + height + m - y;
     return barHeight;
 }
 
 void
 FramebufferToolBar::drawButton(int index) {
-    const Button &button = buttons[index];
+    const Button &button = buttons.get(index);
     FramebufferPainter painter(*surface, theme);
     surface->beginDrawing();
     bool down = index == armed;
@@ -124,7 +125,7 @@ FramebufferToolBar::drawButton(int index) {
     if (button.shown.size() > 0) {
         surface->putImage(button.x + (button.width - button.shownWidth) / 2 + shift,
                           button.y + (button.height - button.shownHeight) / 2 + shift, button.shownWidth,
-                          button.shownHeight, button.shown.data());
+                          button.shownHeight, ArrayListStorage::data(button.shown));
     } else {
         surface->text(button.x + surface->fontWidth() + shift,
                       button.y + (button.height - surface->fontHeight()) / 2 + shift, button.label.c_str(),
@@ -150,7 +151,7 @@ FramebufferToolBar::draw() {
 int
 FramebufferToolBar::buttonAt(int x, int y) const {
     for (int i = 0; i < (int)buttons.size(); i++) {
-        const Button &b = buttons[i];
+        const Button &b = buttons.get(i);
         if (x >= b.x && y >= b.y && x < b.x + b.width && y < b.y + b.height) {
             return i;
         }

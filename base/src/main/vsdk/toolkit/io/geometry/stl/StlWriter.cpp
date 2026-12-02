@@ -6,6 +6,7 @@
 #include "vsdk/toolkit/io/geometry/stl/_StlFaceTriangulator.h"
 #include "vsdk/toolkit/io/geometry/stl/_StlFacetEmitter.h"
 #include "vsdk/toolkit/io/geometry/stl/_StlSolidValidator.h"
+#include "vsdk/toolkit/common/dataStructures/ArrayListStorage.h"
 
 const char* const StlWriter::HEADER_LABEL = "VitralSolid";
 
@@ -22,7 +23,7 @@ public:
 
     explicit _StlByteArrayOutputStream(long int initialSize)
     {
-        bytes.reserve(initialSize);
+        bytes.ensureCapacity(initialSize);
     }
 
     virtual void write(int value) override
@@ -45,7 +46,7 @@ public:
     void writeTo(java::OutputStream* out)
     {
         if ( bytes.size() > 0 ) {
-            out->write(bytes.data(), 0, (int)bytes.size());
+            out->write(ArrayListStorage::data(bytes), 0, (int)bytes.size());
         }
     }
 };

@@ -46,8 +46,8 @@ void Md2Mesh::returnStartEndAnim(short inIndex, short outStartEnd[2])
         outStartEnd[1] = 0;
         return;
     }
-    outStartEnd[0] = aniInfos[inIndex].start;
-    outStartEnd[1] = aniInfos[inIndex].end;
+    outStartEnd[0] = aniInfos.get(inIndex).start;
+    outStartEnd[1] = aniInfos.get(inIndex).end;
 }
 
 void Md2Mesh::returnStartEndAnim(const java::String& inNameAnim, short outStartEnd[2])
@@ -74,12 +74,12 @@ void Md2Mesh::returnStartEndAnim(const java::String& inNameAnim, short outStartE
 _AnimationInfo* Md2Mesh::getAniInfo(const java::String& nameAnim)
 {
     java::String needle = nameAnim;
-    while (!needle.isEmpty() && std::isspace((unsigned char)needle[needle.size()-1])) {
-        needle.erase(needle.size()-1);
+    while (!needle.isEmpty() && std::isspace((unsigned char)needle.charAt(needle.length()-1))) {
+        needle = needle.substring(0, needle.length()-1);
     }
-    for (size_t i = 0; i < aniInfos.size(); i++) {
-        if (aniInfos[i].name == needle) {
-            return &aniInfos[i];
+    for (size_t i = 0; i < static_cast<size_t>(aniInfos.size()); i++) {
+        if (aniInfos.get(i).name.equals(needle)) {
+            return &aniInfos.get(i);
         }
     }
     return 0;
@@ -93,24 +93,24 @@ void Md2Mesh::fillAniInfo()
 
     short i = 0;
     for (i = 0; i < (short)frameNames.size(); i++) {
-        java::String fName = frameNames[i];
+        java::String fName = frameNames.get(i);
 
-        while (!fName.isEmpty() && std::isspace((unsigned char)fName[fName.size()-1])) {
-            fName.erase(fName.size()-1);
+        while (!fName.isEmpty() && std::isspace((unsigned char)fName.charAt(fName.length()-1))) {
+            fName = fName.substring(0, fName.length()-1);
         }
 
-        size_t posNull = fName.find('\0');
-        if (posNull != java::String::npos) {
-            fName = fName.substr(0, posNull);
+        size_t posNull = fName.indexOf('\0');
+        if (posNull != static_cast<size_t>(-1)) {
+            fName = fName.substring(0, posNull);
         }
 
-        int pos = (int)fName.size() - 1;
-        while (pos != -1 && std::isdigit((unsigned char)fName[(size_t)pos])) {
+        int pos = (int)fName.length() - 1;
+        while (pos != -1 && std::isdigit((unsigned char)fName.charAt((size_t)pos))) {
             pos--;
         }
-        fName = fName.substr(0, (size_t)(pos + 1));
+        fName = fName.substring(0, (size_t)(pos + 1));
 
-        if (fName != aniInfoT.name) {
+        if (!fName.equals(aniInfoT.name)) {
             if (i != 0) {
                 aniInfoT.end = (short)(i - 1);
                 aniInfos.add(aniInfoT);
@@ -300,7 +300,7 @@ TriangleMesh* Md2Mesh::exportToTriangleMesh(int frame)
     if ( frame < 0 || frame >= frameVertices.size() || triangles.isEmpty() ) {
         return nullptr;
     }
-    const java::ArrayList<float>& vertices = frameVertices[frame];
+    const java::ArrayList<float>& vertices = frameVertices.get(frame);
     TriangleMesh* mesh = new TriangleMesh();
     int count = java::Math::min(numTriangles, (int)(triangles.size() / 2));
     int i;
@@ -309,7 +309,7 @@ TriangleMesh* Md2Mesh::exportToTriangleMesh(int frame)
     mesh->initVertexPositionsArray((int)(vertices.size() / 3));
     java::ArrayList<double>& positions = mesh->getVertexPositions();
     for ( i = 0; i < positions.size(); i++ ) {
-        positions[i] = vertices[i];
+        positions.get(i) = vertices.get(i);
     }
     mesh->initTriangleArrays(count);
     java::ArrayList<int>& indexes = mesh->getTriangleIndexes();
@@ -317,7 +317,7 @@ TriangleMesh* Md2Mesh::exportToTriangleMesh(int frame)
         // triangles[2*i] are the vertex indexes, triangles[2*i+1] the
         // texture coordinate indexes
         for ( j = 0; j < 3; j++ ) {
-            indexes[3*i+j] = triangles[2*i][j];
+            indexes.get(3*i+j) = triangles.get(2*i).get(j);
         }
     }
     return mesh;

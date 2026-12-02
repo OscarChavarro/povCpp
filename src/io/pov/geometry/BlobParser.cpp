@@ -110,11 +110,11 @@ BlobParser::parseBlob(ParserContext &ctx)
                 }
                 BlobSolid solid(threshold, false);
                 for (long int i = 0; i < blobComponents.size(); i++) {
-                    if (java::Math::abs(blobComponents[i].getStrength()) < IntersectionTolerances::INTERSECTION_EPSILON ||
-                        blobComponents[i].getRadius() < IntersectionTolerances::INTERSECTION_EPSILON) {
+                    if (java::Math::abs(blobComponents.get(i).getStrength()) < IntersectionTolerances::INTERSECTION_EPSILON ||
+                        blobComponents.get(i).getRadius() < IntersectionTolerances::INTERSECTION_EPSILON) {
                         Logger::reportMessage("Blob", Logger::ERROR, "", "Degenerate blob element\n");
                     }
-                    solid.addComponent(blobComponents[i]);
+                    solid.addComponent(blobComponents.get(i));
                 }
                 localShape = new BlobSolid(solid);
                 body = SceneBuilder::wrap(localShape);

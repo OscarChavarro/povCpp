@@ -4,6 +4,7 @@
 #include "vsdk/toolkit/environment/scene/csg/CsgRayClassification.h"
 #include "vsdk/toolkit/environment/scene/csg/CsgRothRayClassifier.h"
 #include "vsdk/toolkit/environment/scene/csg/CsgBodyOperand.h"
+#include "environment/intersection/ray/IntersectionCandidateCursor.h"
 #include "environment/scene/RayCastingCoreOperand.h"
 #include "vsdk/toolkit/environment/geometry/element/GeometryBounds.h"
 #include "vsdk/toolkit/environment/geometry/volume/Solid.h"
@@ -78,7 +79,7 @@ PovrayBody::doIntersectionForAllRayCrossings(
         geometryLocalRay.setQuadricConstantsCached(false);
     }
     for (long int i = this->getBoundingShapes().size() - 1; i >= 0; i--) {
-        boundingShape = this->getBoundingShapes()[i];
+        boundingShape = this->getBoundingShapes().get(i);
         Vector3Dd rayOrigin(objectRay->getOrigin());
 
         stats.incrementBoundingRegionTests();
@@ -107,7 +108,8 @@ PovrayBody::doIntersectionForAllRayCrossings(
     // Mutate each crossing in place in the scratch queue (drained and recycled
     // right after the loop) rather than copying the ~168-byte candidate into
     // localIntersection and then again into depthQueue.
-    for (IntersectionCandidate& localIntersection : *localDepthQueue) {
+    for (IntersectionCandidateCursor cursor(*localDepthQueue); cursor.hasNext();) {
+        IntersectionCandidate &localIntersection = cursor.next();
         localIntersection.getAttributes().setObjectTexture(this->getObjectTexture());
         localIntersection.getAttributes().setObjectColor(this->getObjectColor());
         localIntersection.getAttributes().setNoShadowFlag(this->getNoShadowFlag());
@@ -143,7 +145,7 @@ PovrayBody::doIntersectionForAllRayCrossings(
         intersectionFound = true;
 
         for (long int i = this->getClippingShapes().size() - 1; i >= 0; i--) {
-            clippingShape = this->getClippingShapes()[i];
+            clippingShape = this->getClippingShapes().get(i);
 
             stats.incrementClippingRegionTests();
             if (clippingShape->doContainmentTest(
@@ -185,7 +187,7 @@ PovrayBody::doContainmentTest(const Vector3Dd &point, double distanceTolerance)
     // Bounding/clipping shapes live in this body's outer frame (the frame
     // `point` arrives in), not in its local/geometry frame.
     for (long int i = this->getBoundingShapes().size() - 1; i >= 0; i--) {
-        boundingShape = this->getBoundingShapes()[i];
+        boundingShape = this->getBoundingShapes().get(i);
 
         if (boundingShape->doContainmentTest(
                 point, distanceTolerance) == RayCastingContainment::OUTSIDE) {
@@ -194,7 +196,7 @@ PovrayBody::doContainmentTest(const Vector3Dd &point, double distanceTolerance)
     }
 
     for (long int i = this->getClippingShapes().size() - 1; i >= 0; i--) {
-        clippingShape = this->getClippingShapes()[i];
+        clippingShape = this->getClippingShapes().get(i);
 
         if (clippingShape->doContainmentTest(
                 point, distanceTolerance) == RayCastingContainment::OUTSIDE) {
@@ -302,11 +304,11 @@ PovrayBody::PovrayBody(const PovrayBody &other) :
     surfaceState.setViewpointCached(other.surfaceState.isViewpointCached());
     for (long int i = other.getBoundingShapes().size() - 1; i >= 0; i--) {
         boundingShapes.add(
-            (PovrayBody *)other.getBoundingShapes()[i]->copy());
+            (PovrayBody *)other.getBoundingShapes().get(i)->copy());
     }
     for (long int i = other.getClippingShapes().size() - 1; i >= 0; i--) {
         clippingShapes.add(
-            (PovrayBody *)other.getClippingShapes()[i]->copy());
+            (PovrayBody *)other.getClippingShapes().get(i)->copy());
     }
 }
 
@@ -335,10 +337,10 @@ PovrayBody::~PovrayBody()
         }
     }
     for (long int i = 0; i < boundingShapes.size(); i++) {
-        delete boundingShapes[i];
+        delete boundingShapes.get(i);
     }
     for (long int i = 0; i < clippingShapes.size(); i++) {
-        delete clippingShapes[i];
+        delete clippingShapes.get(i);
     }
 }
 
@@ -485,10 +487,10 @@ void
 PovrayBody::propagateOwnedTranslation(Vector3Dd *vector)
 {
     for (long int i = boundingShapes.size() - 1; i >= 0; i--) {
-        boundingShapes[i]->propagateOwnedTranslation(vector);
+        boundingShapes.get(i)->propagateOwnedTranslation(vector);
     }
     for (long int i = clippingShapes.size() - 1; i >= 0; i--) {
-        clippingShapes[i]->propagateOwnedTranslation(vector);
+        clippingShapes.get(i)->propagateOwnedTranslation(vector);
     }
     applyOwnedTranslation(vector);
 }
@@ -497,10 +499,10 @@ void
 PovrayBody::propagateOwnedRotation(Vector3Dd *vector)
 {
     for (long int i = boundingShapes.size() - 1; i >= 0; i--) {
-        boundingShapes[i]->propagateOwnedRotation(vector);
+        boundingShapes.get(i)->propagateOwnedRotation(vector);
     }
     for (long int i = clippingShapes.size() - 1; i >= 0; i--) {
-        clippingShapes[i]->propagateOwnedRotation(vector);
+        clippingShapes.get(i)->propagateOwnedRotation(vector);
     }
     applyOwnedRotation(vector);
 }
@@ -509,10 +511,10 @@ void
 PovrayBody::propagateOwnedScale(Vector3Dd *vector)
 {
     for (long int i = boundingShapes.size() - 1; i >= 0; i--) {
-        boundingShapes[i]->propagateOwnedScale(vector);
+        boundingShapes.get(i)->propagateOwnedScale(vector);
     }
     for (long int i = clippingShapes.size() - 1; i >= 0; i--) {
-        clippingShapes[i]->propagateOwnedScale(vector);
+        clippingShapes.get(i)->propagateOwnedScale(vector);
     }
     applyOwnedScale(vector);
 }
@@ -597,14 +599,14 @@ PovrayBody::translate(Vector3Dd *vector)
 {
     applyTranslationToBodyTransform(vector);
     for (long int i = this->getBoundingShapes().size() - 1; i >= 0; i--) {
-        this->getBoundingShapes()[i]->propagateOwnedTranslation(vector);
+        this->getBoundingShapes().get(i)->propagateOwnedTranslation(vector);
     }
     // Clipping shapes are specified in the frame current at their definition
     // point, and object-level transforms parsed after clipped_by must carry
     // them along (POV 1.0 semantics); containment is later tested against the
     // point after this body's transform, so the clip geometry must follow it.
     for (long int i = this->getClippingShapes().size() - 1; i >= 0; i--) {
-        this->getClippingShapes()[i]->translate(vector);
+        this->getClippingShapes().get(i)->translate(vector);
     }
     applyOwnedTranslation(vector);
 }
@@ -614,10 +616,10 @@ PovrayBody::translateOwnerOnly(Vector3Dd *vector)
 {
     applyTranslationToBodyTransform(vector);
     for (long int i = this->getBoundingShapes().size() - 1; i >= 0; i--) {
-        this->getBoundingShapes()[i]->propagateOwnedTranslation(vector);
+        this->getBoundingShapes().get(i)->propagateOwnedTranslation(vector);
     }
     for (long int i = this->getClippingShapes().size() - 1; i >= 0; i--) {
-        this->getClippingShapes()[i]->propagateOwnedTranslation(vector);
+        this->getClippingShapes().get(i)->propagateOwnedTranslation(vector);
     }
     applyOwnedTranslation(vector);
 }
@@ -627,10 +629,10 @@ PovrayBody::translateGeometryLayer(Vector3Dd *vector)
 {
     applyTranslationToGeometryTransform(vector);
     for (long int i = this->getBoundingShapes().size() - 1; i >= 0; i--) {
-        this->getBoundingShapes()[i]->translate(vector);
+        this->getBoundingShapes().get(i)->translate(vector);
     }
     for (long int i = this->getClippingShapes().size() - 1; i >= 0; i--) {
-        this->getClippingShapes()[i]->translate(vector);
+        this->getClippingShapes().get(i)->translate(vector);
     }
     applyOwnedTranslation(vector);
 }
@@ -640,11 +642,11 @@ PovrayBody::rotate(Vector3Dd *vector)
 {
     applyRotationToBodyTransform(vector);
     for (long int i = this->getBoundingShapes().size() - 1; i >= 0; i--) {
-        this->getBoundingShapes()[i]->propagateOwnedRotation(vector);
+        this->getBoundingShapes().get(i)->propagateOwnedRotation(vector);
     }
     // Clip geometry must follow object-level transforms; see translate().
     for (long int i = this->getClippingShapes().size() - 1; i >= 0; i--) {
-        this->getClippingShapes()[i]->rotate(vector);
+        this->getClippingShapes().get(i)->rotate(vector);
     }
     applyOwnedRotation(vector);
 }
@@ -654,10 +656,10 @@ PovrayBody::rotateOwnerOnly(Vector3Dd *vector)
 {
     applyRotationToBodyTransform(vector);
     for (long int i = this->getBoundingShapes().size() - 1; i >= 0; i--) {
-        this->getBoundingShapes()[i]->propagateOwnedRotation(vector);
+        this->getBoundingShapes().get(i)->propagateOwnedRotation(vector);
     }
     for (long int i = this->getClippingShapes().size() - 1; i >= 0; i--) {
-        this->getClippingShapes()[i]->propagateOwnedRotation(vector);
+        this->getClippingShapes().get(i)->propagateOwnedRotation(vector);
     }
     applyOwnedRotation(vector);
 }
@@ -667,10 +669,10 @@ PovrayBody::rotateGeometryLayer(Vector3Dd *vector)
 {
     applyRotationToGeometryTransform(vector);
     for (long int i = this->getBoundingShapes().size() - 1; i >= 0; i--) {
-        this->getBoundingShapes()[i]->rotate(vector);
+        this->getBoundingShapes().get(i)->rotate(vector);
     }
     for (long int i = this->getClippingShapes().size() - 1; i >= 0; i--) {
-        this->getClippingShapes()[i]->rotate(vector);
+        this->getClippingShapes().get(i)->rotate(vector);
     }
     applyOwnedRotation(vector);
 }
@@ -680,11 +682,11 @@ PovrayBody::scale(Vector3Dd *vector)
 {
     applyScaleToBodyTransform(vector);
     for (long int i = this->getBoundingShapes().size() - 1; i >= 0; i--) {
-        this->getBoundingShapes()[i]->propagateOwnedScale(vector);
+        this->getBoundingShapes().get(i)->propagateOwnedScale(vector);
     }
     // Clip geometry must follow object-level transforms; see translate().
     for (long int i = this->getClippingShapes().size() - 1; i >= 0; i--) {
-        this->getClippingShapes()[i]->scale(vector);
+        this->getClippingShapes().get(i)->scale(vector);
     }
     applyOwnedScale(vector);
 }
@@ -694,10 +696,10 @@ PovrayBody::scaleOwnerOnly(Vector3Dd *vector)
 {
     applyScaleToBodyTransform(vector);
     for (long int i = this->getBoundingShapes().size() - 1; i >= 0; i--) {
-        this->getBoundingShapes()[i]->propagateOwnedScale(vector);
+        this->getBoundingShapes().get(i)->propagateOwnedScale(vector);
     }
     for (long int i = this->getClippingShapes().size() - 1; i >= 0; i--) {
-        this->getClippingShapes()[i]->propagateOwnedScale(vector);
+        this->getClippingShapes().get(i)->propagateOwnedScale(vector);
     }
     applyOwnedScale(vector);
 }
@@ -707,10 +709,10 @@ PovrayBody::scaleGeometryLayer(Vector3Dd *vector)
 {
     applyScaleToGeometryTransform(vector);
     for (long int i = this->getBoundingShapes().size() - 1; i >= 0; i--) {
-        this->getBoundingShapes()[i]->scale(vector);
+        this->getBoundingShapes().get(i)->scale(vector);
     }
     for (long int i = this->getClippingShapes().size() - 1; i >= 0; i--) {
-        this->getClippingShapes()[i]->scale(vector);
+        this->getClippingShapes().get(i)->scale(vector);
     }
     applyOwnedScale(vector);
 }
@@ -722,12 +724,12 @@ PovrayBody::invert()
     PovrayBody *localShape;
 
     for (long int i = this->getBoundingShapes().size() - 1; i >= 0; i--) {
-        localShape = this->getBoundingShapes()[i];
+        localShape = this->getBoundingShapes().get(i);
         localShape->invert();
     }
 
     for (long int i = this->getClippingShapes().size() - 1; i >= 0; i--) {
-        localShape = this->getClippingShapes()[i];
+        localShape = this->getClippingShapes().get(i);
         localShape->invert();
     }
     if (hasShape()) {
@@ -838,7 +840,7 @@ bool PovrayBody::canMoveRegions(const Matrix4x4d& delta, const Matrix4x4d& delta
     for (int list=0;list<2;++list) {
         const java::ArrayList<PovrayBody*>& regions=list==0 ? boundingShapes : clippingShapes;
         for (long int i=0;i<regions.size();++i) {
-            const PovrayBody* region=regions[i];
+            const PovrayBody* region=regions.get(i);
             // Only plain bodies are known to apply a placement atomically.
             if (!region || typeid(*region)!=typeid(PovrayBody)) return false;
             Matrix4x4d forward,inverse;
@@ -856,8 +858,8 @@ void PovrayBody::moveRegions(const Matrix4x4d& delta, const Matrix4x4d& deltaInv
         java::ArrayList<PovrayBody*>& regions=list==0 ? boundingShapes : clippingShapes;
         for (long int i=0;i<regions.size();++i) {
             Matrix4x4d forward,inverse;
-            regions[i]->queryAffinePlacement(forward,inverse);
-            regions[i]->setAffinePlacement(delta.multiply(forward),inverse.multiply(deltaInverse));
+            regions.get(i)->queryAffinePlacement(forward,inverse);
+            regions.get(i)->setAffinePlacement(delta.multiply(forward),inverse.multiply(deltaInverse));
         }
     }
 }
@@ -870,7 +872,7 @@ bool PovrayBody::boundingRegionsVerified() const
     if (core.getKind()==GeometryBounds::Kind::Empty) return true;
     if (core.getKind()!=GeometryBounds::Kind::Finite) return false;
     for (long int i=0;i<boundingShapes.size();++i) {
-        if (!boundingShapes[i] || boundingShapes[i]->classifyWorldBoxCertified(core)!=GeometryContainment::Inside)
+        if (!boundingShapes.get(i) || boundingShapes.get(i)->classifyWorldBoxCertified(core)!=GeometryContainment::Inside)
             return false;
     }
     return true;
@@ -899,9 +901,9 @@ void PovrayBody::getSolidWorldBounds(GeometryBounds& result) const
     if (!boundingRegionsVerified()) { result.setUnsupported(); return; }
     getCoreSolidWorldBounds(result);
     for (long int i=0;i<clippingShapes.size();++i) {
-        if (!clippingShapes[i]) { result.setUnsupported(); return; }
+        if (!clippingShapes.get(i)) { result.setUnsupported(); return; }
         GeometryBounds clip;
-        clippingShapes[i]->getSolidWorldBounds(clip);
+        clippingShapes.get(i)->getSolidWorldBounds(clip);
         result=result.intersecting(clip);
     }
 }
@@ -924,7 +926,7 @@ GeometryContainment PovrayBody::classifyPointCertified(const Vector3Dd& point, d
     java::ArrayList<CsgBodyOperand*> views(clippingShapes.size());
     const GeometryContainment result=buildClippedExpression(core,clipped,views) ?
         CsgPointClassification::classify(clipped,point,tolerance) : GeometryContainment::Unsupported;
-    for (long int i=0;i<views.size();++i) delete views[i];
+    for (long int i=0;i<views.size();++i) delete views.get(i);
     return result;
 }
 
@@ -933,8 +935,8 @@ bool PovrayBody::buildClippedExpression(const CsgOperandView& core, CsgTree& exp
 {
     if (!expression.addOperand(core)) return false;
     for (long int i=0;i<clippingShapes.size();++i) {
-        if (!clippingShapes[i]) return false;
-        CsgBodyOperand* view=new CsgBodyOperand(*clippingShapes[i]);
+        if (!clippingShapes.get(i)) return false;
+        CsgBodyOperand* view=new CsgBodyOperand(*clippingShapes.get(i));
         if (!views.add(view)) { delete view; return false; }
         if (!expression.addOperand(*view)) return false;
     }
@@ -951,7 +953,7 @@ PovrayBody::getAABB() const
     if (boundingShapes.size() > 0) {
         AxisAlignedBoundingBox result = AxisAlignedBoundingBox::unbounded();
         for (long int i = 0; i < boundingShapes.size(); i++) {
-            result = result.intersection(boundingShapes[i]->getAABB());
+            result = result.intersection(boundingShapes.get(i)->getAABB());
         }
         if (transformation != nullptr && !result.isUnbounded()) {
             const Matrix4x4d placement = transformation->transpose();
@@ -1012,9 +1014,9 @@ RaySolidQueryStatus PovrayBody::classifyCoreRay(const Ray& ray,
     const RaySolidQueryStatus status=SceneSolid::classifyRay(ray,query,result);
     if (status==RaySolidQueryStatus::Supported && surfaceState.isInverted()) {
         for (long int i=0; i<result.insideSegments.size(); ++i)
-            result.insideSegments[i] = !result.insideSegments[i];
+            result.insideSegments.get(i) = !result.insideSegments.get(i);
         for (long int i=0; i<result.boundaries.size(); ++i)
-            result.boundaries[i].normalReversed = !result.boundaries[i].normalReversed;
+            result.boundaries.get(i).normalReversed = !result.boundaries.get(i).normalReversed;
     }
     return status;
 }
@@ -1036,7 +1038,7 @@ RaySolidQueryStatus PovrayBody::classifyRay(const Ray& ray,
         status=CsgRothRayClassifier::classify(clipped,ray,query,combined);
         if (status==RaySolidQueryStatus::Supported) result=combined.getSolid();
     }
-    for (long int i=0;i<views.size();++i) delete views[i];
+    for (long int i=0;i<views.size();++i) delete views.get(i);
     return status;
 }
 

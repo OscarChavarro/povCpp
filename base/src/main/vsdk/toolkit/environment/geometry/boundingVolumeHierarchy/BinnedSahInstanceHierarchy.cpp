@@ -8,6 +8,7 @@
 #include "vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/BinnedSahInstanceHierarchy.h"
 #include "vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/BinnedSahTraversalWorkspace.h"
 #include "vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/TriangleAccelerationStructure.h"
+#include "vsdk/toolkit/common/dataStructures/ArrayListStorage.h"
 
 const int BinnedSahInstanceHierarchy::DEFAULT_MAXIMUM_LEAF_SIZE;
 
@@ -110,13 +111,13 @@ BinnedSahInstanceHierarchy::build(const java::ArrayList<double> &objectBoxes,
     objectToWorldMatrices.clear();
     worldToObjectMatrices.clear();
     worldBoxes.clear();
-    worldBoxes.reserve(6 * (count > 0 ? count : 1));
+    worldBoxes.ensureCapacity(6 * (count > 0 ? count : 1));
     for (long int i = 0; i < count; i++) {
-        const Matrix4x4d &m = objectToWorld[i];
+        const Matrix4x4d &m = objectToWorld.get(i);
         objectToWorldMatrices.add(m);
         worldToObjectMatrices.add(m.inverse());
         double world[6];
-        transformBox(&objectBoxes.data()[6 * i], m, world);
+        transformBox(&ArrayListStorage::data(objectBoxes)[6 * i], m, world);
         if (world[0] <= world[3]) {
             // [WALD2007].3.2: the build only sees these boxes; padded so
             // rounding of the transform never hides a hit.
@@ -132,7 +133,7 @@ BinnedSahInstanceHierarchy::build(const java::ArrayList<double> &objectBoxes,
 Ray
 BinnedSahInstanceHierarchy::toObjectSpace(int instance, const Ray &worldRay) const
 {
-    const Matrix4x4d &m = worldToObjectMatrices[instance];
+    const Matrix4x4d &m = worldToObjectMatrices.get(instance);
     return Ray::fromAffine(transformPoint(m, worldRay.getOrigin()),
         transformVector(m, worldRay.getDirection()));
 }
@@ -175,19 +176,19 @@ BinnedSahInstanceHierarchy::getHierarchy() const
 const Matrix4x4d &
 BinnedSahInstanceHierarchy::getObjectToWorld(int instance) const
 {
-    return objectToWorldMatrices[instance];
+    return objectToWorldMatrices.get(instance);
 }
 
 const Matrix4x4d &
 BinnedSahInstanceHierarchy::getWorldToObject(int instance) const
 {
-    return worldToObjectMatrices[instance];
+    return worldToObjectMatrices.get(instance);
 }
 
 void
 BinnedSahInstanceHierarchy::getWorldBox(int instance, double *outBox) const
 {
     for (int k = 0; k < 6; k++) {
-        outBox[k] = worldBoxes[6 * instance + k];
+        outBox[k] = worldBoxes.get(6 * instance + k);
     }
 }

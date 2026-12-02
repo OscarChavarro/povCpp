@@ -40,7 +40,7 @@ private:
 public:
     void addComponent(const BlobComponent& component);
     long int getComponentCount() const { return components.size(); }
-    const BlobComponent& getComponent(long int index) const { return components[index]; }
+    const BlobComponent& getComponent(long int index) const { return components.get(index); }
     double getThreshold() const { return threshold; }
     void setThreshold(double value) { threshold = value; }
     bool usesSturmSequences() const { return sturm; }

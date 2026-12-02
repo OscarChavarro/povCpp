@@ -427,8 +427,8 @@ int Classifier::classifyPointAgainstSolid(PolyhedralBoundedSolid* solid,
             if ( status == Geometry::INSIDE ) {
                 bool duplicated = false;
                 size_t k;
-                for ( k = 0; k < distances.size(); k++ ) {
-                    if ( std::fabs(distances[k] - t) <= eps ) {
+                for ( k = 0; k < static_cast<size_t>(distances.size()); k++ ) {
+                    if ( std::fabs(distances.get(k) - t) <= eps ) {
                         duplicated = true;
                         break;
                     }
@@ -1052,9 +1052,9 @@ void Classifier::appendUniquePoint(Polygon& points, const Vector3Dd& point)
 {
     size_t i;
 
-    for ( i = 0; i < points.size(); i++ ) {
+    for ( i = 0; i < static_cast<size_t>(points.size()); i++ ) {
         if ( PolyhedralBoundedSolidNumericPolicy::pointsCoincident(
-                points[i], point, numericContext) ) {
+                points.get(i), point, numericContext) ) {
             return;
         }
     }
@@ -1073,13 +1073,13 @@ void Classifier::sortCoplanarPolygon(Polygon& points, const Vector3Dd& normal)
         return;
     }
 
-    for ( i = 0; i < points.size(); i++ ) {
-        center = center.add(points[i]);
+    for ( i = 0; i < static_cast<size_t>(points.size()); i++ ) {
+        center = center.add(points.get(i));
     }
     center = center.multiply(1.0 / (double)points.size());
 
     n = normal.normalized();
-    u = points[0].subtract(center);
+    u = points.get(0).subtract(center);
     if ( u.length() <= numericContext.bigEpsilon() ) {
         return;
     }
@@ -1106,9 +1106,9 @@ double Classifier::coplanarPolygonAreaMagnitude(const Polygon& points,
         return 0.0;
     }
 
-    for ( i = 0; i < points.size(); i++ ) {
-        const Vector3Dd& p = points[i];
-        const Vector3Dd& q = points[(i+1)%points.size()];
+    for ( i = 0; i < static_cast<size_t>(points.size()); i++ ) {
+        const Vector3Dd& p = points.get(i);
+        const Vector3Dd& q = points.get((i+1)%points.size());
         accumulator = accumulator.add(p.crossProduct(q));
     }
 
@@ -1143,10 +1143,10 @@ PolyhedralBoundedSolid* Classifier::createLaminaFromPolygon(
         return solid;
     }
 
-    PolyhedralBoundedSolidEulerOperators::mvfs(solid, points[0], 1, 1);
-    for ( i = 1; i < points.size(); i++ ) {
+    PolyhedralBoundedSolidEulerOperators::mvfs(solid, points.get(0), 1, 1);
+    for ( i = 1; i < static_cast<size_t>(points.size()); i++ ) {
         PolyhedralBoundedSolidEulerOperators::smev(solid, 1, (int)i,
-            (int)i + 1, points[i]);
+            (int)i + 1, points.get(i));
     }
     PolyhedralBoundedSolidEulerOperators::smef(solid, 1, (int)points.size(),
         1, 2);

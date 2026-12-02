@@ -8,7 +8,7 @@
 #include "java/util/ArrayList.h"
 #include "vsdk/toolkit/gui/tangibleInterfaces/TangibleInterfaceEvent.h"
 class TangibleInterfaceListener;
-namespace java { namespace net { class WebSocket; } }
+class WebSocketClient;
 
 class TangibleInterfaceNetworkClient {
 private:
@@ -18,7 +18,7 @@ private:
     pthread_t connectionThread;
     bool threadStarted;
     bool stopRequested;
-    java::net::WebSocket* webSocket;
+    WebSocketClient* webSocket;
     java::Consumer<bool> connectionListener;
 
     static void* threadEntry(void* arg);

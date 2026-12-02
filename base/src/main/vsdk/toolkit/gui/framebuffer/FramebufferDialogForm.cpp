@@ -14,7 +14,8 @@
 FramebufferDialogForm::FramebufferDialogForm(const Widget &context, const WidgetDialog &definition)
     : dialog(context.getMessage(definition.getTitleKey())), complete(true) {
     // The first button is the default one; a cancel or close action answers Escape (see build()).
-    for (const WidgetDialogElement &element : definition.getElements()) {
+    for ( long elementIndex = 0; elementIndex < definition.getElements().size(); elementIndex++ ) {
+        const WidgetDialogElement &element = definition.getElements().get(elementIndex);
         build(context, element);
     }
 }
@@ -25,7 +26,8 @@ void
 FramebufferDialogForm::build(const Widget &context, const WidgetDialogElement &element) {
     const java::String &kind = element.getKind();
     if (kind.equals("row") || kind.equals("column")) {
-        for (const WidgetDialogElement &child : element.getChildren()) {
+        for ( long childIndex = 0; childIndex < element.getChildren().size(); childIndex++ ) {
+            const WidgetDialogElement &child = element.getChildren().get(childIndex);
             build(context, child);
         }
     } else if (kind.equals("textInput")) {
@@ -70,9 +72,11 @@ FramebufferDialogForm::button(const java::String &action) const {
 
 java::String
 FramebufferDialogForm::actionOf(const FramebufferControl *control) const {
-    for (long i = 0; i < buttons.size(); i++) {
-        if (buttons.getValue(i) == control) {
-            return buttons.getKey(i);
+    java::ArrayList<java::String > buttonsKeys(buttons.keySet());
+    java::ArrayList<FramebufferButton* > buttonsValues = buttons.values();
+    for (long i = 0; i < buttonsKeys.size(); i++) {
+        if (buttonsValues.get(i) == control) {
+            return buttonsKeys.get(i);
         }
     }
     return java::String("");
@@ -83,7 +87,8 @@ FramebufferDialogForm::flatten(const java::String &binding, const DialogTreeNode
     FramebufferList *list = tree(binding);
     java::ArrayList<const DialogTreeNode *> &bindingRows =
         rows.putIfAbsent(binding, java::ArrayList<const DialogTreeNode *>());
-    for (const DialogTreeNode &child : node.getChildren()) {
+    for ( long childIndex = 0; childIndex < node.getChildren().size(); childIndex++ ) {
+        const DialogTreeNode &child = node.getChildren().get(childIndex);
         bindingRows.add(&child);
         list->add(child.getLabel(), depth, (long)bindingRows.size() - 1);
         flatten(binding, child, depth + 1);
@@ -107,7 +112,7 @@ FramebufferDialogForm::node(const java::String &binding, int row) const {
     if (i == nullptr || row < 0 || row >= (int)(*i).size()) {
         return nullptr;
     }
-    return (*i)[row];
+    return (*i).get(row);
 }
 
 int
@@ -117,7 +122,7 @@ FramebufferDialogForm::rowOf(const java::String &binding, const DialogTreeNode *
         return -1;
     }
     for (int row = 0; row < (int)(*i).size(); row++) {
-        if ((*i)[row] == target) {
+        if ((*i).get(row) == target) {
             return row;
         }
     }

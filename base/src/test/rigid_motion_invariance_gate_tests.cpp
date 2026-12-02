@@ -61,11 +61,11 @@ Outcome run(CsgSampleCorpus sample, int op, const Matrix4x4d* motion)
     Outcome outcome;
 
     if ( motion != nullptr ) {
-        Modeler::applyTransformation(operands[0], *motion);
-        Modeler::applyTransformation(operands[1], *motion);
+        Modeler::applyTransformation(operands.get(0), *motion);
+        Modeler::applyTransformation(operands.get(1), *motion);
     }
-    a = op == BooleanOracleFuzz::B_MINUS_A ? operands[1] : operands[0];
-    b = op == BooleanOracleFuzz::B_MINUS_A ? operands[0] : operands[1];
+    a = op == BooleanOracleFuzz::B_MINUS_A ? operands.get(1) : operands.get(0);
+    b = op == BooleanOracleFuzz::B_MINUS_A ? operands.get(0) : operands.get(1);
     try {
         PolyhedralBoundedSolid* result = Modeler::setOp(a, b,
             op == BooleanOracleFuzz::B_MINUS_A ?
@@ -89,8 +89,8 @@ Outcome run(CsgSampleCorpus sample, int op, const Matrix4x4d* motion)
             throwableSimpleName(t);
         outcome.volume = std::numeric_limits<double>::quiet_NaN();
     }
-    delete operands[0];
-    delete operands[1];
+    delete operands.get(0);
+    delete operands.get(1);
     const java::String* path = Modeler::getLastSetOpResultPath();
     outcome.path = path == nullptr ? java::String("null") : *path;
     return outcome;
@@ -112,7 +112,7 @@ TEST(RigidMotionInvarianceGateTest, ReferencePairsRotatedRigidlyResultsAreInvari
             Outcome rotated = run(sample, op, &rotation);
             bool bothRejected = std::isnan(plain.volume) &&
                 std::isnan(rotated.volume);
-            bool same = plain.summary == rotated.summary &&
+            bool same = plain.summary.equals(rotated.summary) &&
                 plain.strictValid == rotated.strictValid &&
                 (bothRejected ||
                  std::fabs(plain.volume - rotated.volume) <=
@@ -134,7 +134,7 @@ TEST(RigidMotionInvarianceGateTest, ReferencePairsRotatedRigidlyResultsAreInvari
     }
     printf("Rigid-motion invariance: %d / %d\n", invariant, total);
     for ( long i = 0; i < report.size(); i++ ) {
-        printf("%s\n", report[i].c_str());
+        printf("%s\n", report.get(i).c_str());
     }
     EXPECT_GE(invariant, MINIMUM_INVARIANT)
         << "rigid-motion invariant reference cases (ratchet)";

@@ -58,9 +58,9 @@ private:
 
     void skipBlanks()
     {
-        while ( position < text.size() &&
-                (text[position] == ' ' || text[position] == '\t' ||
-                 text[position] == '\n' || text[position] == '\r') ) {
+        while ( position < static_cast<size_t>(text.length()) &&
+                (text.charAt(position) == ' ' || text.charAt(position) == '\t' ||
+                 text.charAt(position) == '\n' || text.charAt(position) == '\r') ) {
             position++;
         }
     }
@@ -68,7 +68,7 @@ private:
     bool consume(char expected)
     {
         skipBlanks();
-        if ( position < text.size() && text[position] == expected ) {
+        if ( position < static_cast<size_t>(text.length()) && text.charAt(position) == expected ) {
             position++;
             return true;
         }
@@ -115,10 +115,10 @@ private:
 
     unsigned long readHex4()
     {
-        if ( position + 4 > text.size() ) {
+        if ( position + 4 > static_cast<size_t>(text.length()) ) {
             fail("truncated unicode escape");
         }
-        java::String digits = text.substr(position, 4);
+        java::String digits = text.substring(position, position + 4);
         char* end = nullptr;
         unsigned long code = std::strtoul(digits.c_str(), &end, 16);
         if ( end != digits.c_str() + 4 ) {
@@ -133,10 +133,10 @@ private:
         expect('"');
         java::String out;
         while ( true ) {
-            if ( position >= text.size() ) {
+            if ( position >= static_cast<size_t>(text.length()) ) {
                 fail("unterminated string");
             }
-            char c = text[position++];
+            char c = text.charAt(position++);
             if ( c == '"' ) {
                 return out;
             }
@@ -144,10 +144,10 @@ private:
                 out += c;
                 continue;
             }
-            if ( position >= text.size() ) {
+            if ( position >= static_cast<size_t>(text.length()) ) {
                 fail("unterminated string");
             }
-            char escape = text[position++];
+            char escape = text.charAt(position++);
             switch ( escape ) {
               case '"': out += '"'; break;
               case '\\': out += '\\'; break;
@@ -177,11 +177,11 @@ private:
     JsonValue readValue()
     {
         skipBlanks();
-        if ( position >= text.size() ) {
+        if ( position >= static_cast<size_t>(text.length()) ) {
             fail("unexpected end");
         }
         JsonValue value;
-        char c = text[position];
+        char c = text.charAt(position);
         if ( c == '{' ) {
             position++;
             value.type = JsonValue::OBJECT;
@@ -241,7 +241,7 @@ public:
     {
         JsonValue value = readValue();
         skipBlanks();
-        if ( position != text.size() ) {
+        if ( position != static_cast<size_t>(text.length()) ) {
             fail("unexpected content after the document");
         }
         return value;
@@ -280,7 +280,7 @@ java::String required(const JsonValue& node, const char* field,
 bool isOneOf(const java::String& kind, const char* const* kinds)
 {
     for ( int i = 0; kinds[i] != nullptr; i++ ) {
-        if ( kind == kinds[i] ) {
+        if ( kind.equals(kinds[i]) ) {
             return true;
         }
     }
@@ -315,8 +315,8 @@ WidgetDialogElement element(const JsonValue& node, const java::String& path,
     java::ArrayList<WidgetDialogElement> children;
     const JsonValue* childNodes = node.get("children");
     if ( childNodes != nullptr && childNodes->type == JsonValue::ARRAY ) {
-        for ( size_t i = 0; i < childNodes->items.size(); i++ ) {
-            children.add(element(childNodes->items[i],
+        for ( size_t i = 0; i < static_cast<size_t>(childNodes->items.size()); i++ ) {
+            children.add(element(childNodes->items.get(i),
                 path + ".children[" + java::String::valueOf(i) + "]", ids));
         }
     }
@@ -343,9 +343,9 @@ void DialogPersistence::importDialogs(const java::String& source,
     }
 
     java::TreeSet<java::String> ids;
-    for ( size_t i = 0; i < dialogs->items.size(); i++ ) {
+    for ( size_t i = 0; i < static_cast<size_t>(dialogs->items.size()); i++ ) {
         java::String path = "dialogs[" + java::String::valueOf(i) + "]";
-        const JsonValue& node = dialogs->items[i];
+        const JsonValue& node = dialogs->items.get(i);
         java::String id = required(node, "id", path);
         if ( !ids.add(id) ||
              widget->getDialogById(id.c_str()) != nullptr ) {
@@ -359,8 +359,8 @@ void DialogPersistence::importDialogs(const java::String& source,
         }
         java::TreeSet<java::String> elementIds;
         java::ArrayList<WidgetDialogElement> elements;
-        for ( size_t j = 0; j < content->items.size(); j++ ) {
-            elements.add(element(content->items[j],
+        for ( size_t j = 0; j < static_cast<size_t>(content->items.size()); j++ ) {
+            elements.add(element(content->items.get(j),
                 path + ".content[" + java::String::valueOf(j) + "]", elementIds));
         }
 
@@ -370,8 +370,8 @@ void DialogPersistence::importDialogs(const java::String& source,
         dialog->setModal(modal != nullptr &&
                          modal->type == JsonValue::BOOLEAN &&
                          modal->booleanValue);
-        for ( size_t j = 0; j < elements.size(); j++ ) {
-            dialog->addElement(elements[j]);
+        for ( size_t j = 0; j < static_cast<size_t>(elements.size()); j++ ) {
+            dialog->addElement(elements.get(j));
         }
         widget->addDialog(dialog);
     }

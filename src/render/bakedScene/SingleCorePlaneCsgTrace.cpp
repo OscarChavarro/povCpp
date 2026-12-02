@@ -1,4 +1,5 @@
 
+#include "environment/intersection/ray/IntersectionCandidateCursor.h"
 #include "environment/intersection/surface/QuadricIntersector.h"
 #include "render/bakedScene/SingleCorePlaneCsgTrace.h"
 
@@ -34,7 +35,7 @@ SingleCorePlaneCsgTrace::candidateInsideCompiledSingleCorePlaneOperands(
 {
     if (coreIndex >= 0 && coreIndex != skipIndex) {
         if (CsgContainmentTest::containmentTestOperand(
-                &bakedCsg->getOperands()[coreIndex],
+                &bakedCsg->getOperands().get(coreIndex),
                 bakedCsgs,
                 point,
                 IntersectionTolerances::SMALL_TOLERANCE) == RayCastingContainment::OUTSIDE) {
@@ -44,12 +45,12 @@ SingleCorePlaneCsgTrace::candidateInsideCompiledSingleCorePlaneOperands(
 
     for (long int p = bakedCsg->getPlaneOperandIndices().size() - 1;
          p >= 0; p--) {
-        const int operandIndex = bakedCsg->getPlaneOperandIndices()[p];
+        const int operandIndex = bakedCsg->getPlaneOperandIndices().get(p);
         if (operandIndex == skipIndex) {
             continue;
         }
         if (CsgContainmentTest::containmentTestOperand(
-                &bakedCsg->getOperands()[operandIndex],
+                &bakedCsg->getOperands().get(operandIndex),
                 bakedCsgs,
                 point,
                 IntersectionTolerances::SMALL_TOLERANCE) == RayCastingContainment::OUTSIDE) {
@@ -71,12 +72,12 @@ SingleCorePlaneCsgTrace::candidateInsideCompiledNestedContainmentSequence(
              parentOperand->getCompiledNestedContainmentOperandIndices().size() - 1;
          s >= 0; s--) {
         const int operandIndex =
-            parentOperand->getCompiledNestedContainmentOperandIndices()[s];
+            parentOperand->getCompiledNestedContainmentOperandIndices().get(s);
         if (operandIndex == skipIndex) {
             continue;
         }
         if (CsgContainmentTest::containmentTestOperand(
-                &nestedCsg->getOperands()[operandIndex],
+                &nestedCsg->getOperands().get(operandIndex),
                 bakedCsgs,
                 point,
                 IntersectionTolerances::SMALL_TOLERANCE) == RayCastingContainment::OUTSIDE) {
@@ -99,12 +100,12 @@ SingleCorePlaneCsgTrace::candidateInsideDirectDescriptorOperands(
     // which stores [coreIndex, plane1Index, ...] iterated from the end).
     for (long int p = parentOperand->getCompiledNestedPlaneOperandIndices().size() - 1;
          p >= 0; p--) {
-        const int planeIdx = parentOperand->getCompiledNestedPlaneOperandIndices()[p];
+        const int planeIdx = parentOperand->getCompiledNestedPlaneOperandIndices().get(p);
         if (planeIdx == skipIndex) {
             continue;
         }
         if (BakedPlaneIntersector::planeContainmentTest(
-                &nestedCsg->getOperands()[planeIdx],
+                &nestedCsg->getOperands().get(planeIdx),
                 point,
                 IntersectionTolerances::SMALL_TOLERANCE) == RayCastingContainment::OUTSIDE) {
             return false;
@@ -114,7 +115,7 @@ SingleCorePlaneCsgTrace::candidateInsideDirectDescriptorOperands(
     // would be checked last in a reversed iteration).
     const long int coreIndex = parentOperand->getCompiledNestedCoreOperandIndex();
     if (skipIndex != coreIndex) {
-        QuadricSurface *quadric = nestedCsg->getOperands()[coreIndex].getQuadricGeometry();
+        QuadricSurface *quadric = nestedCsg->getOperands().get(coreIndex).getQuadricGeometry();
         if (quadric == nullptr ||
             QuadricIntersector::containment(*quadric, point,
                 IntersectionTolerances::SMALL_TOLERANCE) ==
@@ -304,7 +305,7 @@ SingleCorePlaneCsgTrace::traceTransformedQuadricCorePlaneIntersection(
     bool &coreTrueMiss)
 {
     coreTrueMiss = false;
-    const CsgOperandRecord *coreOperand = &bakedCsg->getOperands()[coreIndex];
+    const CsgOperandRecord *coreOperand = &bakedCsg->getOperands().get(coreIndex);
     if (coreOperand->getKind() !=
         BakedScene::CsgOperandKind::TransformedQuadric) {
         return false;
@@ -460,7 +461,7 @@ SingleCorePlaneCsgTrace::traceTransformedNestedSingleCorePlaneOperandAllCrossing
     if (!canUseCompiledSingleCorePlanePlan(nestedCsg, coreIndex)) {
         return false;
     }
-    const CsgOperandRecord *coreOperand = &nestedCsg->getOperands()[coreIndex];
+    const CsgOperandRecord *coreOperand = &nestedCsg->getOperands().get(coreIndex);
     QuadricSurface *directCoreQuadric =
         coreOperand->getKind() ==
             BakedScene::CsgOperandKind::DirectAnnotatedPrimitive ?
@@ -564,8 +565,8 @@ SingleCorePlaneCsgTrace::traceTransformedNestedSingleCorePlaneOperandAllCrossing
 
         for (long int p = parentOperand->getCompiledNestedPlaneOperandIndices().size() - 1;
              p >= 0; p--) {
-            const int operandIndex = parentOperand->getCompiledNestedPlaneOperandIndices()[p];
-            const CsgOperandRecord *operand = &nestedCsg->getOperands()[operandIndex];
+            const int operandIndex = parentOperand->getCompiledNestedPlaneOperandIndices().get(p);
+            const CsgOperandRecord *operand = &nestedCsg->getOperands().get(operandIndex);
             IntersectionCandidate candidate;
             if (BakedPlaneIntersector::tracePlaneOperandCandidateInRaySpace(
                     operand, parentRay,
@@ -624,8 +625,8 @@ SingleCorePlaneCsgTrace::traceTransformedNestedSingleCorePlaneOperandAllCrossing
 
         for (long int p = parentOperand->getCompiledNestedPlaneOperandIndices().size() - 1;
              p >= 0; p--) {
-            const int operandIndex = parentOperand->getCompiledNestedPlaneOperandIndices()[p];
-            const CsgOperandRecord *operand = &nestedCsg->getOperands()[operandIndex];
+            const int operandIndex = parentOperand->getCompiledNestedPlaneOperandIndices().get(p);
+            const CsgOperandRecord *operand = &nestedCsg->getOperands().get(operandIndex);
             IntersectionCandidate candidate;
             if (BakedPlaneIntersector::tracePlaneOperandCandidateInRaySpace(
                     operand, parentRay,
@@ -661,7 +662,7 @@ SingleCorePlaneCsgTrace::traceSingleCorePlaneIntersection(
 
     bool anyIntersectionFound = false;
     bool coreTrueMiss = false;
-    const CsgOperandRecord *coreOperand = &bakedCsg->getOperands()[coreIndex];
+    const CsgOperandRecord *coreOperand = &bakedCsg->getOperands().get(coreIndex);
 
     if (canUseCompiledSingleCorePlanePlan(bakedCsg, coreIndex)) {
         if (coreOperand->getKind() ==
@@ -686,7 +687,8 @@ SingleCorePlaneCsgTrace::traceSingleCorePlaneIntersection(
                 ray,
                 localDepthQueue,
                 materialOverride);
-            for (IntersectionCandidate &candidate : *localDepthQueue) {
+            for (IntersectionCandidateCursor cursor(*localDepthQueue); cursor.hasNext();) {
+                IntersectionCandidate &candidate = cursor.next();
                 if (candidateInsideCompiledSingleCorePlaneOperands(
                         bakedCsg,
                         bakedCsgs,
@@ -712,8 +714,8 @@ SingleCorePlaneCsgTrace::traceSingleCorePlaneIntersection(
         if (!coreTrueMiss) {
             for (long int p = bakedCsg->getPlaneOperandIndices().size() - 1;
                  p >= 0; p--) {
-                const int operandIndex = bakedCsg->getPlaneOperandIndices()[p];
-                const CsgOperandRecord *operand = &bakedCsg->getOperands()[operandIndex];
+                const int operandIndex = bakedCsg->getPlaneOperandIndices().get(p);
+                const CsgOperandRecord *operand = &bakedCsg->getOperands().get(operandIndex);
                 IntersectionCandidate candidate;
                 if (BakedPlaneIntersector::tracePlaneOperandCandidate(
                         operand,
@@ -740,7 +742,7 @@ SingleCorePlaneCsgTrace::traceSingleCorePlaneIntersection(
         scratch.borrowQueue();
 
     for (long int i = bakedCsg->getOperands().size() - 1; i >= 0; i--) {
-        const CsgOperandRecord *operand = &bakedCsg->getOperands()[i];
+        const CsgOperandRecord *operand = &bakedCsg->getOperands().get(i);
         if (i == coreIndex) {
             localDepthQueue->clear();
             CsgOperandTrace::tracePlanOperandAllCrossings(
@@ -754,7 +756,8 @@ SingleCorePlaneCsgTrace::traceSingleCorePlaneIntersection(
                 continue;
             }
 
-            for (IntersectionCandidate &candidate : *localDepthQueue) {
+            for (IntersectionCandidateCursor cursor(*localDepthQueue); cursor.hasNext();) {
+                IntersectionCandidate &candidate = cursor.next();
                 if (CsgContainmentTest::candidateInsideOperandsCoreFirst(
                         bakedCsg,
                         bakedCsgs,
@@ -800,7 +803,8 @@ SingleCorePlaneCsgTrace::traceSingleCorePlaneIntersection(
             continue;
         }
 
-        for (IntersectionCandidate &candidate : *localDepthQueue) {
+        for (IntersectionCandidateCursor cursor(*localDepthQueue); cursor.hasNext();) {
+            IntersectionCandidate &candidate = cursor.next();
             if (CsgContainmentTest::candidateInsideAllOtherOperands(
                     bakedCsg,
                     bakedCsgs,
@@ -886,7 +890,7 @@ SingleCorePlaneCsgTrace::traceCompiledCoreFirstHitCandidates(
 {
     coreTrueMiss = false;
     const long int coreIndex = bakedCsg->getSpecializationCoreOperandIndex();
-    const CsgOperandRecord *coreOperand = &bakedCsg->getOperands()[coreIndex];
+    const CsgOperandRecord *coreOperand = &bakedCsg->getOperands().get(coreIndex);
     Material *effectiveMaterial =
         coreOperand->getMaterial() != nullptr ? coreOperand->getMaterial() : materialOverride;
 
@@ -973,7 +977,8 @@ SingleCorePlaneCsgTrace::traceCompiledCoreFirstHitCandidates(
         ray,
         localDepthQueue,
         materialOverride);
-    for (IntersectionCandidate &candidate : *localDepthQueue) {
+    for (IntersectionCandidateCursor cursor(*localDepthQueue); cursor.hasNext();) {
+        IntersectionCandidate &candidate = cursor.next();
         if (offerCompiledSingleCorePlaneFirstHitCandidate(
                 bakedCsg,
                 bakedCsgs,
@@ -1027,8 +1032,8 @@ SingleCorePlaneCsgTrace::traceFirstHitCompiledSingleCorePlane(
     if (!coreTrueMiss) {
         for (long int p = bakedCsg->getPlaneOperandIndices().size() - 1;
              p >= 0; p--) {
-            const int operandIndex = bakedCsg->getPlaneOperandIndices()[p];
-            const CsgOperandRecord *operand = &bakedCsg->getOperands()[operandIndex];
+            const int operandIndex = bakedCsg->getPlaneOperandIndices().get(p);
+            const CsgOperandRecord *operand = &bakedCsg->getOperands().get(operandIndex);
             IntersectionCandidate candidate;
             if (BakedPlaneIntersector::tracePlaneOperandCandidate(
                     operand,

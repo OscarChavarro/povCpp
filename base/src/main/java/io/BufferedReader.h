@@ -1,39 +1,48 @@
 #ifndef __BUFFERED_READER__
 #define __BUFFERED_READER__
 
-#include "java/io/InputStream.h"
+#include "java/io/Reader.h"
 #include "java/lang/String.h"
 
 namespace java {
 
 /**
-Emulation of `java.io.BufferedReader` reading lines of text from a byte
-stream. It stands for `new BufferedReader(new InputStreamReader(in,
-StandardCharsets.UTF_8))`: the strings of the port are UTF-8 bytes, so no
-decoding is needed. The stream is not owned.
+C++ port of `java.io.BufferedReader`. The wrapped reader is not owned.
 */
-class BufferedReader {
+class BufferedReader : public Reader {
   private:
-    InputStream *in;
-    unsigned char buffer[4096];
+    Reader *in;
+    char buffer[4096];
     int position;
     int count;
     /// A line ended by "\r": a "\n" following it is not a new line
     bool skipLF;
 
-    int
-    readByte();
+    bool
+    fill();
 
   public:
-    explicit BufferedReader(InputStream *in);
+    explicit BufferedReader(Reader *in);
+
+    int
+    read() override;
+
+    int
+    read(char *outBuffer, int offset, int length) override;
 
     /**
     Reads a line, ended by "\n", "\r" or "\r\n" (not included in it).
-    @param outLine the line read
+    @param outLine the line read (a `String` can not be null in C++)
     @return false at the end of the stream, when Java returns null
     */
     bool
     readLine(java::String &outLine);
+
+    /**
+    Closes the wrapped reader.
+    */
+    void
+    close() override;
 };
 
 }

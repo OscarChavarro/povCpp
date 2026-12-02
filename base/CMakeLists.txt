@@ -137,6 +137,7 @@ set(VITRAL_BASE_SOURCES
     src/main/vsdk/toolkit/render/dithering/Dithering.cpp
     src/main/vsdk/toolkit/animation/AnimationEventGenerator.cpp
     src/main/vsdk/toolkit/common/VSDK.cpp
+    src/main/vsdk/toolkit/common/SystemProperties.cpp
     src/main/vsdk/toolkit/common/Entity.cpp
     src/main/vsdk/toolkit/common/EntityControlAccessor.cpp
     src/main/vsdk/toolkit/gui/editor/ControlSpecification.cpp
@@ -151,6 +152,13 @@ set(VITRAL_BASE_SOURCES
     src/main/vsdk/toolkit/common/statistics/GeometryStatistics.cpp
     src/main/vsdk/toolkit/common/color/ColorRgb.cpp
     src/main/vsdk/toolkit/common/color/Cie.cpp
+    src/main/vsdk/toolkit/common/color/toneMapping/ToneMap.cpp
+    src/main/vsdk/toolkit/common/color/toneMapping/ToneMappingContext.cpp
+    src/main/vsdk/toolkit/common/color/toneMapping/WardToneMap.cpp
+    src/main/vsdk/toolkit/common/color/toneMapping/TumblinRushmeierToneMap.cpp
+    src/main/vsdk/toolkit/common/color/toneMapping/RevisedTumblinRushmeierToneMap.cpp
+    src/main/vsdk/toolkit/common/color/toneMapping/FerwerdaToneMap.cpp
+    src/main/vsdk/toolkit/common/color/toneMapping/LightnessToneMap.cpp
     src/main/vsdk/toolkit/common/linealAlgebra/Complex.cpp
     src/main/vsdk/toolkit/common/linealAlgebra/MatrixNxM.cpp
     src/main/vsdk/toolkit/common/linealAlgebra/Matrix4x4d.cpp
@@ -178,6 +186,10 @@ set(VITRAL_BASE_SOURCES
     src/main/java/io/File.cpp
     src/main/java/io/FileInputStream.cpp
     src/main/java/io/FileOutputStream.cpp
+    src/main/java/io/RandomAccessFile.cpp
+    src/main/java/nio/channels/FileChannel.cpp
+    src/main/java/io/ByteArrayInputStream.cpp
+    src/main/java/io/ByteArrayOutputStream.cpp
     src/main/java/io/BufferedInputStream.cpp
     src/main/java/io/BufferedOutputStream.cpp
     src/main/java/io/PrintStream.cpp
@@ -187,13 +199,14 @@ set(VITRAL_BASE_SOURCES
     src/main/java/io/InputStreamReader.cpp
     src/main/java/io/FileReader.cpp
     src/main/java/nio/file/Files.cpp
+    src/main/java/nio/file/Path.cpp
     src/main/java/io/StreamTokenizer.cpp
     src/main/java/net/ServerSocket.cpp
-    src/main/java/net/SocketInputStream.cpp
-    src/main/java/net/SocketOutputStream.cpp
+    src/main/java/net/_SocketInputStream.cpp
+    src/main/java/net/_SocketOutputStream.cpp
     src/main/java/net/Socket.cpp
-    src/main/java/net/WebSocket.cpp
     src/main/java/util/Formatter.cpp
+    src/main/java/util/_CFormatter.cpp
     src/main/java/util/StringTokenizer.cpp
     src/main/java/util/regex/Pattern.cpp
     src/main/java/util/concurrent/Executors.cpp
@@ -347,6 +360,7 @@ set(VITRAL_BASE_SOURCES
     src/main/vsdk/toolkit/render/shaders/ShaderSelector.cpp
     src/main/vsdk/toolkit/io/PersistenceElement.cpp
     src/main/vsdk/toolkit/io/FileLocator.cpp
+    src/main/vsdk/toolkit/io/network/WebSocketClient.cpp
     src/main/vsdk/toolkit/io/wrapper/FileUncompressWrapper.cpp
     src/main/vsdk/toolkit/io/wrapper/PipeInputStream.cpp
     src/main/vsdk/toolkit/io/wrapper/PipeOutputStream.cpp
@@ -637,6 +651,13 @@ if(VITRAL_BUILD_TESTS)
     src/test/NearDegenerateBooleanFuzz.cpp
   )
   add_executable(vitral_base_tests
+    src/test/vsdk/toolkit/io/PersistenceElementCheckedTests.cpp
+    src/test/java/io/RandomAccessFileTests.cpp
+    src/test/java/io/ByteArrayStreamsTests.cpp
+    src/test/java/nio/file/FilesTests.cpp
+    src/test/java/lang/JdkLangApiTests.cpp
+    src/test/java/util/FormatterTests.cpp
+    src/test/java/util/JdkCollectionsApiTests.cpp
     src/test/normal_map_texture_tests.cpp
     src/test/vector_tests.cpp
     src/test/quaternion_tests.cpp
@@ -644,6 +665,7 @@ if(VITRAL_BUILD_TESTS)
     src/test/matrix4x4_tests.cpp
     src/test/matrix2x2_tests.cpp
     src/test/render_ray_statistics_tests.cpp
+    src/test/tone_mapping_tests.cpp
     src/test/parallel_raytracer_tests.cpp
     src/test/parallel_raytracer_stress_tests.cpp
     src/test/raytracer_depth_buffer_tests.cpp
@@ -735,6 +757,8 @@ if(VITRAL_BUILD_TESTS)
     src/test/freetype2_font_reader_tests.cpp
   )
   target_link_libraries(vitral_base_tests PRIVATE vitral_base GTest::gtest_main)
+  # Support headers of the tests that mirror src/main (src/test/java/io/...)
+  target_include_directories(vitral_base_tests PRIVATE src/test)
   # Repository root, for the test data under `etc/` (fonts)
   target_compile_definitions(vitral_base_tests PRIVATE
       VITRAL_REPOSITORY_ROOT="${CMAKE_CURRENT_LIST_DIR}/../..")

@@ -14,6 +14,7 @@
 #include "vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/PolyhedralBoundedSolidTopologySummary.h"
 #include "vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/PolyhedralBoundedSolidValidationEngine.h"
 #include "vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/nodes/_PolyhedralBoundedSolidVertex.h"
+#include "vsdk/toolkit/common/dataStructures/ArrayListStorage.h"
 #include "CsgSampleCorpusFixtures.h"
 #include "PolyhedralBoundedSolidVolumeOracle.h"
 #include "RigidMotionInvarianceGate.h"
@@ -83,13 +84,13 @@ TEST_P(SetOpContractCorpusTest, ReferencePairSetOpOperandsAreUnchanged) {
     java::ArrayList<PolyhedralBoundedSolid*> pair =
         CsgSampleCorpusFixtures::createPair(row.sample);
     java::String beforeA = PolyhedralBoundedSolidTopologySummary::from(
-        pair[0]).toString();
+        pair.get(0)).toString();
     java::String beforeB = PolyhedralBoundedSolidTopologySummary::from(
-        pair[1]).toString();
-    double volumeA = Oracle::solidVolume(pair[0]);
-    double volumeB = Oracle::solidVolume(pair[1]);
+        pair.get(1)).toString();
+    double volumeA = Oracle::solidVolume(pair.get(0));
+    double volumeB = Oracle::solidVolume(pair.get(1));
     try {
-        PolyhedralBoundedSolid* result = Modeler::setOp(pair[0], pair[1],
+        PolyhedralBoundedSolid* result = Modeler::setOp(pair.get(0), pair.get(1),
             row.operation, false, true, false);
         delete result;
     }
@@ -97,17 +98,18 @@ TEST_P(SetOpContractCorpusTest, ReferencePairSetOpOperandsAreUnchanged) {
         // The contract holds after a failure as well.
     }
     EXPECT_STREQ(beforeA.c_str(), PolyhedralBoundedSolidTopologySummary
-        ::from(pair[0]).toString().c_str());
+        ::from(pair.get(0)).toString().c_str());
     EXPECT_STREQ(beforeB.c_str(), PolyhedralBoundedSolidTopologySummary
-        ::from(pair[1]).toString().c_str());
-    EXPECT_EQ(volumeA, Oracle::solidVolume(pair[0]));
-    EXPECT_EQ(volumeB, Oracle::solidVolume(pair[1]));
-    delete pair[0];
-    delete pair[1];
+        ::from(pair.get(1)).toString().c_str());
+    EXPECT_EQ(volumeA, Oracle::solidVolume(pair.get(0)));
+    EXPECT_EQ(volumeB, Oracle::solidVolume(pair.get(1)));
+    delete pair.get(0);
+    delete pair.get(1);
 }
 
 INSTANTIATE_TEST_SUITE_P(Corpus, SetOpContractCorpusTest,
-    ::testing::ValuesIn(CORPUS_OPERATIONS.begin(), CORPUS_OPERATIONS.end()),
+    ::testing::ValuesIn(ArrayListStorage::data(CORPUS_OPERATIONS),
+        ArrayListStorage::data(CORPUS_OPERATIONS) + CORPUS_OPERATIONS.size()),
     [](const ::testing::TestParamInfo<CorpusOperation>& info) {
         return std::string(csgSampleCorpusName(info.param.sample)) +
             "_op" + std::to_string(info.param.operation);
@@ -167,24 +169,24 @@ TEST_P(SetOpContractCrossTest, RotatedCrossPairSetOpNeverASilentEmptySolid) {
     int op = GetParam();
     java::ArrayList<PolyhedralBoundedSolid*> pair =
         CsgSampleCorpusFixtures::createPair(CROSS_PAIR);
-    Modeler::applyTransformation(pair[0], rigidMotionGenericRotation());
-    Modeler::applyTransformation(pair[1], rigidMotionGenericRotation());
+    Modeler::applyTransformation(pair.get(0), rigidMotionGenericRotation());
+    Modeler::applyTransformation(pair.get(1), rigidMotionGenericRotation());
     if ( op == Modeler::SUBTRACT ) {
-        EXPECT_THROW(Modeler::setOp(pair[0], pair[1], op, false, true,
+        EXPECT_THROW(Modeler::setOp(pair.get(0), pair.get(1), op, false, true,
             false), NonManifoldBooleanResultException);
-        delete pair[0];
-        delete pair[1];
+        delete pair.get(0);
+        delete pair.get(1);
         return;
     }
-    PolyhedralBoundedSolid* result = Modeler::setOp(pair[0], pair[1], op,
+    PolyhedralBoundedSolid* result = Modeler::setOp(pair.get(0), pair.get(1), op,
         false, true, false);
     EXPECT_FALSE(Modeler::isEmptyResult(result)) << "silent empty result";
     java::String message;
     EXPECT_TRUE(PolyhedralBoundedSolidValidationEngine::validateStrict(
         result, &message));
     delete result;
-    delete pair[0];
-    delete pair[1];
+    delete pair.get(0);
+    delete pair.get(1);
 }
 
 INSTANTIATE_TEST_SUITE_P(Ops, SetOpContractCrossTest,

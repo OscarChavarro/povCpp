@@ -38,8 +38,8 @@ TEST(CsgRothRayClassifierContract, CombinesTableThreeOperatorsWithOwners) {
         CsgRothRayClassifier::classify(unionTree,alongX,RayCrossingQuery(0,20),result));
     const RaySolidClassification& u=result.getSolid();
     ASSERT_EQ(2,u.boundaries.size()); ASSERT_EQ(3,u.insideSegments.size());
-    EXPECT_DOUBLE_EQ(2,u.boundaries[0].t); EXPECT_DOUBLE_EQ(5.5,u.boundaries[1].t);
-    EXPECT_FALSE(u.insideSegments[0]); EXPECT_TRUE(u.insideSegments[1]); EXPECT_FALSE(u.insideSegments[2]);
+    EXPECT_DOUBLE_EQ(2,u.boundaries.get(0).t); EXPECT_DOUBLE_EQ(5.5,u.boundaries.get(1).t);
+    EXPECT_FALSE(u.insideSegments.get(0)); EXPECT_TRUE(u.insideSegments.get(1)); EXPECT_FALSE(u.insideSegments.get(2));
     ASSERT_EQ(2,result.getOwnerGroupCount());
     ASSERT_EQ(1,result.getOwnerCount(0)); EXPECT_EQ(0,result.getOwner(0,0)->leafIndex);
     ASSERT_EQ(1,result.getOwnerCount(1)); EXPECT_EQ(1,result.getOwner(1,0)->leafIndex);
@@ -48,8 +48,8 @@ TEST(CsgRothRayClassifierContract, CombinesTableThreeOperatorsWithOwners) {
     ASSERT_EQ(RaySolidQueryStatus::Supported,
         CsgRothRayClassifier::classify(intersection,alongX,RayCrossingQuery(0,20),result));
     ASSERT_EQ(2,result.getSolid().boundaries.size());
-    EXPECT_DOUBLE_EQ(3.5,result.getSolid().boundaries[0].t);
-    EXPECT_DOUBLE_EQ(4,result.getSolid().boundaries[1].t);
+    EXPECT_DOUBLE_EQ(3.5,result.getSolid().boundaries.get(0).t);
+    EXPECT_DOUBLE_EQ(4,result.getSolid().boundaries.get(1).t);
     EXPECT_EQ(1,result.getOwner(0,0)->leafIndex);
     EXPECT_EQ(0,result.getOwner(1,0)->leafIndex);
 
@@ -57,9 +57,9 @@ TEST(CsgRothRayClassifierContract, CombinesTableThreeOperatorsWithOwners) {
         CsgRothRayClassifier::classify(difference,alongX,RayCrossingQuery(0,20),result));
     const RaySolidClassification& d=result.getSolid();
     ASSERT_EQ(2,d.boundaries.size());
-    EXPECT_DOUBLE_EQ(2,d.boundaries[0].t); EXPECT_DOUBLE_EQ(3.5,d.boundaries[1].t);
-    EXPECT_FALSE(d.boundaries[0].normalReversed);
-    EXPECT_TRUE(d.boundaries[1].normalReversed);
+    EXPECT_DOUBLE_EQ(2,d.boundaries.get(0).t); EXPECT_DOUBLE_EQ(3.5,d.boundaries.get(1).t);
+    EXPECT_FALSE(d.boundaries.get(0).normalReversed);
+    EXPECT_TRUE(d.boundaries.get(1).normalReversed);
     EXPECT_EQ(1,result.getOwner(1,0)->leafIndex);
     EXPECT_TRUE(result.getLeaves().get(1)->getPath().isReversed());
 }
@@ -75,11 +75,11 @@ TEST(CsgRothRayClassifierContract, CoincidentEventsGiveRegularizedResult) {
     ASSERT_TRUE(touching.addOperand(a)); ASSERT_TRUE(touching.addOperand(b));
     ASSERT_EQ(RaySolidQueryStatus::Supported,
         CsgRothRayClassifier::classify(touching,alongX,RayCrossingQuery(0,20),result));
-    ASSERT_EQ(4.0,result.getLeaves().get(0)->getClassification().boundaries[1].t);
-    ASSERT_EQ(4.0,result.getLeaves().get(1)->getClassification().boundaries[0].t);
+    ASSERT_EQ(4.0,result.getLeaves().get(0)->getClassification().boundaries.get(1).t);
+    ASSERT_EQ(4.0,result.getLeaves().get(1)->getClassification().boundaries.get(0).t);
     ASSERT_EQ(2,result.getSolid().boundaries.size());
-    EXPECT_DOUBLE_EQ(2,result.getSolid().boundaries[0].t);
-    EXPECT_DOUBLE_EQ(6,result.getSolid().boundaries[1].t);
+    EXPECT_DOUBLE_EQ(2,result.getSolid().boundaries.get(0).t);
+    EXPECT_DOUBLE_EQ(6,result.getSolid().boundaries.get(1).t);
 
     CsgTree faceContact(CsgOperation::INTERSECTION);
     ASSERT_TRUE(faceContact.addOperand(a)); ASSERT_TRUE(faceContact.addOperand(b));
@@ -87,7 +87,7 @@ TEST(CsgRothRayClassifierContract, CoincidentEventsGiveRegularizedResult) {
         CsgRothRayClassifier::classify(faceContact,alongX,RayCrossingQuery(0,20),result));
     EXPECT_EQ(0,result.getSolid().boundaries.size());
     ASSERT_EQ(1,result.getSolid().insideSegments.size());
-    EXPECT_FALSE(result.getSolid().insideSegments[0]);
+    EXPECT_FALSE(result.getSolid().insideSegments.get(0));
 
     CsgTree identical(CsgOperation::INTERSECTION);
     ASSERT_TRUE(identical.addOperand(a)); ASSERT_TRUE(identical.addOperand(c));
@@ -103,7 +103,7 @@ TEST(CsgRothRayClassifierContract, CoincidentEventsGiveRegularizedResult) {
     ASSERT_EQ(RaySolidQueryStatus::Supported,
         CsgRothRayClassifier::classify(emptyDifference,alongX,RayCrossingQuery(0,20),result));
     EXPECT_EQ(0,result.getSolid().boundaries.size());
-    EXPECT_FALSE(result.getSolid().insideSegments[0]);
+    EXPECT_FALSE(result.getSolid().insideSegments.get(0));
 }
 
 TEST(CsgRothRayClassifierContract, InteriorStartUnboundedOperandAndFailures) {
@@ -116,17 +116,17 @@ TEST(CsgRothRayClassifierContract, InteriorStartUnboundedOperandAndFailures) {
     ASSERT_EQ(RaySolidQueryStatus::Supported, CsgRothRayClassifier::classify(inside,
         Ray::fromAffine(Vector3Dd(0,0,0),Vector3Dd(1,0,0)),RayCrossingQuery(0,5),result));
     ASSERT_EQ(1,result.getSolid().boundaries.size());
-    EXPECT_TRUE(result.getSolid().insideSegments[0]);
-    EXPECT_DOUBLE_EQ(1,result.getSolid().boundaries[0].t);
+    EXPECT_TRUE(result.getSolid().insideSegments.get(0));
+    EXPECT_DOUBLE_EQ(1,result.getSolid().boundaries.get(0).t);
 
     CsgTree cut(CsgOperation::DIFFERENCE);
     ASSERT_TRUE(cut.addOperand(h)); ASSERT_TRUE(cut.addOperand(a));
     ASSERT_EQ(RaySolidQueryStatus::Supported,
         CsgRothRayClassifier::classify(cut,alongX,RayCrossingQuery(0,20),result));
-    const bool halfStartsInside=result.getLeaves().get(0)->getClassification().insideSegments[0];
-    EXPECT_EQ(halfStartsInside,result.getSolid().insideSegments[0]);
+    const bool halfStartsInside=result.getLeaves().get(0)->getClassification().insideSegments.get(0);
+    EXPECT_EQ(halfStartsInside,result.getSolid().insideSegments.get(0));
     for (long int i=0;i+1<result.getSolid().insideSegments.size();++i)
-        EXPECT_NE(result.getSolid().insideSegments[i],result.getSolid().insideSegments[i+1]);
+        EXPECT_NE(result.getSolid().insideSegments.get(i),result.getSolid().insideSegments.get(i+1));
 
     CsgTestOperand uncertain(GeometryContainment::Indeterminate);
     CsgTree partial(CsgOperation::UNION);
@@ -157,9 +157,9 @@ TEST(CsgRothRayClassifierContract, PlacedNestedDifferenceKeepsLeafProvenance) {
     const RaySolidClassification& s=result.getSolid();
     ASSERT_EQ(4,s.boundaries.size());
     const double expected[4]={4,6,10,12};
-    for (int i=0;i<4;++i) EXPECT_DOUBLE_EQ(expected[i],s.boundaries[i].t);
-    EXPECT_FALSE(s.boundaries[0].normalReversed); EXPECT_TRUE(s.boundaries[1].normalReversed);
-    EXPECT_TRUE(s.boundaries[2].normalReversed); EXPECT_FALSE(s.boundaries[3].normalReversed);
+    for (int i=0;i<4;++i) EXPECT_DOUBLE_EQ(expected[i],s.boundaries.get(i).t);
+    EXPECT_FALSE(s.boundaries.get(0).normalReversed); EXPECT_TRUE(s.boundaries.get(1).normalReversed);
+    EXPECT_TRUE(s.boundaries.get(2).normalReversed); EXPECT_FALSE(s.boundaries.get(3).normalReversed);
     const CsgRayLeaf* holeLeaf=result.getLeaves().get(result.getOwner(1,0)->leafIndex);
     ASSERT_EQ(2,holeLeaf->getPath().getLength());
     EXPECT_EQ(&placed,holeLeaf->getPath().getOperand(0));
@@ -199,14 +199,14 @@ TEST(CsgRothRayClassifierContract, SegmentsMatchPointClassificationOnRandomTrees
         const RaySolidClassification& s=result.getSolid();
         ASSERT_EQ(s.boundaries.size()+1,s.insideSegments.size());
         for (long int i=0;i<s.insideSegments.size();++i) {
-            const double a=i==0 ? minT : s.boundaries[i-1].t;
-            const double b=i==s.boundaries.size() ? maxT : s.boundaries[i].t;
+            const double a=i==0 ? minT : s.boundaries.get(i-1).t;
+            const double b=i==s.boundaries.size() ? maxT : s.boundaries.get(i).t;
             if (b-a<1e-6) continue;
             const double t=0.5*(a+b);
             const Vector3Dd p=ray.getOrigin().add(ray.getDirection().multiply(t));
             const GeometryContainment c=CsgPointClassification::classify(root,p,0);
             if (c!=GeometryContainment::Inside && c!=GeometryContainment::Outside) continue;
-            EXPECT_EQ(c==GeometryContainment::Inside,s.insideSegments[i]) << "trial " << trial << " segment " << i;
+            EXPECT_EQ(c==GeometryContainment::Inside,s.insideSegments.get(i)) << "trial " << trial << " segment " << i;
             ++checked;
         }
         for (long int i=0;i<s.boundaries.size();++i) {
@@ -246,7 +246,7 @@ TEST(CsgCrossingMembershipFilterContract, PovHeuristicKeepsUnionInternalSurfaces
     ASSERT_EQ(2,events.size());
     EXPECT_DOUBLE_EQ(2,events.getT(0)); EXPECT_DOUBLE_EQ(3.5,events.getT(1));
     const CsgRayEventReference* hole=events.get(1);
-    EXPECT_TRUE(events.getLeaves().get(hole->leafIndex)->getClassification().boundaries[hole->boundaryIndex].normalReversed);
+    EXPECT_TRUE(events.getLeaves().get(hole->leafIndex)->getClassification().boundaries.get(hole->boundaryIndex).normalReversed);
 }
 
 // Selects a membership test of the POV crossing filter for the life of the
@@ -383,9 +383,9 @@ TEST(CsgRayWorkspaceContract, ReusedStorageGivesFreshResults) {
         ASSERT_EQ(fresh.getSolid().insideSegments.size(),reused.getSolid().insideSegments.size());
         ASSERT_EQ(fresh.getLeaves().size(),reused.getLeaves().size());
         for (long int k=0;k<fresh.getSolid().boundaries.size();++k) {
-            EXPECT_EQ(fresh.getSolid().boundaries[k].t,reused.getSolid().boundaries[k].t);
-            EXPECT_EQ(fresh.getSolid().boundaries[k].normalReversed,reused.getSolid().boundaries[k].normalReversed);
-            EXPECT_EQ(fresh.getSolid().boundaries[k].getInstanceCount(),reused.getSolid().boundaries[k].getInstanceCount());
+            EXPECT_EQ(fresh.getSolid().boundaries.get(k).t,reused.getSolid().boundaries.get(k).t);
+            EXPECT_EQ(fresh.getSolid().boundaries.get(k).normalReversed,reused.getSolid().boundaries.get(k).normalReversed);
+            EXPECT_EQ(fresh.getSolid().boundaries.get(k).getInstanceCount(),reused.getSolid().boundaries.get(k).getInstanceCount());
             ASSERT_EQ(fresh.getOwnerCount(k),reused.getOwnerCount(k));
             EXPECT_EQ(fresh.getOwner(k,0)->leafIndex,reused.getOwner(k,0)->leafIndex);
         }
@@ -438,7 +438,7 @@ TEST(CsgBodyContract, DifferenceHitsCarryLeafNormalsMaterialsAndPlacement) {
     ASSERT_EQ(RaySolidQueryStatus::Supported,
         body.classifyRay(Ray::fromAffine(Vector3Dd(-5,0,10),Vector3Dd(1,0,0)),RayCrossingQuery(0,20),solid));
     ASSERT_EQ(2,solid.boundaries.size());
-    EXPECT_NEAR(3,solid.boundaries[0].t,1e-12); EXPECT_NEAR(5.5,solid.boundaries[1].t,1e-12);
+    EXPECT_NEAR(3,solid.boundaries.get(0).t,1e-12); EXPECT_NEAR(5.5,solid.boundaries.get(1).t,1e-12);
 }
 
 TEST(CsgBodyContract, EvaluatorsDifferOnNestedUnionInternalSurfaces) {
@@ -485,21 +485,21 @@ TEST(CsgSegmentClassificationContract, MergesLeafSegmentsByTableThree) {
     CsgSegmentClassification<int> left(false, 2), right(false, 2);
     left.append(1, 10); left.append(3, 11);
     right.append(2, 20); right.append(4, 21);
-    ASSERT_TRUE(left.getEvents()[0].isEntering());
-    ASSERT_FALSE(left.getEvents()[1].isEntering());
+    ASSERT_TRUE(left.getEvents().get(0).isEntering());
+    ASSERT_FALSE(left.getEvents().get(1).isEntering());
     const CsgSegmentClassification<int> u =
         CsgSegmentClassification<int>::merge(left, right, CsgOperation::UNION);
     ASSERT_EQ(2, u.getEvents().size());
-    EXPECT_EQ(10, u.getEvents()[0].getPayload()); EXPECT_EQ(21, u.getEvents()[1].getPayload());
+    EXPECT_EQ(10, u.getEvents().get(0).getPayload()); EXPECT_EQ(21, u.getEvents().get(1).getPayload());
     const CsgSegmentClassification<int> i =
         CsgSegmentClassification<int>::merge(left, right, CsgOperation::INTERSECTION);
     ASSERT_EQ(2, i.getEvents().size());
-    EXPECT_EQ(20, i.getEvents()[0].getPayload()); EXPECT_EQ(11, i.getEvents()[1].getPayload());
+    EXPECT_EQ(20, i.getEvents().get(0).getPayload()); EXPECT_EQ(11, i.getEvents().get(1).getPayload());
     const CsgSegmentClassification<int> d =
         CsgSegmentClassification<int>::merge(left, right, CsgOperation::DIFFERENCE);
     ASSERT_EQ(2, d.getEvents().size());
-    EXPECT_EQ(10, d.getEvents()[0].getPayload()); EXPECT_TRUE(d.getEvents()[0].isEntering());
-    EXPECT_EQ(20, d.getEvents()[1].getPayload()); EXPECT_FALSE(d.getEvents()[1].isEntering());
+    EXPECT_EQ(10, d.getEvents().get(0).getPayload()); EXPECT_TRUE(d.getEvents().get(0).isEntering());
+    EXPECT_EQ(20, d.getEvents().get(1).getPayload()); EXPECT_FALSE(d.getEvents().get(1).isEntering());
     EXPECT_FALSE(d.isInitialInside());
 }
 
@@ -511,11 +511,11 @@ TEST(CsgSegmentClassificationContract, InitialStateAndTiesTakeTheLeftEvent) {
         CsgSegmentClassification<int>::merge(left, right, CsgOperation::UNION);
     EXPECT_TRUE(u.isInitialInside());
     ASSERT_EQ(1, u.getEvents().size());
-    EXPECT_EQ(2, u.getEvents()[0].getPayload());
+    EXPECT_EQ(2, u.getEvents().get(0).getPayload());
     const CsgSegmentClassification<int> i =
         CsgSegmentClassification<int>::merge(left, right, CsgOperation::INTERSECTION);
     ASSERT_EQ(1, i.getEvents().size());
-    EXPECT_EQ(1, i.getEvents()[0].getPayload());
+    EXPECT_EQ(1, i.getEvents().get(0).getPayload());
 }
 
 TEST(CsgTreeContract, OperationEditsAreStructureEdits) {

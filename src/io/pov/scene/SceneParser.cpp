@@ -20,7 +20,7 @@ SceneParser::postProcessPhase(Scene *framePtr)
         framePtr->getObjects();
     java::ArrayList<Light*> &lights = framePtr->getLightSources();
     for (long int i = 0; i < objects.size(); i++) {
-        ScenePostProcessor::linkLights(objects[i], lights);
+        ScenePostProcessor::linkLights(objects.get(i), lights);
     }
 }
 

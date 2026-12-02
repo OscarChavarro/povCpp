@@ -21,7 +21,7 @@ PovRayMaterialConstancy::isConstant(const PovRayMaterial *material)
 {
     java::ArrayList<const PovRayMaterial *> &instances = constantMaterials();
     for (long int i = 0; i < instances.size(); i++) {
-        if (instances[i] == material) {
+        if (instances.get(i) == material) {
             return true;
         }
     }

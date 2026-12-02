@@ -22,6 +22,9 @@ class FileReader : public Reader {
     int
     read() override;
 
+    int
+    read(char *buffer, int offset, int length) override;
+
     void
     close() override;
 };

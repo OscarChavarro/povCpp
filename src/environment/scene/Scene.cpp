@@ -77,7 +77,7 @@ void
 Scene::deleteObjects()
 {
     for (long int i = 0; i < objects.size(); ++i) {
-        delete objects[i];
+        delete objects.get(i);
     }
     objects.clear();
 }

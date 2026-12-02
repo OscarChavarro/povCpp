@@ -16,9 +16,9 @@ void TriangleMeshVoxelization::doVoxelization(
     java::ArrayList<double>& vertexPositions = mesh.getVertexPositions();
 
     for (int t = 0; t < mesh.getNumTriangles(); t++) {
-        Vector3Dd p0Geom(vertexPositions[3*triangleIndices[3*t+0]+0], vertexPositions[3*triangleIndices[3*t+0]+1], vertexPositions[3*triangleIndices[3*t+0]+2]);
-        Vector3Dd p1Geom(vertexPositions[3*triangleIndices[3*t+1]+0], vertexPositions[3*triangleIndices[3*t+1]+1], vertexPositions[3*triangleIndices[3*t+1]+2]);
-        Vector3Dd p2Geom(vertexPositions[3*triangleIndices[3*t+2]+0], vertexPositions[3*triangleIndices[3*t+2]+1], vertexPositions[3*triangleIndices[3*t+2]+2]);
+        Vector3Dd p0Geom(vertexPositions.get(3*triangleIndices.get(3*t+0)+0), vertexPositions.get(3*triangleIndices.get(3*t+0)+1), vertexPositions.get(3*triangleIndices.get(3*t+0)+2));
+        Vector3Dd p1Geom(vertexPositions.get(3*triangleIndices.get(3*t+1)+0), vertexPositions.get(3*triangleIndices.get(3*t+1)+1), vertexPositions.get(3*triangleIndices.get(3*t+1)+2));
+        Vector3Dd p2Geom(vertexPositions.get(3*triangleIndices.get(3*t+2)+0), vertexPositions.get(3*triangleIndices.get(3*t+2)+1), vertexPositions.get(3*triangleIndices.get(3*t+2)+2));
 
         Vector3Dd p0Volume = Minv.multiply(p0Geom);
         Vector3Dd p1Volume = Minv.multiply(p1Geom);

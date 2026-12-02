@@ -70,7 +70,7 @@ RayShaderPipeline::shadeSurface(IntersectionCandidate *rayIntersection,
     for (long int _layerIdx = -1;
         _layerIdx < texture->getLayers().size() && filterColor.getA() > 0.01;
         _layerIdx++) {
-        tempTexture = (_layerIdx < 0) ? texture : texture->getLayers()[_layerIdx];
+        tempTexture = (_layerIdx < 0) ? texture : texture->getLayers().get(_layerIdx);
 
         surfaceColor.setR(0.0); surfaceColor.setG(0.0); surfaceColor.setB(0.0); surfaceColor.setA(0);
         if (!context.getConfig().withTextures()) {

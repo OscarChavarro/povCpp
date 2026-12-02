@@ -74,7 +74,7 @@ TEST_P(NearDegenerateBooleanFuzzGateTest, ContactDisplacedByTolerancesFourOperat
         Fuzz::contactName(row.contact), row.rotated ? " rotated" : "",
         summary.answered, summary.rejected, summary.wrong, summary.total);
     for ( long i = 0; i < summary.details.size(); i++ ) {
-        printf("  %s\n", summary.details[i].c_str());
+        printf("  %s\n", summary.details.get(i).c_str());
     }
     EXPECT_EQ(0, summary.wrong)
         << "wrong solids returned without an error: "

@@ -33,6 +33,16 @@ ServerSocket::ServerSocket(int port) : listenFd_(-1), port_(port) {
     }
 }
 
+namespace {
+
+// The connection of an accepted client
+class AcceptedSocket : public Socket {
+public:
+    explicit AcceptedSocket(int fd) : Socket(fd) {}
+};
+
+}
+
 Socket* ServerSocket::accept() {
     int clientFd = ::accept(listenFd_, NULL, NULL);
     if (clientFd < 0) {
@@ -41,7 +51,7 @@ Socket* ServerSocket::accept() {
         }
         return NULL;
     }
-    return new Socket(clientFd);
+    return new AcceptedSocket(clientFd);
 }
 
 void ServerSocket::close() {

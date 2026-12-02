@@ -24,6 +24,7 @@
 #include "vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/nodes/_PolyhedralBoundedSolidHalfEdge.h"
 #include "vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/nodes/_PolyhedralBoundedSolidLoop.h"
 #include "vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/nodes/_PolyhedralBoundedSolidVertex.h"
+#include "vsdk/toolkit/common/concurrent/ReentrantLockGuard.h"
 
 namespace {
 
@@ -364,7 +365,7 @@ void PolyhedralBoundedSolidModeler::split(
     java::ArrayList<PolyhedralBoundedSolid*>& outSolidsAbove,
     java::ArrayList<PolyhedralBoundedSolid*>& outSolidsBelow)
 {
-    java::ReentrantLockGuard guard(*KERNEL_LOCK);
+    ReentrantLockGuard guard(*KERNEL_LOCK);
     try {
         _PolyhedralBoundedSolidSplitter::split(inSolid,
             inSplittingPlane, outSolidsAbove, outSolidsBelow);
@@ -388,7 +389,7 @@ PolyhedralBoundedSolid* PolyhedralBoundedSolidModeler::setOp(
     bool maximizeResultFaces,
     bool doStrictValidation)
 {
-    java::ReentrantLockGuard guard(*KERNEL_LOCK);
+    ReentrantLockGuard guard(*KERNEL_LOCK);
     PolyhedralBoundedSolid* result;
 
     PolyhedralBoundedSolidStatistics::recordSetOpCall(op);
@@ -437,7 +438,7 @@ PolyhedralBoundedSolid* PolyhedralBoundedSolidModeler::setOpDestructive(
     bool maximizeResultFaces,
     bool doStrictValidation)
 {
-    java::ReentrantLockGuard guard(*KERNEL_LOCK);
+    ReentrantLockGuard guard(*KERNEL_LOCK);
     PolyhedralBoundedSolidStatistics::recordSetOpCall(op);
     return runSetOp(inSolidA, inSolidB, op, withDebug,
         maximizeResultFaces, doStrictValidation);

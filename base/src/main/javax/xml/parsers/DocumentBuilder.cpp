@@ -372,7 +372,7 @@ org::w3c::dom::Document* DocumentBuilder::parse(const java::File& file)
     }
     std::fclose(fd);
     bytes.add('\0');
-    return parseText(java::String(bytes.data()));
+    return parseText(java::String(&bytes.get(0)));
 }
 
 }

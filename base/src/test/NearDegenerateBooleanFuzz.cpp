@@ -39,7 +39,7 @@ java::String Fuzz::Summary::detailsText() const
         if ( i > 0 ) {
             text += ", ";
         }
-        text += details[i];
+        text += details.get(i);
     }
     return text + "]";
 }

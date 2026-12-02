@@ -82,7 +82,7 @@ CameraControlGizmo::CameraControlGizmo() :
 CameraControlGizmo::~CameraControlGizmo()
 {
     for ( long i = 0; i < parts.size(); i++ ) {
-        delete parts[i];
+        delete parts.get(i);
     }
 }
 

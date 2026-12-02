@@ -184,7 +184,7 @@ ParametricCurve* Freetype2FontReader::extractGlyph(const java::String& fontFile,
 {
     //-----------------------------------------------------------------
     float factor = 10.0f;
-    if ( currentFace == 0 || fileName.length() == 0 || !(fontFile == fileName) ) {
+    if ( currentFace == 0 || fileName.length() == 0 || !(fontFile.equals(fileName)) ) {
         fileName = fontFile;
         releaseFace();
         FT_Face face;
@@ -239,9 +239,9 @@ ParametricCurve* Freetype2FontReader::extractGlyph(const java::String& fontFile,
     bool hasLastAddedEndpoint = false;
     Vector3Dd lastAddedEndpoint;
 
-    for ( size_t s = 0; s < p.size(); s++ ) {
-        const double* coords = p[s].coords;
-        int type = p[s].type;
+    for ( size_t s = 0; s < static_cast<size_t>(p.size()); s++ ) {
+        const double* coords = p.get(s).coords;
+        int type = p.get(s).type;
         java::ArrayList<Vector3Dd> pointParameters;
 
         code = 0;

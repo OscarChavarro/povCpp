@@ -1,3 +1,4 @@
+#include "environment/intersection/ray/IntersectionCandidateCursor.h"
 #include "environment/intersection/ray/IntersectionTolerances.h"
 #include "environment/scene/constructiveSolidGeometry/CsgMorganRulesEvaluator.h"
 #include "vsdk/toolkit/environment/scene/csg/CsgCrossingSelection.h"
@@ -23,7 +24,7 @@ CsgMorganRulesEvaluator::allRayCrossings(
     }
     bool intersectionFound = false;
     for (long int i = operands.size() - 1; i >= 0; i--) {
-        if (operands[i]->doIntersectionForAllRayCrossings(ray, depthQueue, materialOverride)) {
+        if (operands.get(i)->doIntersectionForAllRayCrossings(ray, depthQueue, materialOverride)) {
             intersectionFound = true;
         }
     }
@@ -43,15 +44,16 @@ CsgMorganRulesEvaluator::intersectionCrossings(
     bool anyIntersectionFound = false;
 
     for (long int i = operands.size() - 1; i >= 0; i--) {
-        operands[i]->doIntersectionForAllRayCrossings(ray, localDepthQueue, materialOverride);
+        operands.get(i)->doIntersectionForAllRayCrossings(ray, localDepthQueue, materialOverride);
 
         // Read crossings straight from the scratch queue: nothing here mutates
         // them, the survivors are copied once into depthQueue, and the scratch
         // queue is cleared right after, so no defensive per-crossing copy.
-        for (IntersectionCandidate& candidate : *localDepthQueue) {
+        for (IntersectionCandidateCursor cursor(*localDepthQueue); cursor.hasNext();) {
+            IntersectionCandidate &candidate = cursor.next();
             const Vector3Dd &point = candidate.getIntersection().point;
             auto inside = [&operands, &point](long int j) {
-                return CsgMorganRulesEvaluator::insideOperand(point, operands[j]);
+                return CsgMorganRulesEvaluator::insideOperand(point, operands.get(j));
             };
             if (CsgCrossingSelection<decltype(inside)>::isSelected(
                     CsgOperation::INTERSECTION, i, operands.size(), -1, inside)) {
@@ -74,14 +76,14 @@ CsgMorganRulesEvaluator::contains(
 {
     if (operation == CsgOperation::INTERSECTION) {
         for (long int i = operands.size() - 1; i >= 0; i--) {
-            if (!insideOperand(point, operands[i])) {
+            if (!insideOperand(point, operands.get(i))) {
                 return false;
             }
         }
         return true;
     }
     for (long int i = operands.size() - 1; i >= 0; i--) {
-        if (insideOperand(point, operands[i])) {
+        if (insideOperand(point, operands.get(i))) {
             return true;
         }
     }
@@ -98,7 +100,7 @@ CsgMorganRulesEvaluator::invert(CsgOperation operation, const java::ArrayList<Cs
         result = CsgOperation::INTERSECTION;
     }
     for (long int i = operands.size() - 1; i >= 0; i--) {
-        operands[i]->invert();
+        operands.get(i)->invert();
     }
     return result;
 }

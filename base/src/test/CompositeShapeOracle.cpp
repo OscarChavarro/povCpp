@@ -85,16 +85,16 @@ CellList CompositeShapeOracle::Shape::cells() const
         for ( j = 0; j + 1 < ys.size(); j++ ) {
             for ( k = 0; k + 1 < zs.size(); k++ ) {
                 double c[3] = {
-                    (xs[i] + xs[i + 1]) / 2.0,
-                    (ys[j] + ys[j + 1]) / 2.0,
-                    (zs[k] + zs[k + 1]) / 2.0 };
+                    (xs.get(i) + xs.get(i + 1)) / 2.0,
+                    (ys.get(j) + ys.get(j + 1)) / 2.0,
+                    (zs.get(k) + zs.get(k + 1)) / 2.0 };
                 if ( !insideLocal(c) ) {
                     continue;
                 }
                 cells.add(OrientedBox(
-                    xs[i + 1] - xs[i],
-                    ys[j + 1] - ys[j],
-                    zs[k + 1] - zs[k],
+                    xs.get(i + 1) - xs.get(i),
+                    ys.get(j + 1) - ys.get(j),
+                    zs.get(k + 1) - zs.get(k),
                     frame.multiply(PolyhedralBoundedSolidVolumeOracle
                         ::translation(c[0], c[1], c[2]))));
             }
@@ -109,10 +109,10 @@ bool CompositeShapeOracle::Shape::insideLocal(const double* p) const
     long i;
 
     for ( i = 0; i < positive.size(); i++ ) {
-        in |= insideBox(positive[i], p);
+        in |= insideBox(positive.get(i), p);
     }
     for ( i = 0; i < negative.size(); i++ ) {
-        in &= !insideBox(negative[i], p);
+        in &= !insideBox(negative.get(i), p);
     }
     return in;
 }
@@ -128,30 +128,26 @@ java::ArrayList<double> CompositeShapeOracle::Shape::coordinates(
     int axis) const
 {
     java::TreeSet<double> values;
-    java::ArrayList<double> list;
     long i;
 
     for ( i = 0; i < positive.size(); i++ ) {
-        values.add(positive[i][axis]);
-        values.add(positive[i][axis + 3]);
+        values.add(positive.get(i)[axis]);
+        values.add(positive.get(i)[axis + 3]);
     }
     for ( i = 0; i < negative.size(); i++ ) {
-        values.add(negative[i][axis]);
-        values.add(negative[i][axis + 3]);
+        values.add(negative.get(i)[axis]);
+        values.add(negative.get(i)[axis + 3]);
     }
-    for ( i = 0; i < values.size(); i++ ) {
-        list.add(values.get(i));
-    }
-    return list;
+    return java::ArrayList<double>(values);
 }
 
 PolyhedralBoundedSolid* CompositeShapeOracle::Shape::toSolid() const
 {
-    PolyhedralBoundedSolid* solid = box(positive[0]);
+    PolyhedralBoundedSolid* solid = box(positive.get(0));
     long i;
 
     for ( i = 1; i < positive.size(); i++ ) {
-        PolyhedralBoundedSolid* other = box(positive[i]);
+        PolyhedralBoundedSolid* other = box(positive.get(i));
         PolyhedralBoundedSolid* next = nullptr;
         try {
             next = PolyhedralBoundedSolidModeler::setOp(solid, other,
@@ -168,7 +164,7 @@ PolyhedralBoundedSolid* CompositeShapeOracle::Shape::toSolid() const
         solid = next;
     }
     for ( i = 0; i < negative.size(); i++ ) {
-        PolyhedralBoundedSolid* other = box(negative[i]);
+        PolyhedralBoundedSolid* other = box(negative.get(i));
         PolyhedralBoundedSolid* next = nullptr;
         try {
             next = PolyhedralBoundedSolidModeler::setOp(solid, other,
@@ -235,7 +231,7 @@ double CompositeShapeOracle::volume(const java::ArrayList<Shape>& shapes,
     long s;
 
     for ( s = 0; s < shapes.size(); s++ ) {
-        cells.add(shapes[s].cells());
+        cells.add(shapes.get(s).cells());
     }
     for ( set = 1; set < (1 << n); set++ ) {
         intersection[set] = intersectionVolume(cells, set);
@@ -276,7 +272,7 @@ double CompositeShapeOracle::intersectionVolume(
 
     for ( i = 0; i < cells.size(); i++ ) {
         if ( (set & (1 << i)) != 0 ) {
-            chosen.add(cells[i]);
+            chosen.add(cells.get(i));
         }
     }
     return sumOverTuples(chosen, 0, java::ArrayList<OracleHalfSpace>());
@@ -291,9 +287,9 @@ double CompositeShapeOracle::sumOverTuples(
     }
     double sum = 0.0;
     long c;
-    for ( c = 0; c < chosen[depth].size(); c++ ) {
+    for ( c = 0; c < chosen.get(depth).size(); c++ ) {
         java::ArrayList<OracleHalfSpace> next = planes;
-        next.addAll(chosen[depth][c].halfSpaces());
+        next.addAll(chosen.get(depth).get(c).halfSpaces());
         sum += sumOverTuples(chosen, depth + 1, next);
     }
     return sum;

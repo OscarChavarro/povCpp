@@ -107,10 +107,10 @@ TEST(CircularArrayListTest, ThreeElementsTraversedOrderAndNeighborsAreCircular) 
     abc(list);
 
     EXPECT_EQ(3, list.size());
-    EXPECT_TRUE(list.get(0) == "a");
-    EXPECT_TRUE(list.get(2) == "c");
-    EXPECT_TRUE(list.nextOf("c") == "a");
-    EXPECT_TRUE(list.previousOf("a") == "c");
+    EXPECT_TRUE(list.get(0).equals("a"));
+    EXPECT_TRUE(list.get(2).equals("c"));
+    EXPECT_TRUE(list.nextOf("c").equals("a"));
+    EXPECT_TRUE(list.previousOf("a").equals("c"));
 }
 
 TEST(CircularArrayListTest, InsertBeforeHeadMakesNewElementTheHead) {
@@ -120,9 +120,9 @@ TEST(CircularArrayListTest, InsertBeforeHeadMakesNewElementTheHead) {
     list.insertBefore("x", "a");
 
     EXPECT_EQ(4, list.size());
-    EXPECT_TRUE(list.get(0) == "x");
-    EXPECT_TRUE(list.nextOf("x") == "a");
-    EXPECT_TRUE(list.previousOf("x") == "c");
+    EXPECT_TRUE(list.get(0).equals("x"));
+    EXPECT_TRUE(list.nextOf("x").equals("a"));
+    EXPECT_TRUE(list.previousOf("x").equals("c"));
 }
 
 TEST(CircularArrayListTest, ReverseMirrorsOrder) {
@@ -131,9 +131,9 @@ TEST(CircularArrayListTest, ReverseMirrorsOrder) {
 
     list.reverse();
 
-    EXPECT_TRUE(list.get(0) == "c");
-    EXPECT_TRUE(list.get(1) == "b");
-    EXPECT_TRUE(list.get(2) == "a");
+    EXPECT_TRUE(list.get(0).equals("c"));
+    EXPECT_TRUE(list.get(1).equals("b"));
+    EXPECT_TRUE(list.get(2).equals("a"));
 }
 
 /*
@@ -151,9 +151,9 @@ TEST(CircularArrayListTest, ListEmptiedByRemoveThenAddShowsOnlyNewElement) {
     list.add("b");
 
     EXPECT_EQ(1, list.size());
-    EXPECT_TRUE(list.get(0) == "b");
-    EXPECT_TRUE(list.nextOf("b") == "b");
-    EXPECT_TRUE(list.previousOf("b") == "b");
+    EXPECT_TRUE(list.get(0).equals("b"));
+    EXPECT_TRUE(list.nextOf("b").equals("b"));
+    EXPECT_TRUE(list.previousOf("b").equals("b"));
 }
 
 /*
@@ -169,10 +169,10 @@ TEST(CircularArrayListTest, ListEmptiedByRemoveThenAddAndInsertBeforeNeighborsMa
     list.insertBefore("c", "b");
 
     EXPECT_EQ(2, list.size());
-    EXPECT_TRUE(list.get(0) == "c");
-    EXPECT_TRUE(list.get(1) == "b");
-    EXPECT_TRUE(list.nextOf("c") == "b");
-    EXPECT_TRUE(list.nextOf("b") == "c");
+    EXPECT_TRUE(list.get(0).equals("c"));
+    EXPECT_TRUE(list.get(1).equals("b"));
+    EXPECT_TRUE(list.nextOf("c").equals("b"));
+    EXPECT_TRUE(list.nextOf("b").equals("c"));
 }
 
 /*
@@ -188,7 +188,7 @@ TEST(CircularArrayListTest, RemoveWithInvalidIndexFailsAndRemovesNothing) {
     EXPECT_THROW(list.remove(7), java::IndexOutOfBoundsException);
 
     EXPECT_EQ(3, list.size());
-    EXPECT_TRUE(list.get(1) == "b");
+    EXPECT_TRUE(list.get(1).equals("b"));
 }
 
 /*
@@ -206,7 +206,7 @@ TEST(CircularArrayListTest, InsertBeforeMissingPivotFailsAndListIsNotModified) {
         java::IllegalArgumentException);
 
     EXPECT_EQ(3, list.size());
-    EXPECT_TRUE(list.get(0) == "a");
+    EXPECT_TRUE(list.get(0).equals("a"));
 }
 
 TEST(CircularArrayListTest, LinkableElementsReorderedAndRemovedKeepNeighborsConsistent) {
@@ -260,7 +260,7 @@ TEST(CircularArrayListTest, SharedListReadFromSeveralThreadsGivesEveryReaderTheS
         results.add(pool->submit(new SharedListReader(&list, items, stride)));
     }
     for ( long r = 0; r < results.size(); r++ ) {
-        EXPECT_EQ(0, results[r].get());
+        EXPECT_EQ(0, results.get(r).get());
     }
     pool->shutdownNow();
     delete pool;
@@ -301,15 +301,15 @@ TEST(CircularArrayListTest, CursorIteratedBothWaysWrapsAround) {
     StringList list;
     abc(list);
 
-    EXPECT_TRUE(list.next() == "a");
-    EXPECT_TRUE(list.next() == "b");
-    EXPECT_TRUE(list.next() == "c");
-    EXPECT_TRUE(list.next() == "a");
+    EXPECT_TRUE(list.next().equals("a"));
+    EXPECT_TRUE(list.next().equals("b"));
+    EXPECT_TRUE(list.next().equals("c"));
+    EXPECT_TRUE(list.next().equals("a"));
     list.locateWindowAtIndex(0);
-    EXPECT_TRUE(list.previous() == "a");
-    EXPECT_TRUE(list.previous() == "c");
-    EXPECT_TRUE(list.getWindow() == "b");
+    EXPECT_TRUE(list.previous().equals("a"));
+    EXPECT_TRUE(list.previous().equals("c"));
+    EXPECT_TRUE(list.getWindow().equals("b"));
     list.push("z");
-    EXPECT_TRUE(list.get(0) == "z");
-    EXPECT_TRUE(list.getWindow() == "a");
+    EXPECT_TRUE(list.get(0).equals("z"));
+    EXPECT_TRUE(list.getWindow().equals("a"));
 }

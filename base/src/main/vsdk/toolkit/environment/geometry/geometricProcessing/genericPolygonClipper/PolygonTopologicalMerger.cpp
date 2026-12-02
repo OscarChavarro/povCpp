@@ -31,20 +31,20 @@ static java::ArrayList<Vertex2D> normalizeContour(_Polygon2DContour* contour, do
     java::ArrayList<Vertex2D> withoutDuplicates;
     java::ArrayList<Vertex2D> simplified;
     for (long int i = 0; i < contour->vertices.size(); ++i) {
-        Vertex2D v = contour->vertices[i];
+        Vertex2D v = contour->vertices.get(i);
         if (withoutDuplicates.size() == 0 ||
-            !samePoint(withoutDuplicates[withoutDuplicates.size() - 1], v, epsilon)) {
+            !samePoint(withoutDuplicates.get(withoutDuplicates.size() - 1), v, epsilon)) {
             withoutDuplicates.add(copyVertex(v));
         }
     }
     if (withoutDuplicates.size() > 1 &&
-        samePoint(withoutDuplicates[0], withoutDuplicates[withoutDuplicates.size() - 1], epsilon)) {
+        samePoint(withoutDuplicates.get(0), withoutDuplicates.get(withoutDuplicates.size() - 1), epsilon)) {
         withoutDuplicates.remove(withoutDuplicates.size() - 1);
     }
-    for (size_t i = 0; i < withoutDuplicates.size(); ++i) {
-        const Vertex2D& prev = withoutDuplicates[(i + withoutDuplicates.size() - 1) % withoutDuplicates.size()];
-        const Vertex2D& cur = withoutDuplicates[i];
-        const Vertex2D& next = withoutDuplicates[(i + 1) % withoutDuplicates.size()];
+    for (size_t i = 0; i < static_cast<size_t>(withoutDuplicates.size()); ++i) {
+        const Vertex2D& prev = withoutDuplicates.get((i + withoutDuplicates.size() - 1) % withoutDuplicates.size());
+        const Vertex2D& cur = withoutDuplicates.get(i);
+        const Vertex2D& next = withoutDuplicates.get((i + 1) % withoutDuplicates.size());
         if (withoutDuplicates.size() >= 3 && areCollinear(prev, cur, next, epsilon)) {
             continue;
         }
@@ -59,10 +59,10 @@ static bool areEquivalentContours(const java::ArrayList<Vertex2D>& a, const java
     int n = static_cast<int>(a.size());
     if (n == 0) return true;
     for (int start = 0; start < n; ++start) {
-        if (!samePoint(a[0], b[start], epsilon)) continue;
+        if (!samePoint(a.get(0), b.get(start), epsilon)) continue;
         bool forward = true;
         for (int i = 0; i < n; ++i) {
-            if (!samePoint(a[i], b[(start + i) % n], epsilon)) {
+            if (!samePoint(a.get(i), b.get((start + i) % n), epsilon)) {
                 forward = false;
                 break;
             }
@@ -72,7 +72,7 @@ static bool areEquivalentContours(const java::ArrayList<Vertex2D>& a, const java
         for (int i = 0; i < n; ++i) {
             int index = start - i;
             while (index < 0) index += n;
-            if (!samePoint(a[i], b[index], epsilon)) {
+            if (!samePoint(a.get(i), b.get(index), epsilon)) {
                 backward = false;
                 break;
             }
@@ -113,7 +113,7 @@ static int compareKeys(const PointKey& a, const PointKey& b)
 static bool containsIndex(const java::ArrayList<int>& values, int value)
 {
     for (long int i = 0; i < values.size(); ++i) {
-        if (values[i] == value) {
+        if (values.get(i) == value) {
             return true;
         }
     }
@@ -186,14 +186,14 @@ struct SplitPoint {
 
 static void sortSplitPoints(java::ArrayList<SplitPoint>& values)
 {
-    for (size_t i = 1; i < values.size(); ++i) {
-        SplitPoint key = values[i];
+    for (size_t i = 1; i < static_cast<size_t>(values.size()); ++i) {
+        SplitPoint key = values.get(i);
         size_t j = i;
-        while (j > 0 && key < values[j - 1]) {
-            values[j] = values[j - 1];
+        while (j > 0 && key < values.get(j - 1)) {
+            values.get(j) = values.get(j - 1);
             --j;
         }
-        values[j] = key;
+        values.get(j) = key;
     }
 }
 
@@ -231,11 +231,11 @@ static void maybeAddPointOnSegment(const Segment2D& seg, const Vertex2D& p, doub
 static java::ArrayList<SplitPoint> dedupSplitPoints(const java::ArrayList<SplitPoint>& in, double epsilon)
 {
     java::ArrayList<SplitPoint> out;
-    for (size_t i = 0; i < in.size(); ++i) {
-        const SplitPoint& cur = in[i];
+    for (size_t i = 0; i < static_cast<size_t>(in.size()); ++i) {
+        const SplitPoint& cur = in.get(i);
         if (out.size() == 0
-            || std::fabs(out[out.size() - 1].segmentParameter - cur.segmentParameter) > epsilon
-            || !samePoint(out[out.size() - 1].point, cur.point, epsilon)) {
+            || std::fabs(out.get(out.size() - 1).segmentParameter - cur.segmentParameter) > epsilon
+            || !samePoint(out.get(out.size() - 1).point, cur.point, epsilon)) {
             out.add(cur);
         }
     }
@@ -246,20 +246,20 @@ static void splitAndAccumulateSegments(
     const java::ArrayList<Segment2D>& segments, double epsilon,
     java::HashMap<EdgeKey, int>& signedUsage)
 {
-    for (size_t i = 0; i < segments.size(); ++i) {
-        const Segment2D& seg = segments[i];
+    for (size_t i = 0; i < static_cast<size_t>(segments.size()); ++i) {
+        const Segment2D& seg = segments.get(i);
         java::ArrayList<SplitPoint> splitPoints;
         splitPoints.add(SplitPoint(0.0, seg.start));
         splitPoints.add(SplitPoint(1.0, seg.end));
-        for (size_t j = 0; j < segments.size(); ++j) {
-            maybeAddPointOnSegment(seg, segments[j].start, epsilon, splitPoints);
-            maybeAddPointOnSegment(seg, segments[j].end, epsilon, splitPoints);
+        for (size_t j = 0; j < static_cast<size_t>(segments.size()); ++j) {
+            maybeAddPointOnSegment(seg, segments.get(j).start, epsilon, splitPoints);
+            maybeAddPointOnSegment(seg, segments.get(j).end, epsilon, splitPoints);
         }
         sortSplitPoints(splitPoints);
         java::ArrayList<SplitPoint> dedup = dedupSplitPoints(splitPoints, epsilon);
-        for (size_t j = 0; j + 1 < dedup.size(); ++j) {
-            const Vertex2D& p0 = dedup[j].point;
-            const Vertex2D& p1 = dedup[j + 1].point;
+        for (size_t j = 0; j + 1 < static_cast<size_t>(dedup.size()); ++j) {
+            const Vertex2D& p0 = dedup.get(j).point;
+            const Vertex2D& p1 = dedup.get(j + 1).point;
             if (samePoint(p0, p1, epsilon)) continue;
             EdgeKey key(p0, p1, epsilon);
             int delta = key.isForward(p0, epsilon) ? 1 : -1;
@@ -280,10 +280,10 @@ static int chooseNextEdge(
 {
     int selected = -1;
     double bestAngle = 1e308;
-    for (size_t i = 0; i < candidates.size(); ++i) {
-        int idx = candidates[i];
+    for (size_t i = 0; i < static_cast<size_t>(candidates.size()); ++i) {
+        int idx = candidates.get(i);
         if (containsIndex(used, idx)) continue;
-        const DirectedEdge& e = edges[idx];
+        const DirectedEdge& e = edges.get(idx);
         double dx = e.end.x - e.start.x;
         double dy = e.end.y - e.start.y;
         double cross = prevDx * dy - prevDy * dx;
@@ -304,7 +304,7 @@ static java::ArrayList<Vertex2D> traceLoop(
     java::ArrayList<int>& used, double epsilon)
 {
     java::ArrayList<Vertex2D> loop;
-    const DirectedEdge& startEdge = edges[startEdgeIndex];
+    const DirectedEdge& startEdge = edges.get(startEdgeIndex);
     Vertex2D start = startEdge.start;
     Vertex2D current = startEdge.end;
     double prevDx = startEdge.end.x - startEdge.start.x;
@@ -324,7 +324,7 @@ static java::ArrayList<Vertex2D> traceLoop(
         }
         if (nextEdge < 0) break;
         used.add(nextEdge);
-        const DirectedEdge& e = edges[nextEdge];
+        const DirectedEdge& e = edges.get(nextEdge);
         prevDx = e.end.x - e.start.x;
         prevDy = e.end.y - e.start.y;
         current = e.end;
@@ -333,7 +333,7 @@ static java::ArrayList<Vertex2D> traceLoop(
         }
         guard--;
     }
-    if (loop.size() > 1 && samePoint(loop[0], loop[loop.size() - 1], epsilon)) {
+    if (loop.size() > 1 && samePoint(loop.get(0), loop.get(loop.size() - 1), epsilon)) {
         loop.remove(loop.size() - 1);
     }
     return loop;
@@ -345,11 +345,11 @@ static java::ArrayList< java::ArrayList<Vertex2D> > extractLoopsFromBoundaryEdge
     java::HashMap<PointKey, java::ArrayList<int> > outgoing;
     java::ArrayList<int> used;
     java::ArrayList< java::ArrayList<Vertex2D> > loops;
-    for (size_t i = 0; i < edges.size(); ++i) {
-        PointKey key(edges[i].start, epsilon);
+    for (size_t i = 0; i < static_cast<size_t>(edges.size()); ++i) {
+        PointKey key(edges.get(i).start, epsilon);
         addOutgoingIndex(outgoing, key, static_cast<int>(i));
     }
-    for (size_t i = 0; i < edges.size(); ++i) {
+    for (size_t i = 0; i < static_cast<size_t>(edges.size()); ++i) {
         if (containsIndex(used, static_cast<int>(i))) continue;
         java::ArrayList<Vertex2D> loop = traceLoop(edges, static_cast<int>(i), outgoing, used, epsilon);
         if (loop.size() >= 3) loops.add(loop);
@@ -361,11 +361,11 @@ static java::ArrayList< java::ArrayList<Vertex2D> > weldInternalEdges(
     const java::ArrayList< java::ArrayList<Vertex2D> >& contours, double epsilon)
 {
     java::ArrayList<Segment2D> segments;
-    for (size_t i = 0; i < contours.size(); ++i) {
-        const java::ArrayList<Vertex2D>& contour = contours[i];
-        for (size_t j = 0; j < contour.size(); ++j) {
-            const Vertex2D& a = contour[j];
-            const Vertex2D& b = contour[(j + 1) % contour.size()];
+    for (size_t i = 0; i < static_cast<size_t>(contours.size()); ++i) {
+        const java::ArrayList<Vertex2D>& contour = contours.get(i);
+        for (size_t j = 0; j < static_cast<size_t>(contour.size()); ++j) {
+            const Vertex2D& a = contour.get(j);
+            const Vertex2D& b = contour.get((j + 1) % contour.size());
             if (samePoint(a, b, epsilon)) continue;
             segments.add(Segment2D(copyVertex(a), copyVertex(b)));
         }
@@ -376,8 +376,8 @@ static java::ArrayList< java::ArrayList<Vertex2D> > weldInternalEdges(
     splitAndAccumulateSegments(segments, epsilon, signedUsage);
 
     java::ArrayList<DirectedEdge> boundaryEdges;
-    for (size_t i = 0; i < segments.size(); ++i) {
-        const Segment2D& seg = segments[i];
+    for (size_t i = 0; i < static_cast<size_t>(segments.size()); ++i) {
+        const Segment2D& seg = segments.get(i);
         EdgeKey key(seg.start, seg.end, epsilon);
         const int* balance = signedUsage.get(key);
         if (balance == 0 || *balance == 0) continue;
@@ -401,8 +401,8 @@ void PolygonTopologicalMerger::mergeInPlace(Polygon2D* polygon, double epsilon)
         if (normalized.size() < 3) continue;
 
         bool duplicate = false;
-        for (size_t j = 0; j < canonicalContours.size(); ++j) {
-            if (areEquivalentContours(canonicalContours[j], normalized, epsilon)) {
+        for (size_t j = 0; j < static_cast<size_t>(canonicalContours.size()); ++j) {
+            if (areEquivalentContours(canonicalContours.get(j), normalized, epsilon)) {
                 duplicate = true;
                 break;
             }
@@ -413,15 +413,15 @@ void PolygonTopologicalMerger::mergeInPlace(Polygon2D* polygon, double epsilon)
     canonicalContours = weldInternalEdges(canonicalContours, epsilon);
 
     for (long int i = 0; i < polygon->loops.size(); ++i) {
-        delete polygon->loops[i];
+        delete polygon->loops.get(i);
     }
     polygon->loops.clear();
 
-    for (size_t i = 0; i < canonicalContours.size(); ++i) {
+    for (size_t i = 0; i < static_cast<size_t>(canonicalContours.size()); ++i) {
         polygon->nextLoop();
-        const java::ArrayList<Vertex2D>& contour = canonicalContours[i];
-        for (size_t j = 0; j < contour.size(); ++j) {
-            const Vertex2D& v = contour[j];
+        const java::ArrayList<Vertex2D>& contour = canonicalContours.get(i);
+        for (size_t j = 0; j < static_cast<size_t>(contour.size()); ++j) {
+            const Vertex2D& v = contour.get(j);
             polygon->addVertex(v.x, v.y, v.color.r(), v.color.g(), v.color.b());
         }
     }

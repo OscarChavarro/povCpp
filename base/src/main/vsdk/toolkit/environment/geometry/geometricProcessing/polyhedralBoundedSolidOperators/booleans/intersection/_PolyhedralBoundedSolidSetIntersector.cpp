@@ -163,8 +163,8 @@ void _PolyhedralBoundedSolidSetIntersector::addsovf(
     VertexFaceList& sonv = (BvsA == 0) ? sonva : sonvb;
     size_t i;
 
-    for ( i = 0; i < sonv.size(); i++ ) {
-        if ( sonv[i].v == he->startingVertex && sonv[i].f == f ) {
+    for ( i = 0; i < static_cast<size_t>(sonv.size()); i++ ) {
+        if ( sonv.get(i).v == he->startingVertex && sonv.get(i).f == f ) {
             return;
         }
     }
@@ -185,8 +185,8 @@ void _PolyhedralBoundedSolidSetIntersector::addsovv(
 {
     size_t i;
 
-    for ( i = 0; i < sonvv.size(); i++ ) {
-        const _PolyhedralBoundedSolidSetOperatorVertexVertex& elem = sonvv[i];
+    for ( i = 0; i < static_cast<size_t>(sonvv.size()); i++ ) {
+        const _PolyhedralBoundedSolidSetOperatorVertexVertex& elem = sonvv.get(i);
         if ( (BvsA == 0 && elem.va == a && elem.vb == b) ||
              (BvsA != 0 && elem.va == b && elem.vb == a) ) {
             return;

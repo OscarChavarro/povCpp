@@ -1,6 +1,7 @@
 #ifndef __CSG_OPERAND__
 #define __CSG_OPERAND__
 
+#include "environment/intersection/ray/IntersectionCandidateCursor.h"
 #include "environment/scene/PovrayBody.h"
 #include "environment/intersection/hit/RayCastingHit.h"
 #include "environment/intersection/SurfaceDetailResolver.h"
@@ -140,7 +141,8 @@ class CsgOperand : public PovrayBody {
         const Vector3Dd rayOrigin = ray->getOrigin();
         const Vector3Dd rayDir = ray->getDirection();
         const double dirLenSq = rayDir.dotProduct(rayDir);
-        for (IntersectionCandidate &candidate : *localDepthQueue) {
+        for (IntersectionCandidateCursor cursor(*localDepthQueue); cursor.hasNext();) {
+            IntersectionCandidate &candidate = cursor.next();
             candidate.getAttributes().pushDetailOwner(this);
             candidate.getAttributes().setMaterialUsesObjectLocalPoint(true);
             if (transformation != nullptr) {

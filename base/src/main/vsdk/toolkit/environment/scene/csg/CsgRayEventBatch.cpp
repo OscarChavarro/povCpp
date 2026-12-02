@@ -9,4 +9,4 @@ void CsgRayEventBatch::clear() { groups.clear(); }
 bool CsgRayEventBatch::add(const CsgRayEventGroup& group) { return groups.add(group); }
 long int CsgRayEventBatch::size() const { return groups.size(); }
 const CsgRayEventGroup* CsgRayEventBatch::get(long int index) const
-{ return index>=0 && index<groups.size() ? &groups[index] : nullptr; }
+{ return index>=0 && index<groups.size() ? &groups.get(index) : nullptr; }

@@ -117,7 +117,9 @@ bool CsgDyadic::multiply(const CsgDyadic& a, const CsgDyadic& b, CsgDyadic& resu
     if (exp<INT_MIN || exp>INT_MAX) return false;
     candidate.exponent=static_cast<int>(exp); candidate.sign=a.sign*b.sign;
     candidate.length=a.length+b.length; if (candidate.length>CAPACITY) candidate.length=CAPACITY;
-    if (!candidate.normalize()) return false; result=candidate; return true;
+    if (!candidate.normalize()) return false;
+    result=candidate;
+    return true;
 }
 int CsgDyadic::getSign() const { return sign; }
 bool CsgDyadic::equals(const CsgDyadic& other) const

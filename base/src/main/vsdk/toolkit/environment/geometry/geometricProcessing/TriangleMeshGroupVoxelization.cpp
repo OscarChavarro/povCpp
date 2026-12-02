@@ -10,6 +10,6 @@ void TriangleMeshGroupVoxelization::doVoxelization(
 {
     java::ArrayList<TriangleMesh>& meshes = meshGroup.getMeshes();
     for (long int i = 0; i < meshes.size(); i++) {
-        TriangleMeshVoxelization::doVoxelization(meshes[i], vv, M, reporter);
+        TriangleMeshVoxelization::doVoxelization(meshes.get(i), vv, M, reporter);
     }
 }

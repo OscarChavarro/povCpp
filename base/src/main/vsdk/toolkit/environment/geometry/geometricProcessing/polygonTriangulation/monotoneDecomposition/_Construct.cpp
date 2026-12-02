@@ -14,16 +14,16 @@ int _Construct::nextTrapezoidIndex;
 
 void _Construct::resetTrapezoidQueryNodes() {
     for (long i = 0; i < queryNodes.size(); i++) {
-        delete queryNodes[i];
-        queryNodes[i] = nullptr;
+        delete queryNodes.get(i);
+        queryNodes.get(i) = nullptr;
     }
     nextQueryNodeIndex = 1;
 }
 
 void _Construct::resetTrapezoids() {
     for (long i = 0; i < trapezoids.size(); i++) {
-        delete trapezoids[i];
-        trapezoids[i] = nullptr;
+        delete trapezoids.get(i);
+        trapezoids.get(i) = nullptr;
     }
     nextTrapezoidIndex = 1;
 }
@@ -36,7 +36,7 @@ void _Construct::prepareStorage(int nseg) {
 
     if (segments.size() != segCapacity) {
         segments.clear();
-        segments.reserve(segCapacity);
+        segments.ensureCapacity(segCapacity);
         for (int i = 0; i < segCapacity; ++i) {
             segments.add(_TriangulationSegment());
         }
@@ -44,25 +44,25 @@ void _Construct::prepareStorage(int nseg) {
 
     if (trapezoids.size() != trapCapacity) {
         trapezoids.clear();
-        trapezoids.reserve(trapCapacity);
+        trapezoids.ensureCapacity(trapCapacity);
         for (int i = 0; i < trapCapacity; ++i) {
             trapezoids.add(nullptr);
         }
     } else {
         for (long i = 0; i < trapezoids.size(); ++i) {
-            trapezoids[i] = nullptr;
+            trapezoids.get(i) = nullptr;
         }
     }
 
     if (queryNodes.size() != queryCapacity) {
         queryNodes.clear();
-        queryNodes.reserve(queryCapacity);
+        queryNodes.ensureCapacity(queryCapacity);
         for (int i = 0; i < queryCapacity; ++i) {
             queryNodes.add(nullptr);
         }
     } else {
         for (long i = 0; i < queryNodes.size(); ++i) {
-            queryNodes[i] = nullptr;
+            queryNodes.get(i) = nullptr;
         }
     }
 }
@@ -145,18 +145,18 @@ bool _Construct::fpEqual(double firstValue, double secondValue) {
     return (fabs(firstValue - secondValue) <= TRIANGULATOR_EPSILON);
 }
 
-_TriangulationSegment &_Construct::segmentAt(int index) { return segments[index]; }
+_TriangulationSegment &_Construct::segmentAt(int index) { return segments.get(index); }
 
-_TriangulationTrapezoid *_Construct::trapezoidAt(int index) { return trapezoids[index]; }
+_TriangulationTrapezoid *_Construct::trapezoidAt(int index) { return trapezoids.get(index); }
 
 void _Construct::setTrapezoidAt(int index, _TriangulationTrapezoid *trapezoid) {
-    trapezoids[index] = trapezoid;
+    trapezoids.get(index) = trapezoid;
 }
 
 _TriangulationTrapezoidQueryNode *_Construct::allocateQueryNode() {
     if (nextQueryNodeIndex < queryNodes.size()) {
-        queryNodes[nextQueryNodeIndex] = new _TriangulationTrapezoidQueryNode();
-        return queryNodes[nextQueryNodeIndex++];
+        queryNodes.get(nextQueryNodeIndex) = new _TriangulationTrapezoidQueryNode();
+        return queryNodes.get(nextQueryNodeIndex++);
     }
     fprintf(stderr, "new TrapezoidQueryNode: Query-table overflow\n");
     return nullptr;
@@ -195,14 +195,14 @@ _TriangulationTrapezoidQueryNode *_Construct::initQueryStructure(int segmentInde
     int t2;
     int t3;
     int t4;
-    _TriangulationSegment *s = &segments[segmentIndex];
+    _TriangulationSegment *s = &segments.get(segmentIndex);
 
     nextQueryNodeIndex = 1;
     resetTrapezoids();
     resetTrapezoidQueryNodes();
 
     i1 = (nextQueryNodeIndex < QSIZE
-              ? (queryNodes[nextQueryNodeIndex] = new _TriangulationTrapezoidQueryNode(), queryNodes[nextQueryNodeIndex++])
+              ? (queryNodes.get(nextQueryNodeIndex) = new _TriangulationTrapezoidQueryNode(), queryNodes.get(nextQueryNodeIndex++))
               : (fprintf(stderr,
                          "new TrapezoidQueryNode: Query-table overflow\n"),
                  (_TriangulationTrapezoidQueryNode *)nullptr));
@@ -212,7 +212,7 @@ _TriangulationTrapezoidQueryNode *_Construct::initQueryStructure(int segmentInde
 
     i1->rightChild = i2 =
         (nextQueryNodeIndex < QSIZE
-             ? (queryNodes[nextQueryNodeIndex] = new _TriangulationTrapezoidQueryNode(), queryNodes[nextQueryNodeIndex++])
+             ? (queryNodes.get(nextQueryNodeIndex) = new _TriangulationTrapezoidQueryNode(), queryNodes.get(nextQueryNodeIndex++))
              : (fprintf(stderr,
                         "new TrapezoidQueryNode: Query-table overflow\n"),
                 (_TriangulationTrapezoidQueryNode *)nullptr));
@@ -221,7 +221,7 @@ _TriangulationTrapezoidQueryNode *_Construct::initQueryStructure(int segmentInde
 
     i1->leftChild = i3 =
         (nextQueryNodeIndex < QSIZE
-             ? (queryNodes[nextQueryNodeIndex] = new _TriangulationTrapezoidQueryNode(), queryNodes[nextQueryNodeIndex++])
+             ? (queryNodes.get(nextQueryNodeIndex) = new _TriangulationTrapezoidQueryNode(), queryNodes.get(nextQueryNodeIndex++))
              : (fprintf(stderr,
                         "new TrapezoidQueryNode: Query-table overflow\n"),
                 (_TriangulationTrapezoidQueryNode *)nullptr));
@@ -231,7 +231,7 @@ _TriangulationTrapezoidQueryNode *_Construct::initQueryStructure(int segmentInde
 
     i3->leftChild = i4 =
         (nextQueryNodeIndex < QSIZE
-             ? (queryNodes[nextQueryNodeIndex] = new _TriangulationTrapezoidQueryNode(), queryNodes[nextQueryNodeIndex++])
+             ? (queryNodes.get(nextQueryNodeIndex) = new _TriangulationTrapezoidQueryNode(), queryNodes.get(nextQueryNodeIndex++))
              : (fprintf(stderr,
                         "new TrapezoidQueryNode: Query-table overflow\n"),
                 (_TriangulationTrapezoidQueryNode *)nullptr));
@@ -240,7 +240,7 @@ _TriangulationTrapezoidQueryNode *_Construct::initQueryStructure(int segmentInde
 
     i3->rightChild = i5 =
         (nextQueryNodeIndex < QSIZE
-             ? (queryNodes[nextQueryNodeIndex] = new _TriangulationTrapezoidQueryNode(), queryNodes[nextQueryNodeIndex++])
+             ? (queryNodes.get(nextQueryNodeIndex) = new _TriangulationTrapezoidQueryNode(), queryNodes.get(nextQueryNodeIndex++))
              : (fprintf(stderr,
                         "new TrapezoidQueryNode: Query-table overflow\n"),
                 (_TriangulationTrapezoidQueryNode *)nullptr));
@@ -250,7 +250,7 @@ _TriangulationTrapezoidQueryNode *_Construct::initQueryStructure(int segmentInde
 
     i5->leftChild = i6 =
         (nextQueryNodeIndex < QSIZE
-             ? (queryNodes[nextQueryNodeIndex] = new _TriangulationTrapezoidQueryNode(), queryNodes[nextQueryNodeIndex++])
+             ? (queryNodes.get(nextQueryNodeIndex) = new _TriangulationTrapezoidQueryNode(), queryNodes.get(nextQueryNodeIndex++))
              : (fprintf(stderr,
                         "new TrapezoidQueryNode: Query-table overflow\n"),
                 (_TriangulationTrapezoidQueryNode *)nullptr));
@@ -259,7 +259,7 @@ _TriangulationTrapezoidQueryNode *_Construct::initQueryStructure(int segmentInde
 
     i5->rightChild = i7 =
         (nextQueryNodeIndex < QSIZE
-             ? (queryNodes[nextQueryNodeIndex] = new _TriangulationTrapezoidQueryNode(), queryNodes[nextQueryNodeIndex++])
+             ? (queryNodes.get(nextQueryNodeIndex) = new _TriangulationTrapezoidQueryNode(), queryNodes.get(nextQueryNodeIndex++))
              : (fprintf(stderr,
                         "new TrapezoidQueryNode: Query-table overflow\n"),
                 (_TriangulationTrapezoidQueryNode *)nullptr));
@@ -269,39 +269,39 @@ _TriangulationTrapezoidQueryNode *_Construct::initQueryStructure(int segmentInde
     if (nextTrapezoidIndex >= trapezoids.size())
         return nullptr;
     t1 = nextTrapezoidIndex++; /* middle left */
-    trapezoids[t1] = new _TriangulationTrapezoid();
+    trapezoids.get(t1) = new _TriangulationTrapezoid();
     if (nextTrapezoidIndex >= trapezoids.size())
         return nullptr;
     t2 = nextTrapezoidIndex++; /* middle right */
-    trapezoids[t2] = new _TriangulationTrapezoid();
+    trapezoids.get(t2) = new _TriangulationTrapezoid();
     if (nextTrapezoidIndex >= trapezoids.size())
         return nullptr;
     t3 = nextTrapezoidIndex++; /* bottom-most */
-    trapezoids[t3] = new _TriangulationTrapezoid();
+    trapezoids.get(t3) = new _TriangulationTrapezoid();
     if (nextTrapezoidIndex >= trapezoids.size())
         return nullptr;
     t4 = nextTrapezoidIndex++; /* topmost */
-    trapezoids[t4] = new _TriangulationTrapezoid();
+    trapezoids.get(t4) = new _TriangulationTrapezoid();
 
-    trapezoids[t1]->upperPoint = trapezoids[t2]->upperPoint = trapezoids[t4]->lowerPoint = i1->splitPoint;
-    trapezoids[t1]->lowerPoint = trapezoids[t2]->lowerPoint = trapezoids[t3]->upperPoint = i3->splitPoint;
-    trapezoids[t4]->upperPoint.y = (double)(TRIANGULATION_INFINITY);
-    trapezoids[t4]->upperPoint.x = (double)(TRIANGULATION_INFINITY);
-    trapezoids[t3]->lowerPoint.y = (double)-1 * (TRIANGULATION_INFINITY);
-    trapezoids[t3]->lowerPoint.x = (double)-1 * (TRIANGULATION_INFINITY);
-    trapezoids[t1]->rightSegmentIndex = trapezoids[t2]->leftSegmentIndex = segmentIndex;
-    trapezoids[t1]->upperLeftTrapezoidIndex = trapezoids[t2]->upperLeftTrapezoidIndex = t4;
-    trapezoids[t1]->lowerLeftTrapezoidIndex = trapezoids[t2]->lowerLeftTrapezoidIndex = t3;
-    trapezoids[t4]->lowerLeftTrapezoidIndex = trapezoids[t3]->upperLeftTrapezoidIndex = t1;
-    trapezoids[t4]->lowerRightTrapezoidIndex = trapezoids[t3]->upperRightTrapezoidIndex = t2;
+    trapezoids.get(t1)->upperPoint = trapezoids.get(t2)->upperPoint = trapezoids.get(t4)->lowerPoint = i1->splitPoint;
+    trapezoids.get(t1)->lowerPoint = trapezoids.get(t2)->lowerPoint = trapezoids.get(t3)->upperPoint = i3->splitPoint;
+    trapezoids.get(t4)->upperPoint.y = (double)(TRIANGULATION_INFINITY);
+    trapezoids.get(t4)->upperPoint.x = (double)(TRIANGULATION_INFINITY);
+    trapezoids.get(t3)->lowerPoint.y = (double)-1 * (TRIANGULATION_INFINITY);
+    trapezoids.get(t3)->lowerPoint.x = (double)-1 * (TRIANGULATION_INFINITY);
+    trapezoids.get(t1)->rightSegmentIndex = trapezoids.get(t2)->leftSegmentIndex = segmentIndex;
+    trapezoids.get(t1)->upperLeftTrapezoidIndex = trapezoids.get(t2)->upperLeftTrapezoidIndex = t4;
+    trapezoids.get(t1)->lowerLeftTrapezoidIndex = trapezoids.get(t2)->lowerLeftTrapezoidIndex = t3;
+    trapezoids.get(t4)->lowerLeftTrapezoidIndex = trapezoids.get(t3)->upperLeftTrapezoidIndex = t1;
+    trapezoids.get(t4)->lowerRightTrapezoidIndex = trapezoids.get(t3)->upperRightTrapezoidIndex = t2;
 
-    trapezoids[t1]->sinkNode = i6;
-    trapezoids[t2]->sinkNode = i7;
-    trapezoids[t3]->sinkNode = i4;
-    trapezoids[t4]->sinkNode = i2;
+    trapezoids.get(t1)->sinkNode = i6;
+    trapezoids.get(t2)->sinkNode = i7;
+    trapezoids.get(t3)->sinkNode = i4;
+    trapezoids.get(t4)->sinkNode = i2;
 
-    trapezoids[t1]->status = trapezoids[t2]->status = ST_VALID;
-    trapezoids[t3]->status = trapezoids[t4]->status = ST_VALID;
+    trapezoids.get(t1)->status = trapezoids.get(t2)->status = ST_VALID;
+    trapezoids.get(t3)->status = trapezoids.get(t4)->status = ST_VALID;
 
     i2->trapezoidIndex = t4;
     i4->trapezoidIndex = t3;
@@ -314,17 +314,17 @@ _TriangulationTrapezoidQueryNode *_Construct::initQueryStructure(int segmentInde
 
 int _Construct::findNewRoots(int segmentIndex) {
     // [SEID1991].3 Endpoint root maintenance in the query DAG.
-    _TriangulationSegment *s = &segments[segmentIndex];
+    _TriangulationSegment *s = &segments.get(segmentIndex);
     int trapezoidIndex;
 
     if (s->hasBeenInserted)
         return 0;
 
     trapezoidIndex = s->startPointQueryNode->locateEndpoint(&s->startPoint, &s->endPoint);
-    s->startPointQueryNode = trapezoids[trapezoidIndex]->sinkNode;
+    s->startPointQueryNode = trapezoids.get(trapezoidIndex)->sinkNode;
 
     trapezoidIndex = s->endPointQueryNode->locateEndpoint(&s->endPoint, &s->startPoint);
-    s->endPointQueryNode = trapezoids[trapezoidIndex]->sinkNode;
+    s->endPointQueryNode = trapezoids.get(trapezoidIndex)->sinkNode;
     return 0;
 }
 
@@ -343,7 +343,7 @@ int _Construct::constructTrapezoids(int nseg) {
     root = initQueryStructure(_RandomSegmentOrder::chooseSegment());
 
     for (i = 1; i <= nseg; i++)
-        segments[i].startPointQueryNode = segments[i].endPointQueryNode = root;
+        segments.get(i).startPointQueryNode = segments.get(i).endPointQueryNode = root;
 
     for (h = 1; h <= _InsertionBatchSchedule::mathLogStarN(nseg); h++) {
         for (i = _InsertionBatchSchedule::mathN(nseg, h - 1) + 1;

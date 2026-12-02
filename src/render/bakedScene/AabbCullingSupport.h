@@ -28,7 +28,7 @@ public:
             if (count >= capacity) {
                 return -1;
             }
-            outPositions[count++] = bins.getAlwaysTestedPositions()[i];
+            outPositions[count++] = bins.getAlwaysTestedPositions().get(i);
         }
         return count;
     }

@@ -4,7 +4,6 @@
 #include "java/util/ArrayList.h"
 #include "vsdk/toolkit/media/MediaEntity.h"
 class Vector3Dd;
-class RGBImageUncompressed;
 
 /**
 The Calligraphic2DBuffer class represents a set of elements suitable for a
@@ -60,8 +59,6 @@ public:
                    double& outX1, double& outY1) const;
 
     int getNumLines() const;
-
-    void exportRgbImage(RGBImageUncompressed* inOutRasterViewport);
 };
 
 #endif

@@ -54,7 +54,6 @@ java::String* FourierShapeDescriptor::toString() const {
         numberOfElements, numberOfHarmonics);
 
     for (int i = 0; i < numberOfElements * numberOfHarmonics; i++) {
-        char line[256];
         java::String formatted = VSDK::formatDouble(featureVector[i]);
         offset += snprintf(fullBuffer + offset, sizeof(fullBuffer) - offset, "  - %s\n", formatted.c_str());
     }

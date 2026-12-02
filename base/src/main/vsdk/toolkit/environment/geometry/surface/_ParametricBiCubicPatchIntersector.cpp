@@ -68,7 +68,7 @@ struct _ParametricBiCubicPatchIntersector::PatchNode {
     ~PatchNode()
     {
         for ( long i = 0; i < children.size(); i++ ) {
-            delete children[i];
+            delete children.get(i);
         }
     }
 
@@ -269,7 +269,7 @@ _ParametricBiCubicPatchIntersector::buildTree(
     double quarters[4][48];
     splitInFour(net, quarters);
     PatchNode* node = new PatchNode(net, false, u0, u1, v0, v1);
-    node->children.reserve(4);
+    node->children.ensureCapacity(4);
     node->children.add(
         buildTree(quarters[0], depth + 1, u0, um, v0, vm));
     node->children.add(
@@ -450,8 +450,8 @@ void _ParametricBiCubicPatchIntersector::walkTree(
         return;
     }
     if ( !node->isLeaf() ) {
-        for ( size_t i = 0; i < node->children.size(); i++ ) {
-            walkTree(node->children[i], o, d, directionLengthSquared,
+        for ( size_t i = 0; i < static_cast<size_t>(node->children.size()); i++ ) {
+            walkTree(node->children.get(i), o, d, directionLengthSquared,
                      best);
         }
         return;

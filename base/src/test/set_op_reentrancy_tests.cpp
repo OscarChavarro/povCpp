@@ -29,10 +29,10 @@ void failingBoolean()
 {
     java::ArrayList<PolyhedralBoundedSolid*> pair =
         CsgSampleCorpusFixtures::createPair(CROSS_PAIR);
-    EXPECT_THROW(Modeler::setOp(pair[0], pair[1], Modeler::SUBTRACT),
+    EXPECT_THROW(Modeler::setOp(pair.get(0), pair.get(1), Modeler::SUBTRACT),
         NonManifoldBooleanResultException);
-    delete pair[0];
-    delete pair[1];
+    delete pair.get(0);
+    delete pair.get(1);
 }
 
 /** A rotated box pair, answered by the normal pipeline. */

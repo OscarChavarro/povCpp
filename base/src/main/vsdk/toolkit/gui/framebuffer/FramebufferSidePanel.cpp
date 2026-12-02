@@ -20,7 +20,7 @@ void
 FramebufferSidePanel::clear() {
     for (long i = 0; i < tabs.size(); i++) {
         clearPage((int)i);
-        delete tabs[i];
+        delete tabs.get(i);
     }
     tabs.clear();
     selectedTab = pressed = hovered = -1;
@@ -46,9 +46,9 @@ FramebufferSidePanel::clearPage(int tab) {
     if (tab < 0 || tab >= (int)tabs.size()) {
         return;
     }
-    java::ArrayList<Entry *> &entries = tabs[tab]->entries;
+    java::ArrayList<Entry *> &entries = tabs.get(tab)->entries;
     for (long i = 0; i < entries.size(); i++) {
-        delete entries[i];
+        delete entries.get(i);
     }
     entries.clear();
     if (tab == selectedTab) {
@@ -70,7 +70,7 @@ FramebufferSidePanel::newEntry(int tab, Kind kind, const java::String &text, lon
     entry->shown = true;
     entry->y = 0;
     entry->height = 0;
-    tabs[tab]->entries.add(entry);
+    tabs.get(tab)->entries.add(entry);
     return entry;
 }
 
@@ -137,7 +137,7 @@ FramebufferSidePanel::layout(Framebuffer &target, const FramebufferTheme &style,
     int tx = x + m;
     int ty = y + m;
     for (long i = 0; i < tabs.size(); i++) {
-        Tab *tab = tabs[i];
+        Tab *tab = tabs.get(i);
         int w = surface->textWidth(tab->label.c_str(), -1) + 2 * fw;
         if (tx + w > x + width - m && tx > x + m) {
             tx = x + m;
@@ -173,7 +173,7 @@ FramebufferSidePanel::layoutPage() {
     int cy = s;
     bool open = true;
     for (long i = 0; i < tab->entries.size(); i++) {
-        Entry *entry = tab->entries[i];
+        Entry *entry = tab->entries.get(i);
         entry->shown = entry->kind == Kind::Section || open;
         if (entry->kind == Kind::Section) {
             open = entry->expanded;
@@ -266,7 +266,7 @@ FramebufferSidePanel::draw() {
 
 void
 FramebufferSidePanel::drawTab(int index) {
-    const Tab *tab = tabs[index];
+    const Tab *tab = tabs.get(index);
     FramebufferPainter painter(*surface, theme);
     bool current = index == selectedTab;
     surface->beginDrawing();
@@ -301,7 +301,7 @@ FramebufferSidePanel::drawEntry(int index) {
     if (!surface || !tab || index < 0 || index >= (int)tab->entries.size()) {
         return;
     }
-    const Entry *entry = tab->entries[index];
+    const Entry *entry = tab->entries.get(index);
     int roomWidth = pageWidth - (hasBar() ? barWidth : 0);
     int ex = pageX + theme.shadowThickness + 2;
     int ey = pageY + entry->y - tab->scroll;
@@ -393,7 +393,7 @@ FramebufferSidePanel::drawBar() {
 int
 FramebufferSidePanel::tabAt(int x, int y) const {
     for (int i = 0; i < (int)tabs.size(); i++) {
-        const Tab *tab = tabs[i];
+        const Tab *tab = tabs.get(i);
         if (x >= tab->x && y >= tab->y && x < tab->x + tab->width && y < tab->y + tab->height) {
             return i;
         }
@@ -414,7 +414,7 @@ FramebufferSidePanel::entryAt(int x, int y) const {
     }
     int cy = y - pageY + tab->scroll;
     for (int i = 0; i < (int)tab->entries.size(); i++) {
-        const Entry *entry = tab->entries[i];
+        const Entry *entry = tab->entries.get(i);
         if (entry->shown && cy >= entry->y && cy < entry->y + entry->height) {
             return i;
         }
@@ -481,7 +481,7 @@ FramebufferSidePanel::mouseEvent(const FramebufferEvent &event) {
         if (index < 0) {
             return true;
         }
-        Entry *entry = tab->entries[index];
+        Entry *entry = tab->entries.get(index);
         if (entry->kind == Kind::Section) {
             entry->expanded = !entry->expanded;
             layoutPage();
@@ -507,7 +507,7 @@ FramebufferSidePanel::mouseEvent(const FramebufferEvent &event) {
             return true;
         }
         int index = inside ? entryAt(px, py) : -1;
-        hovered = index >= 0 && tab && tab->entries[index]->kind == Kind::Button ? index : -1;
+        hovered = index >= 0 && tab && tab->entries.get(index)->kind == Kind::Button ? index : -1;
         if (pressed >= 0) {
             bool now = index == pressed;
             if (now != armed) {
@@ -532,7 +532,7 @@ FramebufferSidePanel::mouseEvent(const FramebufferEvent &event) {
         armed = false;
         drawEntry(was);
         if (fire && tab) {
-            chosen = tab->entries[was]->tag;
+            chosen = tab->entries.get(was)->tag;
         }
         return true;
     }
@@ -551,7 +551,7 @@ FramebufferSidePanel::takeChosen() {
 long
 FramebufferSidePanel::getHovered() const {
     Tab *tab = page();
-    return tab && hovered >= 0 && hovered < (int)tab->entries.size() ? tab->entries[hovered]->tag : -1;
+    return tab && hovered >= 0 && hovered < (int)tab->entries.size() ? tab->entries.get(hovered)->tag : -1;
 }
 
 bool

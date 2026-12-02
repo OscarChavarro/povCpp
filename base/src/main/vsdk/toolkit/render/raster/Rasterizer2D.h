@@ -4,7 +4,9 @@
 #include "java/util/ArrayList.h"
 #include "vsdk/toolkit/environment/geometry/surface/polygon/Polygon2D.h"
 #include "vsdk/toolkit/render/RenderingElement.h"
+class Calligraphic2DBuffer;
 class Image;
+class RGBImageUncompressed;
 class RGBPixel;
 class Vertex2D;
 
@@ -14,6 +16,14 @@ public:
     static void drawPolygon(Image* img, Polygon2D& p, const RGBPixel& color);
     static void fillPolygon(Image* img, Polygon2D& p, const RGBPixel& color);
     static void fillSmoothPolygon(Image* img, Polygon2D& p);
+
+    /**
+    Rasterizes all the lines of a calligraphic buffer into a raster image,
+    using white color. Line coordinates are expected in the range
+    <-1, -1> to <1, 1>, and are mapped to the full image viewport.
+    */
+    static void exportRgbImage(const Calligraphic2DBuffer* lineSet,
+        RGBImageUncompressed* inOutRasterViewport);
 
 private:
     struct FillEdge {

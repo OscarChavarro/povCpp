@@ -32,7 +32,8 @@ public:
         geometry->doIntersectionForAllRayCrossings(&ray, queue);
         bool found = false;
         double best = 1e-7 * (1.0 + std::abs(t));
-        for (const IntersectionCandidate& candidate : *queue) {
+        for (java::Iterator<IntersectionCandidate> iterator = queue->iterator(); iterator.hasNext();) {
+            const IntersectionCandidate& candidate = iterator.next();
             const double error = std::abs(candidate.getIntersection().t - t);
             if (error <= best) { best = error; result = candidate; found = true; }
         }

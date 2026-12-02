@@ -120,7 +120,7 @@ private:
     void drawBar();
     int tabAt(int x, int y) const;
     int entryAt(int x, int y) const;
-    Tab *page() const { return selectedTab >= 0 && selectedTab < (int)tabs.size() ? tabs[selectedTab] : nullptr; }
+    Tab *page() const { return selectedTab >= 0 && selectedTab < (int)tabs.size() ? tabs.get(selectedTab) : nullptr; }
 };
 
 #endif

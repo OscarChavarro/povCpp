@@ -16,11 +16,15 @@ double* TriangleStripMesh::calculateMinMaxPositions() const
     double maxX = -1e308, maxY = -1e308, maxZ = -1e308;
 
     for (long int i = 0; i < vertexes.size(); i++) {
-        double x = vertexes[i].getPosition().x();
-        double y = vertexes[i].getPosition().y();
-        double z = vertexes[i].getPosition().z();
-        if (x < minX) minX = x; if (y < minY) minY = y; if (z < minZ) minZ = z;
-        if (x > maxX) maxX = x; if (y > maxY) maxY = y; if (z > maxZ) maxZ = z;
+        double x = vertexes.get(i).getPosition().x();
+        double y = vertexes.get(i).getPosition().y();
+        double z = vertexes.get(i).getPosition().z();
+        if (x < minX) minX = x;
+        if (y < minY) minY = y;
+        if (z < minZ) minZ = z;
+        if (x > maxX) maxX = x;
+        if (y > maxY) maxY = y;
+        if (z > maxZ) maxZ = z;
     }
     minMax[0]=minX; minMax[1]=minY; minMax[2]=minZ;
     minMax[3]=maxX; minMax[4]=maxY; minMax[5]=maxZ;
@@ -70,17 +74,17 @@ bool TriangleStripMesh::doIntersectionFirstHit(const Ray& inRay, RayHit* outHit)
     Vector3Dd bestN;
 
     for (long int s = 0; s < strips.size(); s++) {
-        const java::ArrayList<int>& strip = strips[s];
+        const java::ArrayList<int>& strip = strips.get(s);
         if (strip.size() < 3) continue;
         for (long int i = 2; i < strip.size(); i++) {
-            int i0 = strip[i-2], i1 = strip[i-1], i2 = strip[i];
+            int i0 = strip.get(i-2), i1 = strip.get(i-1), i2 = strip.get(i);
             if (i % 2 == 0) { int tmp = i1; i1 = i2; i2 = tmp; }
             if (i0 < 0 || i1 < 0 || i2 < 0 ||
                 i0 >= (int)vertexes.size() || i1 >= (int)vertexes.size() || i2 >= (int)vertexes.size()) continue;
 
-            const Vector3Dd& v0 = vertexes[i0].getPosition();
-            const Vector3Dd& v1 = vertexes[i1].getPosition();
-            const Vector3Dd& v2 = vertexes[i2].getPosition();
+            const Vector3Dd& v0 = vertexes.get(i0).getPosition();
+            const Vector3Dd& v1 = vertexes.get(i1).getPosition();
+            const Vector3Dd& v2 = vertexes.get(i2).getPosition();
 
             double t;
             if (intersectTriangle(inRay, v0, v1, v2, t) && t < bestT) {
@@ -119,16 +123,16 @@ TriangleMesh* TriangleStripMesh::exportToTriangleMesh()
     int j;
 
     for ( i = 0; i < strips.size(); i++ ) {
-        if ( strips[i].size() > 2 ) {
-            count += (int)strips[i].size() - 2;
+        if ( strips.get(i).size() > 2 ) {
+            count += (int)strips.get(i).size() - 2;
         }
     }
     mesh->initVertexPositionsArray((int)vertexes.size());
     java::ArrayList<double>& positions = mesh->getVertexPositions();
     for ( i = 0; i < vertexes.size(); i++ ) {
-        positions[3*i] = vertexes[i].position.x();
-        positions[3*i+1] = vertexes[i].position.y();
-        positions[3*i+2] = vertexes[i].position.z();
+        positions.get(3*i) = vertexes.get(i).position.x();
+        positions.get(3*i+1) = vertexes.get(i).position.y();
+        positions.get(3*i+2) = vertexes.get(i).position.z();
     }
     java::ArrayList<int> all;
     for ( i = 0; i < 3*count; i++ ) {
@@ -136,24 +140,24 @@ TriangleMesh* TriangleStripMesh::exportToTriangleMesh()
     }
     count = 0;
     for ( i = 0; i < strips.size(); i++ ) {
-        const java::ArrayList<int>& strip = strips[i];
+        const java::ArrayList<int>& strip = strips.get(i);
         for ( j = 2; j < strip.size(); j++ ) {
-            int p0 = (j % 2 == 0) ? strip[j-2] : strip[j-1];
-            int p1 = (j % 2 == 0) ? strip[j-1] : strip[j-2];
-            int p2 = strip[j];
+            int p0 = (j % 2 == 0) ? strip.get(j-2) : strip.get(j-1);
+            int p1 = (j % 2 == 0) ? strip.get(j-1) : strip.get(j-2);
+            int p2 = strip.get(j);
             if ( p0 == p1 || p1 == p2 || p0 == p2 ) {
                 continue;
             }
-            all[3*count] = p0;
-            all[3*count+1] = p1;
-            all[3*count+2] = p2;
+            all.get(3*count) = p0;
+            all.get(3*count+1) = p1;
+            all.get(3*count+2) = p2;
             count++;
         }
     }
     mesh->initTriangleArrays(count);
     java::ArrayList<int>& indexes = mesh->getTriangleIndexes();
     for ( i = 0; i < 3*count; i++ ) {
-        indexes[i] = all[i];
+        indexes.get(i) = all.get(i);
     }
     return mesh;
 }

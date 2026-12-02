@@ -101,18 +101,18 @@ TEST(ReaderMitPrimitives, PatchSceneBuildsDomeAndSheet) {
     reader.importEnvironment(VITRAL_REPOSITORY_ROOT "/etc/geometry/mitscenes/bezier_patches.ray", &scene);
     java::ArrayList<SimpleBody*>& bodies = scene.getSimpleBodies();
     ASSERT_EQ(6, bodies.size());
-    const SubdividedBezierPatch* quadrant = dynamic_cast<const SubdividedBezierPatch*>(bodies[1]->getGeometry());
+    const SubdividedBezierPatch* quadrant = dynamic_cast<const SubdividedBezierPatch*>(bodies.get(1)->getGeometry());
     ASSERT_NE(nullptr, quadrant);
     EXPECT_EQ(BezierPatchSubdivision::PrecomputedGrid, quadrant->getSubdivision());
     EXPECT_EQ(10, quadrant->getUSteps());
-    const SubdividedBezierPatch* sheet = dynamic_cast<const SubdividedBezierPatch*>(bodies[5]->getGeometry());
+    const SubdividedBezierPatch* sheet = dynamic_cast<const SubdividedBezierPatch*>(bodies.get(5)->getGeometry());
     ASSERT_NE(nullptr, sheet);
     EXPECT_EQ(BezierPatchSubdivision::AdaptiveTree, sheet->getSubdivision());
     // Straight down onto the dome's pole at height 1.4.
     RayHit hit(RayHit::DETAIL_POINT | RayHit::DETAIL_NORMAL, false);
     bool found = false;
     for (long i = 1; i <= 4 && !found; ++i) {
-        found = bodies[i]->doIntersectionFirstHit(Ray::fromAffine(Vector3Dd(-1.52, 0.03, 5), Vector3Dd(0, 0, -1)), &hit);
+        found = bodies.get(i)->doIntersectionFirstHit(Ray::fromAffine(Vector3Dd(-1.52, 0.03, 5), Vector3Dd(0, 0, -1)), &hit);
     }
     ASSERT_TRUE(found);
     EXPECT_NEAR(5 - 1.4, hit.getHitDistance(), 0.02);

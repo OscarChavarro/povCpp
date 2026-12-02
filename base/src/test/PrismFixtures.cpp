@@ -43,10 +43,10 @@ PolyhedralBoundedSolid* PrismFixtures::prism(const PrismPolygon& xy,
     int n = (int)xy.size();
 
     PolyhedralBoundedSolidEulerOperators::mvfs(solid,
-        Vector3Dd(xy[0][0], xy[0][1], 0.0), 1, 1);
+        Vector3Dd(xy.get(0)[0], xy.get(0)[1], 0.0), 1, 1);
     for ( i = 1; i < n; i++ ) {
         PolyhedralBoundedSolidEulerOperators::smev(solid, 1, i, i + 1,
-            Vector3Dd(xy[i][0], xy[i][1], 0.0));
+            Vector3Dd(xy.get(i)[0], xy.get(i)[1], 0.0));
     }
     PolyhedralBoundedSolidEulerOperators::smef(solid, 1, n, 1, 2);
     Matrix4x4d t;
@@ -88,8 +88,8 @@ double PrismFixtures::polygonArea(const PrismPolygon& xy)
     long i;
 
     for ( i = 0; i < xy.size(); i++ ) {
-        const PrismPoint& p = xy[i];
-        const PrismPoint& q = xy[(i + 1) % xy.size()];
+        const PrismPoint& p = xy.get(i);
+        const PrismPoint& q = xy.get((i + 1) % xy.size());
         area += p[0] * q[1] - q[0] * p[1];
     }
     return area / 2.0;

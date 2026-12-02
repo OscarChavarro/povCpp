@@ -50,7 +50,7 @@ BakedGeometryBaker::bakeQuadric(
 {
     QuadricSurface baked(original);
     for (long int i = 0; i < steps.size(); i++) {
-        const TransformStep &step = steps[i];
+        const TransformStep &step = steps.get(i);
         switch (step.getKind()) {
         case TransformStep::Kind::Translate:
         {
@@ -90,7 +90,7 @@ BakedGeometryBaker::bakePlane(
     Vector3Dd normal = original.getBoundaryPlane().getCoefficients();
     double distance = original.getBoundaryPlane().getConstantCoefficient();
     for (long int i = 0; i < steps.size(); i++) {
-        const TransformStep &step = steps[i];
+        const TransformStep &step = steps.get(i);
         switch (step.getKind()) {
         case TransformStep::Kind::Translate:
         {

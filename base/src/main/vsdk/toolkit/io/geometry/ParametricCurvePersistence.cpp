@@ -107,7 +107,7 @@ org::w3c::dom::Element* ParametricCurvePersistence::toElement(
         for ( int j = 0; j < v3.size(); j++ ) {
             org::w3c::dom::Element* eVector =
                 document->createElement(nodesNames[1]);
-            const Vector3Dd& v = v3[j];
+            const Vector3Dd& v = v3.get(j);
             eVector->setTextContent(formatCoordinate(v.x()) + " " +
                 formatCoordinate(v.y()) + " " + formatCoordinate(v.z()));
             ePoint->appendChild(eVector);

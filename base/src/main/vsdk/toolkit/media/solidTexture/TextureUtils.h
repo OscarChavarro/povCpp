@@ -7,6 +7,7 @@
 #include "vsdk/toolkit/common/statistics/SolidTextureStatistics.h"
 #include "vsdk/toolkit/media/RGBAColorPalette.h"
 #include "vsdk/toolkit/media/solidTexture/procedural/ProceduralNoise.h"
+#include "vsdk/toolkit/common/dataStructures/ArrayListStorage.h"
 class TextureUtils {
   private:
     ProceduralNoise* proceduralNoise;
@@ -22,8 +23,8 @@ class TextureUtils {
     ProceduralNoise& getProceduralNoise();
     static double floorInline(double x);
     static double fabsInline(double x);
-    inline double *waveFrequency() { return frequencyInstance.data(); }
-    inline Vector3Dd *waveSources() { return waveSourcesInstance.data(); }
+    inline double *waveFrequency() { return ArrayListStorage::data(frequencyInstance); }
+    inline Vector3Dd *waveSources() { return ArrayListStorage::data(waveSourcesInstance); }
     static void computeColor(ColorRgba *color, const RGBAColorPalette *colorMap, double value);
     void initializeNoise(int numberOfWaves);
 };

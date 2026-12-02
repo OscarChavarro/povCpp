@@ -66,7 +66,7 @@ template <class T>
 bool
 PriorityQueue<T>::lessThan(const T& a, const T& b) const
 {
-    return a < b;
+    return _naturalOrderLess(a, b);
 }
 
 template <class T>
@@ -201,38 +201,32 @@ PriorityQueue<T>::clear()
 }
 
 template <class T>
-typename PriorityQueue<T>::Iterator
+Iterator<T>
 PriorityQueue<T>::iterator() const
 {
-    return Iterator(this, 1);
-}
+    // The heap array, data[1] to data[currentSize]
+    class PriorityQueueIterator : public Iterator<T> {
+      public:
+        explicit PriorityQueueIterator(const PriorityQueue<T> *queue)
+        {
+            this->source = queue;
+            this->sizeOf = &PriorityQueueIterator::count;
+            this->elementAt = &PriorityQueueIterator::at;
+        }
 
-template <class T>
-const T*
-PriorityQueue<T>::begin() const
-{
-    return data + 1;
-}
+        static long
+        count(const void *queue)
+        {
+            return static_cast<const PriorityQueue<T> *>(queue)->currentSize;
+        }
 
-template <class T>
-const T*
-PriorityQueue<T>::end() const
-{
-    return data + currentSize + 1;
-}
-
-template <class T>
-T*
-PriorityQueue<T>::begin()
-{
-    return data + 1;
-}
-
-template <class T>
-T*
-PriorityQueue<T>::end()
-{
-    return data + currentSize + 1;
+        static const T &
+        at(const void *queue, long index)
+        {
+            return static_cast<const PriorityQueue<T> *>(queue)->data[index + 1];
+        }
+    };
+    return PriorityQueueIterator(this);
 }
 
 template <class T>

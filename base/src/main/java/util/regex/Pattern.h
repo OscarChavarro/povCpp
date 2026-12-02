@@ -22,7 +22,7 @@ other alternatives may select a longer text than Java.
 class Pattern {
   private:
     java::String patternText;
-    CompiledExpression *expression;
+    _CompiledExpression *expression;
 
     explicit Pattern(const java::String &regex);
 

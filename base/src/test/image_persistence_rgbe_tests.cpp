@@ -148,7 +148,7 @@ TEST(ImagePersistenceRgbeTest, WritesRadianceHeaderAndSharedExponentPixels) {
         "-Y 1 +X 2\n";
     const size_t headerLength = std::strlen(expectedHeader);
     ASSERT_EQ(headerLength + 8, os.bytes.size());
-    EXPECT_STREQ(expectedHeader, headerOf(os.bytes, 5).toCString());
+    EXPECT_STREQ(expectedHeader, headerOf(os.bytes, 5).c_str());
 
     // A scanline narrower than 8 pixels is flat: 1.0 = (127.99995 / 256) * 2^1
     const unsigned char expectedPixels[8] = {127, 63, 0, 129, 0, 0, 0, 0};

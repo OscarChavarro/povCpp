@@ -3,12 +3,13 @@
 #include "vsdk/toolkit/gui/framebuffer/FramebufferImageView.h"
 #include "vsdk/toolkit/gui/framebuffer/FramebufferPainter.h"
 #include "vsdk/toolkit/gui/framebuffer/FramebufferTheme.h"
+#include "vsdk/toolkit/common/dataStructures/ArrayListStorage.h"
 
 FramebufferImageView::FramebufferImageView(int w, int h, const uint32_t *rgb)
     : imageWidth(w > 0 ? w : 0), imageHeight(h > 0 ? h : 0) {
     if (rgb) {
         long count = (long)imageWidth * imageHeight;
-        pixels.reserve(count);
+        pixels.ensureCapacity(count);
         for (long i = 0; i < count; i++) {
             pixels.add(rgb[i]);
         }
@@ -43,17 +44,17 @@ FramebufferImageView::draw(Framebuffer &surface, const FramebufferTheme &theme, 
     int topY = y + 2 + (roomHeight - h) / 2;
     painter.bevel(left - 2, topY - 2, w + 4, h + 4, false, false);
     if (w == imageWidth && h == imageHeight) {
-        surface.putImage(left, topY, w, h, pixels.data());
+        surface.putImage(left, topY, w, h, ArrayListStorage::data(pixels));
     } else {
         java::ArrayList<uint32_t> reduced;
-        reduced.reserve((long)w * h);
+        reduced.ensureCapacity((long)w * h);
         for (int row = 0; row < h; row++) {
             long sourceRow = (long)row * imageHeight / h;
             for (int column = 0; column < w; column++) {
-                reduced.add(pixels[sourceRow * imageWidth + (long)column * imageWidth / w]);
+                reduced.add(pixels.get(sourceRow * imageWidth + (long)column * imageWidth / w));
             }
         }
-        surface.putImage(left, topY, w, h, reduced.data());
+        surface.putImage(left, topY, w, h, ArrayListStorage::data(reduced));
     }
     surface.endDrawing();
 }

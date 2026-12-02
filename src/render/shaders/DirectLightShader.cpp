@@ -18,7 +18,7 @@ static constexpr double SHADOW_TOLERANCE = 0.05;
 bool
 DirectLightShader::canUseCsgFirstHitForShadow(const BakedScene &bakedScene, int objectIndex)
 {
-    const TraceableObject *object = bakedScene.traceableObjects[objectIndex];
+    const TraceableObject *object = bakedScene.traceableObjects.get(objectIndex);
     return object->getKind() != BakedScene::TraceKind::RayCastingComposite && object->getCsgProgramIndex() >= 0;
 }
 
@@ -121,7 +121,7 @@ DirectLightShader::shade(const PovRayMaterial *texture, const Vector3Dd *interse
     lightSourceRay.setIntersectionQueuePool(eye->getIntersectionQueuePool());
 
     for (long int _li = 0; _li < lightSources.size(); _li++) {
-        const Light *lightSource = lightSources[_li];
+        const Light *lightSource = lightSources.get(_li);
         intersectionFound = false;
 
         LightSamplerShader::sample(lightSource, &lightSourceDepth, &lightSourceRay,
@@ -135,8 +135,8 @@ DirectLightShader::shade(const PovRayMaterial *texture, const Vector3Dd *interse
             const java::ArrayList<int> &unboundedShadowObjects =
                 bakedScene.unboundedShadowCastingObjectIndices;
             for (long int i = boundedShadowObjects.size() - 1; i >= 0; i--) {
-                const int objectIndex = boundedShadowObjects[i];
-                const TraceableObject *entry = bakedScene.traceableObjects[objectIndex];
+                const int objectIndex = boundedShadowObjects.get(i);
+                const TraceableObject *entry = bakedScene.traceableObjects.get(objectIndex);
                 if (entry->getBounded() &&
                     !entry->getWorldBounds().intersectsRayBefore(
                         lightSourceRay,
@@ -160,7 +160,7 @@ DirectLightShader::shade(const PovRayMaterial *texture, const Vector3Dd *interse
             for (long int i = unboundedShadowObjects.size() - 1;
                 !intersectionFound && i >= 0;
                 i--) {
-                const int objectIndex = unboundedShadowObjects[i];
+                const int objectIndex = unboundedShadowObjects.get(i);
                 stats.getRayStatistics()->recordShadowRay();
                 if (traceShadowObject(
                     bakedScene,

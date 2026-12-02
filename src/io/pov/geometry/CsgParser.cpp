@@ -47,15 +47,15 @@ flushPendingTriangles(
         return;
     }
     if (pendingTriangles.size() == 1) {
-        addCsgShape(container, pendingTriangles[0]);
+        addCsgShape(container, pendingTriangles.get(0));
         pendingTriangles.clear();
         return;
     }
 
     bool eligible = true;
-    Material * const sharedMaterial = pendingTriangles[0]->getMaterial();
+    Material * const sharedMaterial = pendingTriangles.get(0)->getMaterial();
     for (long int i = 0; i < pendingTriangles.size() && eligible; i++) {
-        SimpleBodyBuilder *candidate = pendingTriangles[i];
+        SimpleBodyBuilder *candidate = pendingTriangles.get(i);
         if (candidate->getTransformation() != nullptr ||
             candidate->getShapeColor() != nullptr ||
             candidate->getMaterial() != sharedMaterial) {
@@ -65,24 +65,24 @@ flushPendingTriangles(
 
     if (!eligible) {
         for (long int i = 0; i < pendingTriangles.size(); i++) {
-            addCsgShape(container, pendingTriangles[i]);
+            addCsgShape(container, pendingTriangles.get(i));
         }
         pendingTriangles.clear();
         return;
     }
 
     for (long int i = 1; i < pendingTriangles.size(); i++) {
-        pendingTriangles[i]->releaseMaterial();
+        pendingTriangles.get(i)->releaseMaterial();
     }
     SimpleBodyBuilder *mergedBuilder = new SimpleBodyBuilder(
-        new TriangleMesh(), pendingTriangles[0]->releaseMaterial(), nullptr);
+        new TriangleMesh(), pendingTriangles.get(0)->releaseMaterial(), nullptr);
     ProjectedTriangleTraversal *mergedMesh = mergedBuilder->enableProjectedTriangleTraversal();
     for (long int i = 0; i < pendingTriangles.size(); i++) {
-        mergedMesh->appendFrom(*pendingTriangles[i]->getTriangleTraversal(), 0);
+        mergedMesh->appendFrom(*pendingTriangles.get(i)->getTriangleTraversal(), 0);
     }
 
     for (long int i = 0; i < pendingTriangles.size(); i++) {
-        delete pendingTriangles[i];
+        delete pendingTriangles.get(i);
     }
     pendingTriangles.clear();
 

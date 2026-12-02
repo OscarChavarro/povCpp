@@ -19,7 +19,7 @@ LoadedImageRegistry::freeAll()
 {
     java::ArrayList<ControlledRGBAImageHDRUncompressed *> &instances = loadedImages();
     for (long int i = 0; i < instances.size(); i++) {
-        delete instances[i];
+        delete instances.get(i);
     }
     instances.clear();
 }

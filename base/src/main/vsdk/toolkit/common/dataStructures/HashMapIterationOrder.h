@@ -3,7 +3,6 @@
 
 #include "java/util/ArrayList.h"
 
-namespace java {
 
 /**
 Iteration order of a Java `java.util.HashMap<Integer, V>` built with the
@@ -11,7 +10,7 @@ default constructor and only `put` calls (no removals), so that C++ ports
 that iterate such a map (`keySet`, `values`, `entrySet`) visit its entries
 in the same order as Java does. `java::HashMap` hashes with FNV-1a and has
 no iterators, so the ports keep the keys in insertion order and ask this
-class for the Java order.
+class for the Java order (the order a Java program iterates `keySet`).
 
 Java's table starts with 16 buckets and doubles while `size > 0.75 *
 capacity`; an `Integer` key goes to bucket `(h ^ (h >>> 16)) & (capacity -
@@ -27,7 +26,7 @@ public:
     put in the map
     @return the same keys in the order a Java `HashMap` iterates them
     */
-    static ArrayList<int> integerKeys(const ArrayList<int>& keysInInsertionOrder)
+    static java::ArrayList<int> integerKeys(const java::ArrayList<int>& keysInInsertionOrder)
     {
         long int n = keysInInsertionOrder.size();
         long int capacity = 16;
@@ -35,25 +34,25 @@ public:
             capacity *= 2;
         }
         // Stable counting sort of the keys by bucket
-        ArrayList<int> start;
+        java::ArrayList<int> start;
         long int bucket;
         long int i;
         for ( bucket = 0; bucket <= capacity; bucket++ ) {
             start.add(0);
         }
         for ( i = 0; i < n; i++ ) {
-            start[bucketOf(keysInInsertionOrder.get(i), capacity) + 1]++;
+            start.get(bucketOf(keysInInsertionOrder.get(i), capacity) + 1)++;
         }
         for ( bucket = 1; bucket <= capacity; bucket++ ) {
-            start[bucket] += start[bucket - 1];
+            start.get(bucket) += start.get(bucket - 1);
         }
-        ArrayList<int> out;
+        java::ArrayList<int> out;
         for ( i = 0; i < n; i++ ) {
             out.add(0);
         }
         for ( i = 0; i < n; i++ ) {
             int key = keysInInsertionOrder.get(i);
-            out[(long int)start[bucketOf(key, capacity)]++] = key;
+            out.get((long int)start.get(bucketOf(key, capacity))++) = key;
         }
         return out;
     }
@@ -68,7 +67,5 @@ private:
 
     HashMapIterationOrder() {}
 };
-
-}
 
 #endif

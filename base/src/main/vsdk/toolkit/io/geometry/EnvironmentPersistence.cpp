@@ -16,13 +16,13 @@ EnvironmentPersistence::importEnvironment(const java::File& sceneFile, SimpleSce
     char* extC = extractExtensionFromFile(sceneFile);
     java::String ext = (extC != 0) ? java::String(extC) : java::String();
     if ( extC != 0 ) free(extC);
-    for (size_t i = 0; i < ext.size(); i++) ext[i] = (char)std::tolower((unsigned char)ext[i]);
+    ext = ext.toLowerCase();
 
-    if (ext == "obj") {
+    if (ext.equals("obj")) {
         ReaderObj::importEnvironment(sceneFile, scene);
         return;
     }
-    if (ext == "ply") {
+    if (ext.equals("ply")) {
         ReaderPly::importEnvironment(sceneFile, scene);
         return;
     }

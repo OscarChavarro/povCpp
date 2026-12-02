@@ -57,14 +57,14 @@ TEST(PolynomialSurfaceContract, TorusCrossingsClassificationAndDetail) {
         ASSERT_EQ(crossings.roots.size(), 4);
         const double expected[4] = {1.25, 1.75, 3.25, 3.75};
         for (int i = 0; i < 4; ++i) {
-            EXPECT_NEAR(crossings.roots[i], expected[i], 1e-9);
-            EXPECT_EQ(crossings.kinds[i], i % 2 == 0 ? RayCrossingKind::Entering : RayCrossingKind::Leaving);
+            EXPECT_NEAR(crossings.roots.get(i), expected[i], 1e-9);
+            EXPECT_EQ(crossings.kinds.get(i), i % 2 == 0 ? RayCrossingKind::Entering : RayCrossingKind::Leaving);
         }
         RaySolidClassification classification;
         ASSERT_EQ(solid.classifyRay(ray, query, classification), RaySolidQueryStatus::Supported);
         ASSERT_EQ(classification.boundaries.size(), 4);
         ASSERT_EQ(classification.insideSegments.size(), 5);
-        for (int i = 0; i < 5; ++i) EXPECT_EQ(classification.insideSegments[i], i % 2 == 1);
+        for (int i = 0; i < 5; ++i) EXPECT_EQ(classification.insideSegments.get(i), i % 2 == 1);
 
         RayHit hit(RayHit::DETAIL_POINT | RayHit::DETAIL_NORMAL, false);
         RayBoundary boundary;
@@ -109,8 +109,8 @@ TEST(PolynomialSurfaceContract, SexticUsesTheGeneralExpansion) {
     ASSERT_EQ(solid.classifyRay(Ray(Vector3Dd(-3, 0.6, 0), Vector3Dd(1, 0, 0)),
         RayCrossingQuery(0, 10), classification), RaySolidQueryStatus::Supported);
     ASSERT_EQ(classification.boundaries.size(), 2);
-    EXPECT_NEAR(classification.boundaries[0].t, 2.2, 1e-8);
-    EXPECT_NEAR(classification.boundaries[1].t, 3.8, 1e-8);
+    EXPECT_NEAR(classification.boundaries.get(0).t, 2.2, 1e-8);
+    EXPECT_NEAR(classification.boundaries.get(1).t, 3.8, 1e-8);
     EXPECT_EQ(solid.classifyRay(Ray(Vector3Dd(-3, 0, 0), Vector3Dd(1, 0, 0)),
         RayCrossingQuery(java::Double::NEGATIVE_INFINITY, 10), classification),
         RaySolidQueryStatus::Unsupported);
@@ -126,10 +126,10 @@ TEST(BlobSolidContract, SingleComponentIsTheThresholdSphere) {
         RaySolidClassification classification;
         ASSERT_EQ(blob.classifyRay(ray, RayCrossingQuery(0, 20), classification), RaySolidQueryStatus::Supported);
         ASSERT_EQ(classification.boundaries.size(), 2);
-        EXPECT_NEAR(classification.boundaries[0].t, 5 - radius, 1e-9);
-        EXPECT_NEAR(classification.boundaries[1].t, 5 + radius, 1e-9);
-        EXPECT_FALSE(classification.insideSegments[0]);
-        EXPECT_TRUE(classification.insideSegments[1]);
+        EXPECT_NEAR(classification.boundaries.get(0).t, 5 - radius, 1e-9);
+        EXPECT_NEAR(classification.boundaries.get(1).t, 5 + radius, 1e-9);
+        EXPECT_FALSE(classification.insideSegments.get(0));
+        EXPECT_TRUE(classification.insideSegments.get(1));
         RayHit hit(RayHit::DETAIL_POINT | RayHit::DETAIL_NORMAL, false);
         ASSERT_TRUE(blob.doIntersectionFirstHit(ray, &hit));
         EXPECT_NEAR(hit.normal.x(), -1, 1e-12);
@@ -147,8 +147,8 @@ TEST(BlobSolidContract, OverlappingComponentsMergeAndBoundsFollowStrengthSigns) 
     ASSERT_EQ(blob.emitRayCrossings(Ray::fromAffine(Vector3Dd(-5, 0, 0), Vector3Dd(1, 0, 0)),
         RayCrossingQuery(0, java::Double::POSITIVE_INFINITY), crossings), RayCrossingSupport::Supported);
     ASSERT_EQ(crossings.roots.size(), 2);
-    EXPECT_EQ(crossings.kinds[0], RayCrossingKind::Entering);
-    EXPECT_EQ(crossings.kinds[1], RayCrossingKind::Leaving);
+    EXPECT_EQ(crossings.kinds.get(0), RayCrossingKind::Entering);
+    EXPECT_EQ(crossings.kinds.get(1), RayCrossingKind::Leaving);
     EXPECT_EQ(blob.classifyPoint(Vector3Dd(0, 0, 0), 0), GeometryContainment::Inside);
     GeometryBounds bounds;
     blob.getBounds(bounds);

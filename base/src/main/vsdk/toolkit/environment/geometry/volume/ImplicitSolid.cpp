@@ -36,7 +36,7 @@ RayFirstHitStatus ImplicitSolid::collectRoots(const Ray& ray, const RayCrossingQ
     java::ArrayList<double> found;
     if (!findRayRoots(start, unit, maximumDistance, found)) return RayFirstHitStatus::Indeterminate;
     for (long int i = 0; i < found.size(); ++i) {
-        const double value = polishRoot(start, unit, found[i]);
+        const double value = polishRoot(start, unit, found.get(i));
         if (!java::Double::isFinite(value)) return RayFirstHitStatus::Indeterminate;
         if (value >= 0 && value <= maximumDistance) distances.add(value);
     }
@@ -44,8 +44,8 @@ RayFirstHitStatus ImplicitSolid::collectRoots(const Ray& ray, const RayCrossingQ
     // The same root reported by two solver intervals collapses to one.
     long int kept = 0;
     for (long int i = 0; i < distances.size(); ++i)
-        if (kept == 0 || distances[i] - distances[kept-1] > ROOT_MERGE_TOLERANCE*(1.0 + distances[i]))
-            distances[kept++] = distances[i];
+        if (kept == 0 || distances.get(i) - distances.get(kept-1) > ROOT_MERGE_TOLERANCE*(1.0 + distances.get(i)))
+            distances.get(kept++) = distances.get(i);
     while (distances.size() > kept) distances.remove(distances.size()-1);
     return distances.isEmpty() ? RayFirstHitStatus::Miss : RayFirstHitStatus::Hit;
 }
@@ -84,8 +84,8 @@ RaySolidQueryStatus ImplicitSolid::classifySegments(const java::ArrayList<double
     inside.clear();
     const long int n = distances.size();
     for (long int i = 0; i <= n; ++i) {
-        const double a = i == 0 ? 0.0 : distances[i-1];
-        const double b = i == n ? maximumDistance : distances[i];
+        const double a = i == 0 ? 0.0 : distances.get(i-1);
+        const double b = i == n ? maximumDistance : distances.get(i);
         if (!(b > a)) return RaySolidQueryStatus::Indeterminate;
         // Any point of a root-free segment decides it; long segments are
         // sampled near their start to keep F finite.
@@ -115,12 +115,12 @@ RaySolidQueryStatus ImplicitSolid::classifyRay(const Ray& ray, const RayCrossing
     java::ArrayList<bool> inside;
     if (classifySegments(distances, start, unit, maximumDistance, inside) !=
         RaySolidQueryStatus::Supported) return RaySolidQueryStatus::Indeterminate;
-    bool state = inside[0];
+    bool state = inside.get(0);
     result.insideSegments.add(state);
     for (long int i = 0; i < distances.size(); ++i) {
-        if (inside[i+1] == state) continue;
-        state = inside[i+1];
-        if (!result.boundaries.add(RaySolidBoundary(query.minT + distances[i]/length, this)) ||
+        if (inside.get(i+1) == state) continue;
+        state = inside.get(i+1);
+        if (!result.boundaries.add(RaySolidBoundary(query.minT + distances.get(i)/length, this)) ||
             !result.insideSegments.add(state)) {
             result.clear(); return RaySolidQueryStatus::Indeterminate;
         }
@@ -144,9 +144,9 @@ RayCrossingSupport ImplicitSolid::emitRayCrossings(const Ray& ray, const RayCros
     if (classifySegments(distances, start, unit, maximumDistance, inside) !=
         RaySolidQueryStatus::Supported) return RayCrossingSupport::Indeterminate;
     for (long int i = 0; i < distances.size(); ++i) {
-        const RayCrossing::Kind kind = inside[i] == inside[i+1] ? RayCrossing::Kind::Tangent :
-            inside[i+1] ? RayCrossing::Kind::Entering : RayCrossing::Kind::Leaving;
-        sink.crossing(RayCrossing(query.minT + distances[i]/length, this, kind));
+        const RayCrossing::Kind kind = inside.get(i) == inside.get(i+1) ? RayCrossing::Kind::Tangent :
+            inside.get(i+1) ? RayCrossing::Kind::Entering : RayCrossing::Kind::Leaving;
+        sink.crossing(RayCrossing(query.minT + distances.get(i)/length, this, kind));
     }
     return RayCrossingSupport::Supported;
 }
@@ -162,7 +162,7 @@ RayFirstHitStatus ImplicitSolid::queryFirstHit(const Ray& ray, const RayCrossing
     const RayFirstHitStatus status = collectRoots(ray, query, distances, start, unit,
         length, maximumDistance);
     if (status != RayFirstHitStatus::Hit) return status;
-    const double t = query.minT + distances[0]/length;
+    const double t = query.minT + distances.get(0)/length;
     if (t > query.maxT) return RayFirstHitStatus::Miss;
     if (boundary) *boundary = RayBoundary(t, this);
     if (hit) {

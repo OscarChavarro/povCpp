@@ -39,9 +39,9 @@ void Gizmo2DProjector::addPolygon(const java::ArrayList<Vector3Dd>& vertices,
 {
     java::ArrayList<Vector4Dd> polygon;
 
-    polygon.reserve(vertices.size() + 6);
+    polygon.ensureCapacity(vertices.size() + 6);
     for ( long i = 0; i < vertices.size(); i++ ) {
-        polygon.add(projection.multiply(Vector4Dd(vertices[i])));
+        polygon.add(projection.multiply(Vector4Dd(vertices.get(i))));
     }
     for ( int i = 0; i < NUMBER_OF_CLIP_PLANES; i++ ) {
         polygon = clip(polygon, CLIP_PLANES[i]);
@@ -55,10 +55,10 @@ void Gizmo2DProjector::addPolygon(const java::ArrayList<Vector3Dd>& vertices,
     java::ArrayList<double> y;
     double depth = 0;
 
-    x.reserve(n);
-    y.reserve(n);
+    x.ensureCapacity(n);
+    y.ensureCapacity(n);
     for ( long i = 0; i < n; i++ ) {
-        Vector4Dd ndc = polygon[i].dividedByW();
+        Vector4Dd ndc = polygon.get(i).dividedByW();
         x.add(toPixelX(ndc.x()));
         y.add(toPixelY(ndc.y()));
         depth += ndc.z();
@@ -73,18 +73,18 @@ void Gizmo2DProjector::addStrip(const java::ArrayList<Vector3Dd>& strip,
 
     for ( long i = 0; i + 3 < n; i += 2 ) {
         java::ArrayList<Vector3Dd> quad;
-        quad.add(strip[i]);
-        quad.add(strip[i + 1]);
-        quad.add(strip[i + 3]);
-        quad.add(strip[i + 2]);
+        quad.add(strip.get(i));
+        quad.add(strip.get(i + 1));
+        quad.add(strip.get(i + 3));
+        quad.add(strip.get(i + 2));
         addPolygon(quad, color, opacity);
     }
     if ( n % 2 == 1 && n >= 3 ) {
         long last = n - 1;
         java::ArrayList<Vector3Dd> triangle;
-        triangle.add(strip[last - 2]);
-        triangle.add(strip[last - 1]);
-        triangle.add(strip[last]);
+        triangle.add(strip.get(last - 2));
+        triangle.add(strip.get(last - 1));
+        triangle.add(strip.get(last));
         addPolygon(triangle, color, opacity);
     }
 }
@@ -94,9 +94,9 @@ void Gizmo2DProjector::addFanTriangles(const java::ArrayList<Vector3Dd>& fan,
 {
     for ( long i = 1; i + 1 < fan.size(); i++ ) {
         java::ArrayList<Vector3Dd> triangle;
-        triangle.add(fan[0]);
-        triangle.add(fan[i]);
-        triangle.add(fan[i + 1]);
+        triangle.add(fan.get(0));
+        triangle.add(fan.get(i));
+        triangle.add(fan.get(i + 1));
         addPolygon(triangle, color, opacity);
     }
 }
@@ -115,9 +115,9 @@ void Gizmo2DProjector::addTriangles(
 {
     for ( long i = 0; i + 2 < triangles.size(); i += 3 ) {
         java::ArrayList<Vector3Dd> triangle;
-        triangle.add(triangles[i]);
-        triangle.add(triangles[i + 1]);
-        triangle.add(triangles[i + 2]);
+        triangle.add(triangles.get(i));
+        triangle.add(triangles.get(i + 1));
+        triangle.add(triangles.get(i + 2));
         addPolygon(triangle, color, opacity);
     }
 }
@@ -194,10 +194,10 @@ java::ArrayList<Vector4Dd> Gizmo2DProjector::clip(
     java::ArrayList<Vector4Dd> result;
     long n = polygon.size();
 
-    result.reserve(n + 2);
+    result.ensureCapacity(n + 2);
     for ( long i = 0; i < n; i++ ) {
-        const Vector4Dd& current = polygon[i];
-        const Vector4Dd& next = polygon[(i + 1) % n];
+        const Vector4Dd& current = polygon.get(i);
+        const Vector4Dd& next = polygon.get((i + 1) % n);
         double dc = evaluate(plane, current);
         double dn = evaluate(plane, next);
 

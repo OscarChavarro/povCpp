@@ -1,17 +1,19 @@
 #include <cstdio>
 #include <cstring>
 
+#include "java/io/IOException.h"
 #include "java/io/PrintStream.h"
-#include "java/util/Formatter.h"
+#include "java/lang/IndexOutOfBoundsException.h"
+#include "java/util/_CFormatter.h"
 namespace java {
 
 PrintStream::PrintStream(OutputStream *stream):
-    stream(stream), autoFlush(false)
+    stream(stream), autoFlush(false), trouble(false)
 {
 }
 
 PrintStream::PrintStream(OutputStream *stream, bool autoFlush):
-    stream(stream), autoFlush(autoFlush)
+    stream(stream), autoFlush(autoFlush), trouble(false)
 {
 }
 
@@ -32,27 +34,42 @@ PrintStream::writeFormatted(OutputStream *stream, const char *format, va_list ar
     if ( stream == nullptr || format == nullptr ) {
         return;
     }
+    const String text = _CFormatter::toString(format, arguments);
+    if ( !text.isEmpty() ) {
+        writeText(stream, text.c_str());
+    }
+}
 
-    char localBuffer[256];
-    va_list argumentsCopy;
-    va_copy(argumentsCopy, arguments);
-    const int required = java::Formatter::vformat(localBuffer, static_cast<int>(sizeof(localBuffer)), format, argumentsCopy);
-    va_end(argumentsCopy);
-    if ( required <= 0 ) {
+void
+PrintStream::write(int value) {
+    if ( stream == nullptr ) {
         return;
     }
+    try {
+        stream->write(value);
+        if ( autoFlush && value == '\n' ) {
+            stream->flush();
+        }
+    }
+    catch ( const IOException & ) {
+        trouble = true;
+    }
+}
 
-    if ( required < static_cast<int>(sizeof(localBuffer)) ) {
-        writeText(stream, localBuffer);
+void
+PrintStream::write(const unsigned char *buffer, int offset, int length) {
+    if ( stream == nullptr ) {
         return;
     }
-
-    char *dynamicBuffer = new char[required + 1];
-    va_copy(argumentsCopy, arguments);
-    java::Formatter::vformat(dynamicBuffer, required + 1, format, argumentsCopy);
-    va_end(argumentsCopy);
-    writeText(stream, dynamicBuffer);
-    delete[] dynamicBuffer;
+    try {
+        stream->write(buffer, offset, length);
+        if ( autoFlush ) {
+            stream->flush();
+        }
+    }
+    catch ( const IOException & ) {
+        trouble = true;
+    }
 }
 
 PrintStream &
@@ -62,17 +79,48 @@ PrintStream::printf(const char *format, ...) {
     }
     va_list arguments;
     va_start(arguments, format);
-    writeFormatted(stream, format, arguments);
-    va_end(arguments);
-    if ( autoFlush ) {
-        stream->flush();
+    try {
+        writeFormatted(stream, format, arguments);
+        if ( autoFlush ) {
+            stream->flush();
+        }
     }
+    catch ( const IOException & ) {
+        trouble = true;
+    }
+    va_end(arguments);
+    return *this;
+}
+
+PrintStream &
+PrintStream::append(const String &text) {
+    print(text.c_str());
+    return *this;
+}
+
+PrintStream &
+PrintStream::append(const String &text, int start, int end) {
+    if ( start < 0 || start > end || end > text.length() ) {
+        throw IndexOutOfBoundsException("PrintStream::append: range not in the text");
+    }
+    return append(text.substring(start, end));
+}
+
+PrintStream &
+PrintStream::append(char ch) {
+    const char text[] = {ch, '\0'};
+    print(text);
     return *this;
 }
 
 void
 PrintStream::print(const char *text) const {
-    writeText(stream, text);
+    try {
+        writeText(stream, text);
+    }
+    catch ( const IOException & ) {
+        trouble = true;
+    }
 }
 
 void
@@ -80,10 +128,15 @@ PrintStream::println(const char *text) const {
     if ( stream == nullptr ) {
         return;
     }
-    writeText(stream, text);
-    stream->write('\n');
-    if ( autoFlush ) {
-        stream->flush();
+    try {
+        writeText(stream, text);
+        stream->write('\n');
+        if ( autoFlush ) {
+            stream->flush();
+        }
+    }
+    catch ( const IOException & ) {
+        trouble = true;
     }
 }
 
@@ -92,18 +145,48 @@ PrintStream::println() const {
     if ( stream == nullptr ) {
         return;
     }
-    stream->write('\n');
-    if ( autoFlush ) {
-        stream->flush();
+    try {
+        stream->write('\n');
+        if ( autoFlush ) {
+            stream->flush();
+        }
+    }
+    catch ( const IOException & ) {
+        trouble = true;
     }
 }
 
 void
-PrintStream::flush() const {
+PrintStream::flush() {
     if ( stream == nullptr ) {
         return;
     }
-    stream->flush();
+    try {
+        stream->flush();
+    }
+    catch ( const IOException & ) {
+        trouble = true;
+    }
+}
+
+void
+PrintStream::close() {
+    if ( stream == nullptr ) {
+        return;
+    }
+    try {
+        stream->close();
+    }
+    catch ( const IOException & ) {
+        trouble = true;
+    }
+    stream = nullptr;
+}
+
+bool
+PrintStream::checkError() {
+    flush();
+    return trouble;
 }
 
 }

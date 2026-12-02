@@ -9,6 +9,7 @@
 #include "vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/nodes/_PolyhedralBoundedSolidHalfEdge.h"
 #include "vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/nodes/_PolyhedralBoundedSolidLoop.h"
 #include "vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/nodes/_PolyhedralBoundedSolidVertex.h"
+#include "vsdk/toolkit/common/dataStructures/ArrayListStorage.h"
 #include "CsgSampleCorpusFixtures.h"
 #include "PolyhedralBoundedSolidVolumeOracle.h"
 
@@ -52,8 +53,8 @@ PolyhedralBoundedSolid* operandOf(CsgSampleCorpus sample, int which)
 {
     java::ArrayList<PolyhedralBoundedSolid*> pair =
         CsgSampleCorpusFixtures::createPair(sample);
-    delete pair[1 - which];
-    return pair[which];
+    delete pair.get(1 - which);
+    return pair.get(which);
 }
 
 class PolyhedralBoundedSolidStructuralCopyTest :
@@ -100,7 +101,8 @@ TEST_P(PolyhedralBoundedSolidStructuralCopyTest, CorpusSolidCopiedIsEqualAndInde
 }
 
 INSTANTIATE_TEST_SUITE_P(Corpus, PolyhedralBoundedSolidStructuralCopyTest,
-    ::testing::ValuesIn(CORPUS_SOLIDS.begin(), CORPUS_SOLIDS.end()),
+    ::testing::ValuesIn(ArrayListStorage::data(CORPUS_SOLIDS),
+        ArrayListStorage::data(CORPUS_SOLIDS) + CORPUS_SOLIDS.size()),
     [](const ::testing::TestParamInfo<CorpusSolid>& info) {
         return std::string(csgSampleCorpusName(info.param.sample)) +
             (info.param.which == 0 ? "_A" : "_B");

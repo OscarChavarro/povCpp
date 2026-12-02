@@ -234,14 +234,14 @@ java::String Connector::summarizeLooseEnds(const HalfEdgeList& endsA,
     size_t i;
 
     out += ("pairs=" + str((int)endsA.size()) + " [").c_str();
-    for ( i = 0; i < endsA.size() && i < endsB.size(); i++ ) {
+    for ( i = 0; i < static_cast<size_t>(endsA.size()) && i < static_cast<size_t>(endsB.size()); i++ ) {
         if ( i > 0 ) {
             out += " | ";
         }
         out += (str((int)i) + ":A=").c_str();
-        out += summarizeHalfEdge(endsA[i]);
+        out += summarizeHalfEdge(endsA.get(i));
         out += ",B=";
-        out += summarizeHalfEdge(endsB[i]);
+        out += summarizeHalfEdge(endsB.get(i));
     }
     out += "]";
     return out;
@@ -489,8 +489,8 @@ _PolyhedralBoundedSolidFace* Connector::findUniqueClassicRebindTargetFace(
         _PolyhedralBoundedSolidHalfEdge* looseTargetFirst;
         _PolyhedralBoundedSolidHalfEdge* looseReferenceFirst;
 
-        looseTargetFirst = targetEnds[i];
-        looseReferenceFirst = referenceEnds[i];
+        looseTargetFirst = targetEnds.get(i);
+        looseReferenceFirst = referenceEnds.get(i);
         if ( !isLiveHalfEdge(looseTargetFirst) ||
              !isLiveHalfEdge(looseReferenceFirst) ||
              !isOppositeHalfEdgeSide(currentTargetFirst, looseTargetFirst) ||
@@ -507,8 +507,8 @@ _PolyhedralBoundedSolidFace* Connector::findUniqueClassicRebindTargetFace(
                 continue;
             }
 
-            looseTargetSecond = targetEnds[j];
-            looseReferenceSecond = referenceEnds[j];
+            looseTargetSecond = targetEnds.get(j);
+            looseReferenceSecond = referenceEnds.get(j);
             if ( !isLiveHalfEdge(looseTargetSecond) ||
                  !isLiveHalfEdge(looseReferenceSecond) ||
                  !isOppositeHalfEdgeSide(currentTargetSecond, looseTargetSecond) ||
@@ -676,8 +676,8 @@ void Connector::sortNullEdges()
 void Connector::dbgDumpNullEdges(const char* label, const NullEdgeList& sone)
 {
     size_t k;
-    for ( k = 0; k < sone.size(); k++ ) {
-        const _PolyhedralBoundedSolidSetOperatorNullEdge& ne = sone[k];
+    for ( k = 0; k < static_cast<size_t>(sone.size()); k++ ) {
+        const _PolyhedralBoundedSolidSetOperatorNullEdge& ne = sone.get(k);
         _PolyhedralBoundedSolidHalfEdge* rh = ne.e->rightHalf;
         _PolyhedralBoundedSolidHalfEdge* lh = ne.e->leftHalf;
         printf("[DBG-ne] %s[%d] R{v=%d f=%d p=(%.4f,%.4f,%.4f)} "
@@ -705,9 +705,9 @@ void Connector::applyOrderPermutation(const java::ArrayList<int>& order)
     NullEdgeList orderedB;
     size_t i;
 
-    for ( i = 0; i < order.size(); i++ ) {
-        orderedA.add((*sonea)[order[i]]);
-        orderedB.add((*soneb)[order[i]]);
+    for ( i = 0; i < static_cast<size_t>(order.size()); i++ ) {
+        orderedA.add((*sonea).get(order.get(i)));
+        orderedB.add((*soneb).get(order.get(i)));
     }
     *sonea = orderedA;
     *soneb = orderedB;
@@ -715,9 +715,9 @@ void Connector::applyOrderPermutation(const java::ArrayList<int>& order)
 
 int Connector::curveComponentFind(java::ArrayList<int>& parent, int x)
 {
-    while ( parent[x] != x ) {
-        parent[x] = parent[parent[x]];
-        x = parent[x];
+    while ( parent.get(x) != x ) {
+        parent.get(x) = parent.get(parent.get(x));
+        x = parent.get(x);
     }
     return x;
 }
@@ -805,21 +805,21 @@ void Connector::groupNullEdgesByRing()
     java::ArrayList<long long> faceIdsB = java::Collections::nCopies<long long>((size_t)n * 2, 0LL);
     int k;
     for ( k = 0; k < n; k++ ) {
-        nullEdgeFaceIds((*sonea)[k], &faceIdsA[2*k]);
-        nullEdgeFaceIds((*soneb)[k], &faceIdsB[2*k]);
+        nullEdgeFaceIds((*sonea).get(k), &faceIdsA.get(2*k));
+        nullEdgeFaceIds((*soneb).get(k), &faceIdsB.get(2*k));
     }
 
     java::ArrayList<int> parent = java::Collections::nCopies<int>((size_t)n, 0);
     for ( k = 0; k < n; k++ ) {
-        parent[k] = k;
+        parent.get(k) = k;
     }
     int i;
     int j;
     for ( i = 0; i < n; i++ ) {
         for ( j = i + 1; j < n; j++ ) {
-            if ( nullEdgesShareFace(&faceIdsA[2*i], &faceIdsA[2*j]) ||
-                 nullEdgesShareFace(&faceIdsB[2*i], &faceIdsB[2*j]) ) {
-                parent[curveComponentFind(parent, i)] =
+            if ( nullEdgesShareFace(&faceIdsA.get(2*i), &faceIdsA.get(2*j)) ||
+                 nullEdgesShareFace(&faceIdsB.get(2*i), &faceIdsB.get(2*j)) ) {
+                parent.get(curveComponentFind(parent, i)) =
                     curveComponentFind(parent, j);
             }
         }
@@ -841,8 +841,8 @@ void Connector::groupNullEdgesByRing()
     bool hasSharedA = false;
     int ki;
     for ( ki = 0; ki < n && !hasSharedA; ki++ ) {
-        int v1 = (*sonea)[ki].e->rightHalf->startingVertex->id;
-        int v2 = (*sonea)[ki].e->leftHalf->startingVertex->id;
+        int v1 = (*sonea).get(ki).e->rightHalf->startingVertex->id;
+        int v2 = (*sonea).get(ki).e->leftHalf->startingVertex->id;
         if ( !vidsA.add(v1) || (v1 != v2 && !vidsA.add(v2)) ) {
             hasSharedA = true;
         }
@@ -851,8 +851,8 @@ void Connector::groupNullEdgesByRing()
     if ( !hasSharedA ) {
         java::TreeSet<int> vidsB;
         for ( ki = 0; ki < n && !hasSharedB; ki++ ) {
-            int v1 = (*soneb)[ki].e->rightHalf->startingVertex->id;
-            int v2 = (*soneb)[ki].e->leftHalf->startingVertex->id;
+            int v1 = (*soneb).get(ki).e->rightHalf->startingVertex->id;
+            int v2 = (*soneb).get(ki).e->leftHalf->startingVertex->id;
             if ( !vidsB.add(v1) || (v1 != v2 && !vidsB.add(v2)) ) {
                 hasSharedB = true;
             }
@@ -871,25 +871,25 @@ void Connector::groupNullEdgesByRing()
     for ( k = 0; k < n; k++ ) {
         int root = curveComponentFind(parent, k);
         size_t c;
-        for ( c = 0; c < componentRoots.size(); c++ ) {
-            if ( componentRoots[c] == root ) {
+        for ( c = 0; c < static_cast<size_t>(componentRoots.size()); c++ ) {
+            if ( componentRoots.get(c) == root ) {
                 break;
             }
         }
-        if ( c == componentRoots.size() ) {
+        if ( c == static_cast<size_t>(componentRoots.size()) ) {
             componentRoots.add(root);
             components.add(java::ArrayList<int>());
         }
-        components[c].add(k);
+        components.get(c).add(k);
     }
 
     NullEdgeList orderedA;
     NullEdgeList orderedB;
-    for ( size_t c = 0; c < components.size(); c++ ) {
-        for ( size_t m = 0; m < components[c].size(); m++ ) {
-            int idx = components[c][m];
-            orderedA.add((*sonea)[idx]);
-            orderedB.add((*soneb)[idx]);
+    for ( size_t c = 0; c < static_cast<size_t>(components.size()); c++ ) {
+        for ( size_t m = 0; m < static_cast<size_t>(components.get(c).size()); m++ ) {
+            int idx = components.get(c).get(m);
+            orderedA.add((*sonea).get(idx));
+            orderedB.add((*soneb).get(idx));
         }
     }
     *sonea = orderedA;
@@ -910,8 +910,8 @@ bool Connector::sgetnextnulledge(NullEdgePair& out)
          nextNullEdgeIndex >= (int)soneb->size() ) {
         return false;
     }
-    out.nea = &(*sonea)[nextNullEdgeIndex];
-    out.neb = &(*soneb)[nextNullEdgeIndex];
+    out.nea = &(*sonea).get(nextNullEdgeIndex);
+    out.neb = &(*soneb).get(nextNullEdgeIndex);
     out.pairIndex = nextNullEdgeIndex;
     nextNullEdgeIndex++;
     return true;
@@ -932,7 +932,7 @@ bool Connector::scanjoin(_PolyhedralBoundedSolidHalfEdge* hea,
     bool condition1;
     bool condition2;
 
-    for ( i = 0; i < endsa.size(); i++ ) {
+    for ( i = 0; i < static_cast<size_t>(endsa.size()); i++ ) {
         // A face that is not convex can be crossed several times by
         // the same face of the other solid: the crossings lie on one
         // line and all of them pass the face and role test of
@@ -944,34 +944,34 @@ bool Connector::scanjoin(_PolyhedralBoundedSolidHalfEdge* hea,
         if ( !isCurveNeighborOfCurrentPair((int)i) ) {
             continue;
         }
-        condition1 = neighbor(hea, endsa[i]);
-        condition2 = neighbor(heb, endsb[i]);
+        condition1 = neighbor(hea, endsa.get(i));
+        condition2 = neighbor(heb, endsb.get(i));
 
         if ( (debugFlags & DEBUG_05_CONNECT) != 0x00 ) {
             printf("    . Testing for neighborhood A[%d/%d] vs. A[%d/%d]: %s "
                 "ParentFaces: %d / %d\n",
                 hea->startingVertex->id, hea->next()->startingVertex->id,
-                endsa[i]->startingVertex->id,
-                endsa[i]->next()->startingVertex->id,
+                endsa.get(i)->startingVertex->id,
+                endsa.get(i)->next()->startingVertex->id,
                 condition1 ? "true" : "false",
                 hea->parentLoop->parentFace->id,
-                endsa[i]->parentLoop->parentFace->id);
+                endsa.get(i)->parentLoop->parentFace->id);
             printf("    . Testing for neighborhood B[%d/%d] vs. B[%d/%d]: %s "
                 "ParentFaces: %d / %d\n",
                 heb->startingVertex->id, heb->next()->startingVertex->id,
-                endsb[i]->startingVertex->id,
-                endsb[i]->next()->startingVertex->id,
+                endsb.get(i)->startingVertex->id,
+                endsb.get(i)->next()->startingVertex->id,
                 condition2 ? "true" : "false",
                 heb->parentLoop->parentFace->id,
-                endsb[i]->parentLoop->parentFace->id);
+                endsb.get(i)->parentLoop->parentFace->id);
         }
 
         if ( condition1 && condition2 ) {
-            *outA = endsa[i];
-            *outB = endsb[i];
+            *outA = endsa.get(i);
+            *outB = endsb.get(i);
             endsa.remove(i);
             endsb.remove(i);
-            if ( i < endsPairIndex.size() ) {
+            if ( i < static_cast<size_t>(endsPairIndex.size()) ) {
                 endsPairIndex.remove((long)i);
             }
             return true;
@@ -994,16 +994,16 @@ bool Connector::isCurveNeighborOfCurrentPair(int i)
     if ( !curveOrientationApplied || curveNeighborPositions.isEmpty() ||
          currentConnectPairIndex < 0 ||
          currentConnectPairIndex >= (int)curveNeighborPositions.size() ||
-         curveNeighborPositions[currentConnectPairIndex].isEmpty() ||
+         curveNeighborPositions.get(currentConnectPairIndex).isEmpty() ||
          i >= (int)endsPairIndex.size() ) {
         return true;
     }
-    int pusherPosition = endsPairIndex[i];
+    int pusherPosition = endsPairIndex.get(i);
 
     return pusherPosition ==
-            curveNeighborPositions[currentConnectPairIndex][0] ||
+            curveNeighborPositions.get(currentConnectPairIndex).get(0) ||
         pusherPosition ==
-            curveNeighborPositions[currentConnectPairIndex][1];
+            curveNeighborPositions.get(currentConnectPairIndex).get(1);
 }
 
 bool Connector::isLooseA(_PolyhedralBoundedSolidHalfEdge* he)
@@ -1094,7 +1094,7 @@ void Connector::removeLastCutFaceIfSame(FaceList& faces,
     if ( face == 0 || faces.isEmpty() ) {
         return;
     }
-    if ( faces[faces.size() - 1] == face ) {
+    if ( faces.get(faces.size() - 1) == face ) {
         faces.remove(faces.size() - 1);
     }
 }
@@ -1125,8 +1125,8 @@ void Connector::setOpConnect()
     if ( isPipelineSummaryTraceEnabled() ) {
         int sameLoopA = 0;
         int diffLoopA = 0;
-        for ( size_t k = 0; k < sonea->size(); k++ ) {
-            _PolyhedralBoundedSolidEdge* e = (*sonea)[k].e;
+        for ( size_t k = 0; k < static_cast<size_t>(sonea->size()); k++ ) {
+            _PolyhedralBoundedSolidEdge* e = (*sonea).get(k).e;
             if ( e->rightHalf != 0 && e->leftHalf != 0 &&
                  e->rightHalf->parentLoop == e->leftHalf->parentLoop ) {
                 sameLoopA++;
@@ -1137,8 +1137,8 @@ void Connector::setOpConnect()
         }
         int sameLoopB = 0;
         int diffLoopB = 0;
-        for ( size_t k = 0; k < soneb->size(); k++ ) {
-            _PolyhedralBoundedSolidEdge* e = (*soneb)[k].e;
+        for ( size_t k = 0; k < static_cast<size_t>(soneb->size()); k++ ) {
+            _PolyhedralBoundedSolidEdge* e = (*soneb).get(k).e;
             if ( e->rightHalf != 0 && e->leftHalf != 0 &&
                  e->rightHalf->parentLoop == e->leftHalf->parentLoop ) {
                 sameLoopB++;
@@ -1212,9 +1212,9 @@ void Connector::setOpConnect()
                 (int)(endsa.size() + endsb.size()), (int)endsa.size(),
                 (int)endsb.size(), i);
 
-            for ( j = 0; j < endsa.size(); j++ ) {
-                _PolyhedralBoundedSolidHalfEdge* hat = endsa[j];
-                _PolyhedralBoundedSolidHalfEdge* hbt = endsb[j];
+            for ( j = 0; j < static_cast<size_t>(endsa.size()); j++ ) {
+                _PolyhedralBoundedSolidHalfEdge* hat = endsa.get(j);
+                _PolyhedralBoundedSolidHalfEdge* hbt = endsb.get(j);
                 printf("    . [%d]: He(A): %d/%d | He(B): %d/%d\n", (int)j,
                     hat->startingVertex->id, hat->next()->startingVertex->id,
                     hbt->startingVertex->id, hbt->next()->startingVertex->id);
@@ -1316,11 +1316,11 @@ void Connector::setOpConnect()
 
     if ( (debugFlags & DEBUG_05_CONNECT) != 0x00 ) {
         printf("  . Pending null edges to connect:\n");
-        for ( j = 0; j < endsa.size(); j++ ) {
-            printf("    . A[%d]: %s\n", (int)(j+1), endsa[j]->toString().c_str());
+        for ( j = 0; j < static_cast<size_t>(endsa.size()); j++ ) {
+            printf("    . A[%d]: %s\n", (int)(j+1), endsa.get(j)->toString().c_str());
         }
-        for ( j = 0; j < endsb.size(); j++ ) {
-            printf("    . B[%d]: %s\n", (int)(j+1), endsb[j]->toString().c_str());
+        for ( j = 0; j < static_cast<size_t>(endsb.size()); j++ ) {
+            printf("    . B[%d]: %s\n", (int)(j+1), endsb.get(j)->toString().c_str());
         }
     }
     tracePipelineSummary(("connect end sonfa=" + str((int)sonfa.size()) +
@@ -1344,10 +1344,10 @@ void Connector::setOpConnect()
     updateLastSnapshot();
 
     if ( isPipelineSummaryTraceEnabled() ) {
-        for ( j = 0; j < endsa.size() && j < endsb.size(); j++ ) {
+        for ( j = 0; j < static_cast<size_t>(endsa.size()) && j < static_cast<size_t>(endsb.size()); j++ ) {
             tracePipelineSummary(java::String(("connect loose[" + str((int)j) +
-                "] A=").c_str()) + summarizeHalfEdge(endsa[j]) + " B=" +
-                summarizeHalfEdge(endsb[j]));
+                "] A=").c_str()) + summarizeHalfEdge(endsa.get(j)) + " B=" +
+                summarizeHalfEdge(endsb.get(j)));
         }
     }
 }
@@ -1380,23 +1380,23 @@ bool Connector::dropIsolatedNodes()
         return false;
     }
     for ( i = 0; i < (int)curveReport.openChains.size(); i++ ) {
-        const java::ArrayList<int>& chain = curveReport.openChains[i];
+        const java::ArrayList<int>& chain = curveReport.openChains.get(i);
         for ( j = 0; j < (int)chain.size(); j++ ) {
-            if ( !liesInCoplanarFaces(chain[j]) ) {
+            if ( !liesInCoplanarFaces(chain.get(j)) ) {
                 return false;
             }
-            dropped.add(chain[j]);
+            dropped.add(chain.get(j));
         }
         covered += (int)chain.size();
     }
     for ( i = 0; i < (int)curveReport.isolatedNodes.size(); i++ ) {
-        dropped.add(curveReport.isolatedNodes[i]);
+        dropped.add(curveReport.isolatedNodes.get(i));
     }
     if ( dropped.isEmpty() ) {
         return false;
     }
     for ( i = 0; i < (int)curveReport.cycles.size(); i++ ) {
-        covered += (int)curveReport.cycles[i].size();
+        covered += (int)curveReport.cycles.get(i).size();
     }
     if ( covered + (int)curveReport.isolatedNodes.size() !=
          curveReport.nodeCount ) {
@@ -1404,9 +1404,9 @@ bool Connector::dropIsolatedNodes()
     }
     dropped.sort(nullptr);
     for ( i = (int)dropped.size() - 1; i >= 0; i-- ) {
-        int index = dropped[i];
-        _PolyhedralBoundedSolidEdge* a = (*sonea)[index].e;
-        _PolyhedralBoundedSolidEdge* b = (*soneb)[index].e;
+        int index = dropped.get(i);
+        _PolyhedralBoundedSolidEdge* a = (*sonea).get(index).e;
+        _PolyhedralBoundedSolidEdge* b = (*soneb).get(index).e;
         tracePipelineSummary(java::String(("connect drop contact node " +
             str(index) + " A=").c_str()) + summarizeHalfEdge(a->rightHalf) +
             " B=" + summarizeHalfEdge(b->rightHalf));
@@ -1431,8 +1431,8 @@ lying in a coplanar face; it crosses nothing.
 */
 bool Connector::liesInCoplanarFaces(int index)
 {
-    _PolyhedralBoundedSolidEdge* a = (*sonea)[index].e;
-    _PolyhedralBoundedSolidEdge* b = (*soneb)[index].e;
+    _PolyhedralBoundedSolidEdge* a = (*sonea).get(index).e;
+    _PolyhedralBoundedSolidEdge* b = (*soneb).get(index).e;
 
     if ( a == 0 || b == 0 || a->rightHalf == 0 ||
          a->leftHalf == 0 || b->rightHalf == 0 ||
@@ -1510,11 +1510,11 @@ void Connector::dropIsolatedStruts()
     int j;
 
     for ( i = 0; i < (int)endsa.size(); i++ ) {
-        _PolyhedralBoundedSolidHalfEdge* a = endsa[i];
-        _PolyhedralBoundedSolidHalfEdge* b = endsb[i];
+        _PolyhedralBoundedSolidHalfEdge* a = endsa.get(i);
+        _PolyhedralBoundedSolidHalfEdge* b = endsb.get(i);
         for ( j = i + 1; j < (int)endsa.size(); j++ ) {
-            if ( endsa[j] != a->mirrorHalfEdge() ||
-                 endsb[j] != b->mirrorHalfEdge() ) {
+            if ( endsa.get(j) != a->mirrorHalfEdge() ||
+                 endsb.get(j) != b->mirrorHalfEdge() ) {
                 continue;
             }
             tracePipelineSummary(java::String("connect drop isolated strut A=")

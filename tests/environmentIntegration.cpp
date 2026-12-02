@@ -284,10 +284,10 @@ int main() {
             "mixed composition failed to collect typed ray leaves");
         require(mixedRayLeaves.get(0)->getClassification().boundaries.size()==2 &&
             mixedRayLeaves.get(1)->getClassification().boundaries.size()==2 &&
-            mixedRayLeaves.get(0)->getClassification().boundaries[0].t==12 &&
-            mixedRayLeaves.get(0)->getClassification().boundaries[1].t==20 &&
-            mixedRayLeaves.get(1)->getClassification().boundaries[0].t==8 &&
-            mixedRayLeaves.get(1)->getClassification().boundaries[1].t==12,
+            mixedRayLeaves.get(0)->getClassification().boundaries.get(0).t==12 &&
+            mixedRayLeaves.get(0)->getClassification().boundaries.get(1).t==20 &&
+            mixedRayLeaves.get(1)->getClassification().boundaries.get(0).t==8 &&
+            mixedRayLeaves.get(1)->getClassification().boundaries.get(1).t==12,
             "mixed composition lost a placed or coincident crossing");
         CsgRayEventBatch mixedEvents;
         require(CsgRayEventQuery::group(mixedRayLeaves,mixedEvents)==RaySolidQueryStatus::Supported &&
@@ -309,8 +309,8 @@ int main() {
             "common composition lost the inverted POV operand orientation");
         require(CsgRayLeafQuery::query(placedRoot,mixedRay,mixedRayRange,mixedRayLeaves)
             ==RaySolidQueryStatus::Supported && mixedRayLeaves.size()==2 &&
-            mixedRayLeaves.get(0)->getClassification().insideSegments[0] &&
-            mixedRayLeaves.get(0)->getClassification().boundaries[0].normalReversed,
+            mixedRayLeaves.get(0)->getClassification().insideSegments.get(0) &&
+            mixedRayLeaves.get(0)->getClassification().boundaries.get(0).normalReversed,
             "inverted POV leaf lost typed ray membership or normal orientation");
         certifiedSphere.getClippingShapes().add(nullptr);
         GeometryBounds clippedBounds;
@@ -372,9 +372,9 @@ int main() {
         java::ArrayList<PovrayBody*> bodies;
         bodies.add(body);
         scene.setObjects(bodies);
-        require(scene.getObjects().size() == 1 && scene.getObjects()[0] == body,
+        require(scene.getObjects().size() == 1 && scene.getObjects().get(0) == body,
             "scene copied the body graph");
-        const SceneSolid* sharedBody = scene.getObjects()[0];
+        const SceneSolid* sharedBody = scene.getObjects().get(0);
         hit.reset(RayHit::DETAIL_POINT | RayHit::DETAIL_NORMAL);
         require(sharedBody->doIntersectionFirstHit(Ray(Vector3Dd(0,0,0), Vector3Dd(1,0,0)), &hit),
             "shared body query missed transformed sphere");
@@ -398,9 +398,9 @@ int main() {
         bakedBodies.add(&quadricBody);
         BakedScene baked;
         BakedSceneBuilder::build(bakedBodies,baked);
-        require(baked.traceableObjects.size()==1 && !baked.traceableObjects[0]->getHasBakedQuadric(),
+        require(baked.traceableObjects.size()==1 && !baked.traceableObjects.get(0)->getHasBakedQuadric(),
             "arbitrary affine placement was replaced by stale TRS baking");
-        require(baked.traceableObjects[0]->getObjectToWorld().transpose().epsilonEquals(shear,1e-12),
+        require(baked.traceableObjects.get(0)->getObjectToWorld().transpose().epsilonEquals(shear,1e-12),
             "baked scene lost the affine placement");
         // Stage F-4: typed POV region policies. clipped_by is the shared
         // conservative intersection with the clip regions; bounded_by is only a
@@ -458,19 +458,19 @@ int main() {
             const Ray xRay=Ray::fromAffine(Vector3Dd(-5,0,0),Vector3Dd(1,0,0));
             RaySolidClassification clippedRay;
             require(clippedSphere.classifyRay(xRay,RayCrossingQuery(0,10),clippedRay)==RaySolidQueryStatus::Supported &&
-                clippedRay.boundaries.size()==2 && clippedRay.boundaries[0].t==4 && clippedRay.boundaries[1].t==6 &&
-                !clippedRay.insideSegments[0] && clippedRay.insideSegments[1] && !clippedRay.insideSegments[2] &&
-                clippedRay.boundaries[0].geometry!=nullptr,
+                clippedRay.boundaries.size()==2 && clippedRay.boundaries.get(0).t==4 && clippedRay.boundaries.get(1).t==6 &&
+                !clippedRay.insideSegments.get(0) && clippedRay.insideSegments.get(1) && !clippedRay.insideSegments.get(2) &&
+                clippedRay.boundaries.get(0).geometry!=nullptr,
                 "clipped POV ray classification is not the intersection with its clip region");
             RaySolidClassification hollowRay;
             require(hollowSphere.classifyRay(xRay,RayCrossingQuery(0,10),hollowRay)==RaySolidQueryStatus::Supported &&
-                hollowRay.boundaries.size()==4 && hollowRay.boundaries[0].t==3 && hollowRay.boundaries[1].t==4 &&
-                hollowRay.boundaries[2].t==6 && hollowRay.boundaries[3].t==7 && hollowRay.insideSegments[1] &&
-                !hollowRay.insideSegments[2] && hollowRay.insideSegments[3],
+                hollowRay.boundaries.size()==4 && hollowRay.boundaries.get(0).t==3 && hollowRay.boundaries.get(1).t==4 &&
+                hollowRay.boundaries.get(2).t==6 && hollowRay.boundaries.get(3).t==7 && hollowRay.insideSegments.get(1) &&
+                !hollowRay.insideSegments.get(2) && hollowRay.insideSegments.get(3),
                 "inverted POV clip region was not subtracted along the ray");
             RaySolidClassification boundedRay, tightRay;
             require(boundedSphere.classifyRay(xRay,RayCrossingQuery(0,10),boundedRay)==RaySolidQueryStatus::Supported &&
-                boundedRay.boundaries.size()==2 && boundedRay.boundaries[0].t==4 && boundedRay.boundaries[1].t==6,
+                boundedRay.boundaries.size()==2 && boundedRay.boundaries.get(0).t==4 && boundedRay.boundaries.get(1).t==6,
                 "verified bounded_by changed the POV ray classification");
             require(tightBound.classifyRay(xRay,RayCrossingQuery(0,10),tightRay)==RaySolidQueryStatus::Unsupported &&
                 tightRay.boundaries.size()==0 && tightRay.insideSegments.size()==0,
@@ -484,11 +484,11 @@ int main() {
                 clippedSphere.classifyPointCertified(Vector3Dd(0,0,0),0.1)==GeometryContainment::Outside &&
                 clippedSphere.classifyPointCertified(moved.multiply(Vector3Dd(1.05,0,0)),0.06)==GeometryContainment::Boundary,
                 "clip region did not follow the object's affine edit");
-            require(clippedSphere.getClippingShapes()[0]->getAffinePlacement().epsilonEquals(moved,1e-12),
+            require(clippedSphere.getClippingShapes().get(0)->getAffinePlacement().epsilonEquals(moved,1e-12),
                 "clip region placement differs from the applied object-level change");
             require(clippedSphere.setAffinePlacement(Matrix4x4d::identityMatrix(),Matrix4x4d::identityMatrix())
                 ==AffinePlacementStatus::Valid &&
-                clippedSphere.getClippingShapes()[0]->getAffinePlacement().epsilonEquals(Matrix4x4d::identityMatrix(),1e-12),
+                clippedSphere.getClippingShapes().get(0)->getAffinePlacement().epsilonEquals(Matrix4x4d::identityMatrix(),1e-12),
                 "returning the clipped body to identity left its clip region displaced");
             // A region that cannot move atomically rejects the whole edit.
             PovrayBody* brokenRegion=new PovrayBody(
@@ -496,12 +496,12 @@ int main() {
             brokenRegion->getClippingShapes().add(nullptr);
             hollowSphere.getBoundingShapes().add(brokenRegion);
             const Matrix4x4d beforeEdit=hollowSphere.getAffinePlacement();
-            const Matrix4x4d clipBefore=hollowSphere.getClippingShapes()[0]->getAffinePlacement();
+            const Matrix4x4d clipBefore=hollowSphere.getClippingShapes().get(0)->getAffinePlacement();
             require(hollowSphere.setAffinePlacement(moved,moved.inverse())==AffinePlacementStatus::Unsupported &&
                 hollowSphere.getAffinePlacement().epsilonEquals(beforeEdit,0) &&
-                hollowSphere.getClippingShapes()[0]->getAffinePlacement().epsilonEquals(clipBefore,0),
+                hollowSphere.getClippingShapes().get(0)->getAffinePlacement().epsilonEquals(clipBefore,0),
                 "a rejected region edit changed part of the POV object");
-            hollowSphere.getBoundingShapes()[0]->getClippingShapes().clear();
+            hollowSphere.getBoundingShapes().get(0)->getClippingShapes().clear();
         }
         {
             // Stage I: polynomial and blob objects answer typed queries with
@@ -522,8 +522,8 @@ int main() {
             RaySolidClassification polyRay;
             require(polyBody.classifyRay(Ray::fromAffine(Vector3Dd(-1,0,0),Vector3Dd(1,0,0)),
                 RayCrossingQuery(0,10),polyRay)==RaySolidQueryStatus::Supported &&
-                polyRay.boundaries.size()==2 && std::fabs(polyRay.boundaries[0].t-2)<1e-9 &&
-                std::fabs(polyRay.boundaries[1].t-4)<1e-9,
+                polyRay.boundaries.size()==2 && std::fabs(polyRay.boundaries.get(0).t-2)<1e-9 &&
+                std::fabs(polyRay.boundaries.get(1).t-4)<1e-9,
                 "POV polynomial ray classification differs from its VITRAL solid");
             polyBody.invert();
             require(polyBody.classifyPointCertified(Vector3Dd(2,0,0),0.1)==GeometryContainment::Outside,
@@ -559,8 +559,8 @@ int main() {
             RaySolidClassification fieldRay;
             require(fieldBody.classifyRay(Ray::fromAffine(Vector3Dd(1,5,1),Vector3Dd(0,-1,0)),
                 RayCrossingQuery(0,10),fieldRay)==RaySolidQueryStatus::Supported &&
-                fieldRay.boundaries.size()==2 && std::fabs(fieldRay.boundaries[0].t-5)<1e-9 &&
-                std::fabs(fieldRay.boundaries[1].t-6)<1e-9,
+                fieldRay.boundaries.size()==2 && std::fabs(fieldRay.boundaries.get(0).t-5)<1e-9 &&
+                std::fabs(fieldRay.boundaries.get(1).t-6)<1e-9,
                 "POV height field ray classification differs from its VITRAL solid");
         }
     } catch (...) { return 1; }

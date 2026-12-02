@@ -68,7 +68,7 @@ java::ArrayList<RasterTileArea> RasterTileGenerator::generateLinearTiles() const
     int extraRows = height % workerBands;
     int y = 0;
 
-    out.reserve((long int)workerBands);
+    out.ensureCapacity((long int)workerBands);
     for ( int i = 0; i < workerBands; i++ ) {
         int currentBandHeight = baseBandHeight + (i < extraRows ? 1 : 0);
         out.add(RasterTileArea(image, startX, startY + y, width, currentBandHeight));
@@ -80,7 +80,7 @@ java::ArrayList<RasterTileArea> RasterTileGenerator::generateLinearTiles() const
 java::ArrayList<RasterTileArea> RasterTileGenerator::generateSerialTile() const
 {
     java::ArrayList<RasterTileArea> out;
-    out.reserve(1);
+    out.ensureCapacity(1);
     out.add(RasterTileArea(image, startX, startY, width, height));
     return out;
 }

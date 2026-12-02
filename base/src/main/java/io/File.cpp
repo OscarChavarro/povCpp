@@ -6,6 +6,7 @@
 #include <dirent.h>
 #include <sys/stat.h>
 #include <unistd.h>
+#include "java/nio/file/Path.h"
 #include "java/util/ArrayList.txx"
 namespace java {
 
@@ -65,11 +66,6 @@ File::isDirectoryByReadProbe(const char *rawPath) {
         return true;
     }
     return slashError == EISDIR || slashError == EACCES || slashError == EPERM;
-}
-
-File::File():
-    path()
-{
 }
 
 File::File(const char *path):
@@ -133,7 +129,7 @@ File::getName() const {
 
 bool
 File::exists() const {
-    const char *rawPath = path.toCString();
+    const char *rawPath = path.c_str();
     if ( !isValidPath(rawPath) ) {
         return false;
     }
@@ -150,7 +146,7 @@ File::exists() const {
 
 bool
 File::isDirectory() const {
-    const char *rawPath = path.toCString();
+    const char *rawPath = path.c_str();
     if ( !isValidPath(rawPath) ) {
         return false;
     }
@@ -168,7 +164,7 @@ File::isFile() const {
 
 bool
 File::canRead() const {
-    const char *rawPath = path.toCString();
+    const char *rawPath = path.c_str();
     if ( !isValidPath(rawPath) ) {
         return false;
     }
@@ -177,7 +173,7 @@ File::canRead() const {
 
 bool
 File::canWrite() const {
-    const char *rawPath = path.toCString();
+    const char *rawPath = path.c_str();
     if ( !isValidPath(rawPath) ) {
         return false;
     }
@@ -187,7 +183,7 @@ File::canWrite() const {
 
 bool
 File::mkdirs() const {
-    const char *rawPath = path.toCString();
+    const char *rawPath = path.c_str();
     if ( !isValidPath(rawPath) ) {
         return false;
     }
@@ -215,10 +211,22 @@ File::mkdirs() const {
     return created || isDirectoryByReadProbe(rawPath);
 }
 
+bool
+File::renameTo(const File &dest) const {
+    const java::String from = toPath().toString();
+    const java::String to = dest.toPath().toString();
+    return std::rename(from.c_str(), to.c_str()) == 0;
+}
+
+java::Path
+File::toPath() const {
+    return Path::of(path);
+}
+
 java::ArrayList<java::String>
 File::list() const {
     java::ArrayList<java::String> names;
-    const char *rawPath = path.toCString();
+    const char *rawPath = path.c_str();
     if ( !isValidPath(rawPath) ) {
         return names;
     }
@@ -244,9 +252,9 @@ File::listFiles() const {
     const java::String base = path;
     const bool needsSlash = base.length() > 0 && base.charAt(base.length() - 1) != '/';
     for ( long int i = 0; i < names.size(); i++ ) {
-        std::size_t total = std::strlen(base.c_str()) + std::strlen(names[i].c_str()) + 2;
+        std::size_t total = std::strlen(base.c_str()) + std::strlen(names.get(i).c_str()) + 2;
         char *full = new char[total];
-        std::snprintf(full, total, "%s%s%s", base.c_str(), needsSlash ? "/" : "", names[i].c_str());
+        std::snprintf(full, total, "%s%s%s", base.c_str(), needsSlash ? "/" : "", names.get(i).c_str());
         files.add(new File(full));
         delete[] full;
     }

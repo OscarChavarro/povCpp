@@ -448,7 +448,7 @@ PolyhedralBoundedSolid* VoxelVolume::exportToPolyhedralBoundedSolid(int step)
     int ny = sy + 2;
     int nz = sz + 2;
     java::ArrayList<double> values;
-    values.reserve((long)nx * ny * nz);
+    values.ensureCapacity((long)nx * ny * nz);
     for ( long n = 0; n < (long)nx * ny * nz; n++ ) {
         values.add(0.0);
     }
@@ -463,7 +463,7 @@ PolyhedralBoundedSolid* VoxelVolume::exportToPolyhedralBoundedSolid(int step)
                     value = level - getVoxel((i - 1) * step, (j - 1) * step,
                         (k - 1) * step);
                 }
-                values[i + nx * (j + ny * k)] = value;
+                values.get(i + nx * (j + ny * k)) = value;
             }
         }
     }

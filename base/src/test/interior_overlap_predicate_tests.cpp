@@ -117,7 +117,7 @@ java::ArrayList<java::String> wrongAnswers(const Matrix4x4d* motion)
     java::ArrayList<java::String> wrong;
     java::ArrayList<Case> all = cases();
     for ( long i = 0; i < all.size(); i++ ) {
-        const Case& c = all[i];
+        const Case& c = all.get(i);
         for ( int order = 0; order < 2; order++ ) {
             PolyhedralBoundedSolid* a = solid(c.boxA, motion);
             PolyhedralBoundedSolid* b = solid(c.boxB, motion);
@@ -142,7 +142,7 @@ java::String join(const java::ArrayList<java::String>& list)
         if ( i > 0 ) {
             text += ", ";
         }
-        text += list[i];
+        text += list.get(i);
     }
     return text + "]";
 }
@@ -154,8 +154,8 @@ PrismPolygon turned(const PrismPolygon& xy, double angle, double dx,
     double c = std::cos(angle);
     double s = std::sin(angle);
     for ( long i = 0; i < xy.size(); i++ ) {
-        out.add(PrismPoint(c * xy[i][0] - s * xy[i][1] + dx,
-            s * xy[i][0] + c * xy[i][1] + dy));
+        out.add(PrismPoint(c * xy.get(i)[0] - s * xy.get(i)[1] + dx,
+            s * xy.get(i)[0] + c * xy.get(i)[1] + dy));
     }
     return out;
 }
@@ -165,8 +165,8 @@ double support(const PrismPolygon& xy, double direction)
 {
     double best = -DBL_MAX;
     for ( long i = 0; i < xy.size(); i++ ) {
-        best = std::fmax(best, xy[i][0] * std::cos(direction) +
-            xy[i][1] * std::sin(direction));
+        best = std::fmax(best, xy.get(i)[0] * std::cos(direction) +
+            xy.get(i)[1] * std::sin(direction));
     }
     return best;
 }
@@ -183,12 +183,12 @@ double intersectionArea(const PrismPolygon& subject, const PrismPolygon& clip)
 {
     PrismPolygon polygon = subject;
     for ( long i = 0; i < clip.size() && !polygon.isEmpty(); i++ ) {
-        const PrismPoint& c0 = clip[i];
-        const PrismPoint& c1 = clip[(i + 1) % clip.size()];
+        const PrismPoint& c0 = clip.get(i);
+        const PrismPoint& c1 = clip.get((i + 1) % clip.size());
         PrismPolygon next;
         for ( long j = 0; j < polygon.size(); j++ ) {
-            const PrismPoint& p = polygon[j];
-            const PrismPoint& q = polygon[(j + 1) % polygon.size()];
+            const PrismPoint& p = polygon.get(j);
+            const PrismPoint& q = polygon.get((j + 1) % polygon.size());
             double sp = side(c0, c1, p);
             double sq = side(c0, c1, q);
             if ( sp >= 0 ) {
@@ -232,7 +232,7 @@ TEST(InteriorOverlapPredicateTest, RotatedPairsInteriorsOverlapAnswerIsExact) {
         java::ArrayList<java::String> w = wrongAnswers(&motion);
         for ( long k = 0; k < w.size(); k++ ) {
             wrong.add(java::String("motion ") + java::String::valueOf(i) +
-                ": " + w[k]);
+                ": " + w.get(k));
         }
     }
     EXPECT_TRUE(wrong.isEmpty()) << join(wrong).c_str();

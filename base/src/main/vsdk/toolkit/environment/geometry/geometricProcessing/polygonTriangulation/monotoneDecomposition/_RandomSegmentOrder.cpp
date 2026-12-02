@@ -2,6 +2,7 @@
 
 #include "java/util/ArrayList.txx"
 #include "vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/monotoneDecomposition/_RandomSegmentOrder.h"
+#include "vsdk/toolkit/common/dataStructures/ArrayListStorage.h"
 int _RandomSegmentOrder::nextPermutationIndex;
 java::ArrayList<int> _RandomSegmentOrder::segmentPermutation;
 
@@ -18,7 +19,7 @@ int _RandomSegmentOrder::generateRandomOrdering(int n) {
 
     nextPermutationIndex = 1;
     segmentPermutation.clear();
-    segmentPermutation.reserve(n + 1);
+    segmentPermutation.ensureCapacity(n + 1);
     for (i = 0; i <= n; i++) {
         segmentPermutation.add(0);
     }
@@ -27,10 +28,10 @@ int _RandomSegmentOrder::generateRandomOrdering(int n) {
         localPermutation.add(i);
     }
 
-    p = localPermutation.data();
+    p = ArrayListStorage::data(localPermutation);
     for (i = 1; i <= n; i++, p++) {
         m = (int)(floor((randomUnit() * 32000))) % (n + 1 - i) + 1;
-        segmentPermutation[i] = p[m];
+        segmentPermutation.get(i) = p[m];
         if (m != 1) {
             p[m] = p[1];
         }
@@ -39,5 +40,5 @@ int _RandomSegmentOrder::generateRandomOrdering(int n) {
 }
 
 int _RandomSegmentOrder::chooseSegment(void) {
-    return segmentPermutation[nextPermutationIndex++];
+    return segmentPermutation.get(nextPermutationIndex++);
 }

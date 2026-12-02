@@ -3,7 +3,7 @@
 
 TestCrossingCollector::~TestCrossingCollector()
 {
-    for (long int i = 0; i < hits.size(); ++i) delete hits[i];
+    for (long int i = 0; i < hits.size(); ++i) delete hits.get(i);
 }
 
 void TestCrossingCollector::crossing(const RayCrossing& hit)

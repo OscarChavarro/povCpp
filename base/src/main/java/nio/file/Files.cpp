@@ -1,27 +1,45 @@
-#include "java/io/File.h"
+#include <cerrno>
+#include <cstdio>
+#include <cstring>
+
 #include "java/io/FileInputStream.h"
+#include "java/io/IOException.h"
 #include "java/lang/StringBuilder.h"
 #include "java/nio/file/Files.h"
 
 namespace java {
 
-bool
-Files::readString(const String &path, String &outText)
+String
+Files::readString(const Path &path)
 {
-    File file(path);
-    if ( !file.isFile() || !file.canRead() ) {
-        return false;
+    const String name = path.toString();
+    FileInputStream input(name.c_str());
+    if ( !input.getFD().valid() ) {
+        throw IOException(name);
     }
-    FileInputStream input(path.c_str());
     StringBuilder text;
-    unsigned char buffer[4096];
+    char buffer[4096];
     int count;
-    while ( (count = input.read(buffer, 0, ((int)(sizeof(buffer))))) > 0 ) {
-        text.append(((const char *)(buffer)), count);
+    while ( (count = input.read(reinterpret_cast<unsigned char *>(buffer), 0, static_cast<int>(sizeof(buffer)))) > 0 ) {
+        text.append(buffer, 0, count);
     }
     input.close();
-    outText = text.toString();
-    return true;
+    return text.toString();
+}
+
+bool
+Files::deleteIfExists(const Path &path)
+{
+    // As in Java, the empty path is the current directory
+    const String name = path.toString().isEmpty() ? String(".") : path.toString();
+    if ( std::remove(name.c_str()) == 0 ) {
+        return true;
+    }
+    const int error = errno;
+    if ( error == ENOENT ) {
+        return false;
+    }
+    throw IOException(name + ": " + std::strerror(error));
 }
 
 }

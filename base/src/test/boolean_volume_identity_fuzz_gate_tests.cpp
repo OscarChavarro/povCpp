@@ -48,7 +48,7 @@ TEST_P(BooleanVolumeIdentityFuzzGateTest, SeededPrismsFourOperationsVolumeIdenti
     printf("%s: %d / %d %s\n", Fuzz::familyName(family), summary.correct,
         summary.total, summary.byOutcomeText().c_str());
     for ( long i = 0; i < summary.failures.size(); i++ ) {
-        printf("  %s\n", summary.failures[i].c_str());
+        printf("  %s\n", summary.failures.get(i).c_str());
     }
     EXPECT_FALSE(summary.byOutcome.containsKey("IDENTITY") ||
         summary.byOutcome.containsKey("RANGE") ||

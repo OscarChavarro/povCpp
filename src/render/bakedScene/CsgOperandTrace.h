@@ -1,6 +1,7 @@
 #ifndef __CSG_OPERAND_TRACE__
 #define __CSG_OPERAND_TRACE__
 
+#include "environment/intersection/ray/IntersectionCandidateCursor.h"
 #include "environment/intersection/ray/IntersectionTolerances.h"
 #include "environment/intersection/surface/SphereIntersector.h"
 #include "environment/scene/constructiveSolidGeometry/CsgOperand.h"
@@ -77,7 +78,8 @@ public:
         // non-nested primitive geometry. Existing queue entries have already been
         // annotated by this helper; fresh primitive hits are the only ones still
         // carrying an empty detail-owner stack and the default point-space flag.
-        for (IntersectionCandidate &candidate : *depthQueue) {
+        for (IntersectionCandidateCursor cursor(*depthQueue); cursor.hasNext();) {
+            IntersectionCandidate &candidate = cursor.next();
             IntersectionAttributes &attributes = candidate.getAttributes();
             if (attributes.getDetailOwnerCount() != 0 ||
                 attributes.getMaterialUsesObjectLocalPoint()) {
@@ -265,7 +267,7 @@ public:
             if (operand->getKind() ==
                 BakedScene::CsgOperandKind::TransformedNestedCsg) {
                 found = traceAllCrossingsWithScratch(
-                    bakedCsgs[operand->getNestedCsgProgramIndex()],
+                    bakedCsgs.get(operand->getNestedCsgProgramIndex()),
                     bakedCsgs,
                     scratch,
                     localRayPtr,
@@ -279,7 +281,8 @@ public:
             const Vector3Dd rayOrigin = ray->getOrigin();
             const Vector3Dd rayDir = ray->getDirection();
             const double dirLenSq = rayDir.dotProduct(rayDir);
-            for (IntersectionCandidate &candidate : *localDepthQueue) {
+            for (IntersectionCandidateCursor cursor(*localDepthQueue); cursor.hasNext();) {
+                IntersectionCandidate &candidate = cursor.next();
                 candidate.getAttributes().pushDetailOwner(operand->getOperand());
                 candidate.getAttributes().setMaterialUsesObjectLocalPoint(true);
                 candidate.getIntersection().point =
@@ -327,7 +330,7 @@ public:
         bool found = false;
         if (operand->getKind() == BakedScene::CsgOperandKind::NestedCsg) {
             found = traceAllCrossingsWithScratch(
-                bakedCsgs[operand->getNestedCsgProgramIndex()],
+                bakedCsgs.get(operand->getNestedCsgProgramIndex()),
                 bakedCsgs,
                 scratch,
                 ray,
@@ -337,7 +340,8 @@ public:
             found = operand->emitCrossings(
                 ray, localDepthQueue, effectiveMaterial);
         }
-        for (IntersectionCandidate &candidate : *localDepthQueue) {
+        for (IntersectionCandidateCursor cursor(*localDepthQueue); cursor.hasNext();) {
+            IntersectionCandidate &candidate = cursor.next();
             candidate.getAttributes().pushDetailOwner(operand->getOperand());
             candidate.getAttributes().setMaterialUsesObjectLocalPoint(true);
             candidate.getIntersection().t =

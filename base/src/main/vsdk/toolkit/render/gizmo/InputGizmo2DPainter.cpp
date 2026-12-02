@@ -64,10 +64,10 @@ void InputGizmo2DPainter::paint(Gizmo2DDrawList* out, const InputGizmo* gizmo,
             text = java::String(" ");
         }
         texts.add(text);
-        textWidths.add(measurer.getTextWidth(texts[i], fontSize));
-        frameWidths.add(maximum(referenceWidth, textWidths[i]) +
+        textWidths.add(measurer.getTextWidth(texts.get(i), fontSize));
+        frameWidths.add(maximum(referenceWidth, textWidths.get(i)) +
             2*(paddingX + frameThickness));
-        totalWidth += frameWidths[i];
+        totalWidth += frameWidths.get(i);
     }
 
     int frameHeight = textHeight + 2*(paddingY + frameThickness);
@@ -75,16 +75,16 @@ void InputGizmo2DPainter::paint(Gizmo2DDrawList* out, const InputGizmo* gizmo,
     int top = viewportHeight - margin - frameHeight;
 
     for ( i = 0; i < count; i++ ) {
-        addFrame(out, x, top, frameWidths[i], frameHeight, frameThickness,
-                 colors[i]);
+        addFrame(out, x, top, frameWidths.get(i), frameHeight, frameThickness,
+                 colors.get(i));
         if ( i == gizmo->getSelectedField() ) {
             out->addOverlayRectangle(x, top + frameHeight + underlineDistance,
-                frameWidths[i], underlineThickness, colors[i]);
+                frameWidths.get(i), underlineThickness, colors.get(i));
         }
-        out->addOverlayLabel(x + (frameWidths[i] - textWidths[i]) / 2,
-            top + frameHeight - frameThickness - paddingY, texts[i],
-            colors[i], fontSize, Gizmo2DDrawList::Alignment::LOWER_LEFT);
-        x += frameWidths[i] + gap;
+        out->addOverlayLabel(x + (frameWidths.get(i) - textWidths.get(i)) / 2,
+            top + frameHeight - frameThickness - paddingY, texts.get(i),
+            colors.get(i), fontSize, Gizmo2DDrawList::Alignment::LOWER_LEFT);
+        x += frameWidths.get(i) + gap;
     }
 }
 

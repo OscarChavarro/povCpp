@@ -2,6 +2,8 @@
 #define __PRIORITY_QUEUE__
 
 #include "java/lang/Object.h"
+#include "java/util/Comparator.h"
+#include "java/util/Iterator.h"
 namespace java {
 
 template <class T>
@@ -23,26 +25,6 @@ class PriorityQueue final : public Object {
     bool lessThan(const T& a, const T& b) const;
 
   public:
-    // Iterator: JDK-style unordered traversal of the internal heap array [1..currentSize]
-    class Iterator {
-      private:
-        const PriorityQueue<T>* owner;
-        int cursor;
-
-      public:
-        /** Starts at heap position `start` (1 is the first element) */
-        Iterator(const PriorityQueue<T>* q, int start) : owner(q), cursor(start) {}
-
-        bool hasNext() const
-        {
-            return cursor <= owner->size();
-        }
-
-        T next()
-        {
-            return owner->begin()[(cursor++) - 1];
-        }
-    };
 
     PriorityQueue();
     PriorityQueue(int initialCapacity);
@@ -55,7 +37,11 @@ class PriorityQueue final : public Object {
     int size() const;
     void clear();
 
-    Iterator iterator() const;
+    /**
+    As Java `PriorityQueue.iterator`: the elements in no particular order
+    (the order of the heap).
+    */
+    Iterator<T> iterator() const;
 
     template <class Predicate> bool removeIf(Predicate p);
     template <class Consumer> void forEach(Consumer action) const;
@@ -64,12 +50,6 @@ class PriorityQueue final : public Object {
     bool remove(const T& elem);
     T* toArray() const;
     T* toArray(T* target) const;
-
-    // C++ ergonomic helpers for range-for loops (not in JDK API; expose iterator to C++ idioms)
-    const T* begin() const;
-    const T* end() const;
-    T* begin();
-    T* end();
 };
 
 }

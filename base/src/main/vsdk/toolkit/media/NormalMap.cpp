@@ -87,7 +87,7 @@ void NormalMap::setArrayAllocator(ArrayAllocator *inArrayAllocator)
     java::ArrayList<double> moved;
     arrayAllocator->allocateFloat64(moved, data.size());
     for (long int i = 0; i < data.size(); i++) {
-        moved[i] = data[i];
+        moved.get(i) = data.get(i);
     }
     data = moved;
 }
@@ -108,9 +108,9 @@ void NormalMap::putNormal(int i, int j, const Vector3Dd& n) {
         return;
     }
     int index = j * xSize + i;
-    data[3L * index] = n.x();
-    data[3L * index + 1] = n.y();
-    data[3L * index + 2] = n.z();
+    data.get(3L * index) = n.x();
+    data.get(3L * index + 1) = n.y();
+    data.get(3L * index + 2) = n.z();
 }
 
 Vector3Dd* NormalMap::getNormal(int u, int v) const {
@@ -118,7 +118,7 @@ Vector3Dd* NormalMap::getNormal(int u, int v) const {
         return nullptr;
     }
     int index = v * xSize + u;
-    return new Vector3Dd(data[3L * index], data[3L * index + 1], data[3L * index + 2]);
+    return new Vector3Dd(data.get(3L * index), data.get(3L * index + 1), data.get(3L * index + 2));
 }
 
 Vector3Dd* NormalMap::getNormalBiLinear(double x, double y) const {

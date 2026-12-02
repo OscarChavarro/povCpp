@@ -102,10 +102,10 @@ PolyhedralBoundedSolid* CsgKurlanderBowlFixture::createExtrudedPolygon(
     int i;
     int n = (int)points.size();
     PolyhedralBoundedSolid* solid = new PolyhedralBoundedSolid();
-    PolyhedralBoundedSolidEulerOperators::mvfs(solid, points[0], 1, 1);
+    PolyhedralBoundedSolidEulerOperators::mvfs(solid, points.get(0), 1, 1);
 
     for ( i = 1; i < n; i++ ) {
-        PolyhedralBoundedSolidEulerOperators::smev(solid, 1, i, i + 1, points[i]);
+        PolyhedralBoundedSolidEulerOperators::smev(solid, 1, i, i + 1, points.get(i));
     }
     PolyhedralBoundedSolidEulerOperators::smef(solid, 1, n, 1, 2);
 

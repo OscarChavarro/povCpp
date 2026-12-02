@@ -61,7 +61,7 @@ RaySegmentCsgCombiner::traceRaySegmentCsg(
         bool anyFound = false;
         for (long int i = 0; i < bakedCsg->getOperands().size(); i++) {
             if (CsgOperandTrace::tracePlanOperandAllCrossings(
-                    &bakedCsg->getOperands()[i],
+                    &bakedCsg->getOperands().get(i),
                     bakedCsgs,
                     scratch,
                     ray,
@@ -87,11 +87,11 @@ RaySegmentCsgCombiner::traceRaySegmentCsg(
     }
 
     CsgSegmentClassification<IntersectionCandidate> result = buildRaySegments(
-        &bakedCsg->getOperands()[0], bakedCsgs, scratch, ray, materialOverride);
+        &bakedCsg->getOperands().get(0), bakedCsgs, scratch, ray, materialOverride);
     for (long int i = 1; i < bakedCsg->getOperands().size(); i++) {
         const CsgSegmentClassification<IntersectionCandidate> childSegments =
             buildRaySegments(
-                &bakedCsg->getOperands()[i], bakedCsgs, scratch, ray, materialOverride);
+                &bakedCsg->getOperands().get(i), bakedCsgs, scratch, ray, materialOverride);
         result = CsgSegmentClassification<IntersectionCandidate>::merge(
             result, childSegments, bakedCsg->getGeometryType());
     }
@@ -99,7 +99,7 @@ RaySegmentCsgCombiner::traceRaySegmentCsg(
     bool intersectionFound = false;
     const java::ArrayList<CsgSegmentEvent<IntersectionCandidate> > &resultEvents = result.getEvents();
     for (long int i = 0; i < resultEvents.size(); i++) {
-        depthQueue->offer(resultEvents[i].getPayload());
+        depthQueue->offer(resultEvents.get(i).getPayload());
         intersectionFound = true;
     }
     return intersectionFound;
