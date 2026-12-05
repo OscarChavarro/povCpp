@@ -82,7 +82,8 @@ private:
     static java::ArrayList<java::String> splitEntities(
         const java::String& text);
     static _StepEntity* parseEntityString(const java::String& raw);
-    static int lastTopLevelClose(const java::String& text, int openPos);
+    static int topLevelIndexOf(const char* chars, int len, int from,
+                               char stop);
 };
 
 #endif

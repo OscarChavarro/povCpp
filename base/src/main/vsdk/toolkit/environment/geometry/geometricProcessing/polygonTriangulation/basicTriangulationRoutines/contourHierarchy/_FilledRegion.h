@@ -2,6 +2,7 @@
 #define __FILLED_REGION__
 
 #include "java/util/ArrayList.h"
+#include "java/util/ArrayList.txx"
 #include "vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/basicTriangulationRoutines/contourHierarchy/_IndexedVertex.h"
 
 /**

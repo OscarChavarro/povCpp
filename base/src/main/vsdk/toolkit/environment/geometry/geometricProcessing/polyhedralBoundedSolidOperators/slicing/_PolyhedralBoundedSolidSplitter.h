@@ -166,8 +166,6 @@ private:
                               const InfinitePlane& inSplittingPlane);
     static _PolyhedralBoundedSolidHalfEdge* canJoin(_SplitContext& ctx,
         _PolyhedralBoundedSolidHalfEdge* he);
-    static void printNbr(const java::ArrayList<SectorClassification>& neighborSectorsInfo);
-    static void printEnds(_SplitContext& ctx);
     static void cut(_SplitContext& ctx, _PolyhedralBoundedSolidHalfEdge* he);
     static bool isLoose(_SplitContext& ctx, _PolyhedralBoundedSolidHalfEdge* he);
     static void splitConnect(_SplitContext& ctx);

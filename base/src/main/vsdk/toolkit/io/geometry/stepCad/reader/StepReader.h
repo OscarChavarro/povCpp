@@ -47,9 +47,9 @@ The reader orchestrates three collaborators:
   - `PolyhedralBoundedSolidValidationEngine::validateIntermediate` — post-
                           construction integrity check.
 
-If validation fails after construction the solid is still returned, but
-a warning is printed to stderr so that callers can decide whether to
-proceed or abort.
+If validation fails after construction the solid is still returned, with
+a warning through `Logger`, so that callers can decide whether to proceed
+or abort.
 
 C++ counterpart of Java's `vsdk.toolkit.io.geometry.stepCad.reader.StepReader`.
 */

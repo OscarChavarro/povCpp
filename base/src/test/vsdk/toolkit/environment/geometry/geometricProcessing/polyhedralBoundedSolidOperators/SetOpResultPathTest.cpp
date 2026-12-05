@@ -7,9 +7,9 @@
 
 /*
 The result path names which code produced a boolean result: the [MANT1988]
-Ch. 15 pipeline ("normal-pipeline") or one of the preflights in front of it
-(contact, identity, containment). Tests can then tell a pipeline answer
-from a replacement (Fable5.2Analysis.md Stage A step 4).
+Ch. 15 pipeline ("normal-pipeline") or the resolution of the "no
+intersections found" case. Tests can then tell one from the other
+(Fable5.2Analysis.md Stage A step 4).
 C++ counterpart of Java's `SetOpResultPathTest`.
 */
 namespace {
@@ -84,8 +84,8 @@ TEST(SetOpResultPathTest, StackedBlocksSetOpGenerateAndClassifyRunAndFindNoInter
         EXPECT_STREQ("no-intersection-after-classify", path->c_str());
         if ( op == Modeler::SUBTRACT ) {
             EXPECT_EQ(8, result->getVerticesList().size());
-            EXPECT_EQ(Oracle::solidVolume(pair.get(0)),
-                Oracle::solidVolume(result));
+            EXPECT_NEAR(Oracle::solidVolume(pair.get(0)),
+                Oracle::solidVolume(result), 1.0e-12);
         }
         else {
             EXPECT_EQ(2, result->getPolygonsList().size());

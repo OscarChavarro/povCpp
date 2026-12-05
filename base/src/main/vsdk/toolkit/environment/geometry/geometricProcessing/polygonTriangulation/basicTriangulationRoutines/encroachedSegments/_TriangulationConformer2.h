@@ -39,7 +39,6 @@
 template <typename Tr, typename EncroachmentCriterion>
 class _TriangulationConformer2
 {
-  Tr& triangulation;
   _NullMesherLevel nullLevel;
   _NullMeshVisitor nullVisitor;
   _SubsegmentClusters<Tr> clusters;
@@ -47,8 +46,7 @@ class _TriangulationConformer2
 
 public:
   _TriangulationConformer2(Tr& triangulation)
-    : triangulation(triangulation),
-      nullLevel(), nullVisitor(),
+    : nullLevel(), nullVisitor(),
       clusters(triangulation),
       subsegmentsLevel(triangulation, clusters, nullLevel)
   {

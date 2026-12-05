@@ -21,7 +21,6 @@ public:
 
     void addVertex(double x, double y, double r, double g, double b);
     void addVertex(double x, double y);
-    void pushVertex(double x, double y);
     void nextLoop();
 };
 

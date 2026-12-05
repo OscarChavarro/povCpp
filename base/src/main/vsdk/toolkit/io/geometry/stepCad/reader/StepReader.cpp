@@ -4,7 +4,7 @@
 #include "java/io/FileInputStream.h"
 #include "java/lang/Exception.h"
 #include "java/lang/IllegalArgumentException.h"
-#include "java/lang/System.h"
+#include "vsdk/toolkit/common/logging/Logger.h"
 #include "vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/PolyhedralBoundedSolid.h"
 #include "vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/PolyhedralBoundedSolidValidationEngine.h"
 #include "vsdk/toolkit/io/geometry/stepCad/reader/_StepEntity.h"
@@ -41,8 +41,9 @@ PolyhedralBoundedSolid* StepReader::readSolid(java::InputStream* in)
     PolyhedralBoundedSolid* solid = _StepSolidBuilder::build(entities);
 
     if ( !PolyhedralBoundedSolidValidationEngine::validateIntermediate(solid) ) {
-        java::System::err.println(
-            "StepReader: reconstructed solid failed validateIntermediate. "
+        Logger::reportMessage("StepReader", Logger::WARNING,
+            "StepReader.readSolid",
+            "The reconstructed solid failed validateIntermediate. "
             "The source STEP file may not satisfy manifold assumptions.");
     }
 

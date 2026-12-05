@@ -12,10 +12,6 @@ static inline double degreesToRadians(double degrees) {
     return degrees * PI / 180.0;
 }
 
-static inline double radiansToDegrees(double radians) {
-    return radians * 180.0 / PI;
-}
-
 CameraControllerAquynza::CameraControllerAquynza(Camera* cam)
     : camera(cam), oldMouseX(0), oldMouseY(0), deltaMovement(0.25) {
 }

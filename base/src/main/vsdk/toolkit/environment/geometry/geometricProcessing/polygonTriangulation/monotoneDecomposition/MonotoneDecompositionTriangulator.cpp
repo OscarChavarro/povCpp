@@ -86,11 +86,28 @@ PolygonTriangulation MonotoneDecompositionTriangulator::triangulate(
     return triangulation;
 }
 
+/**
+Releases the trapezoids T(S) and the query structure Q(S) of the last region when
+a triangulation ends, also when the contours are rejected with an exception.
+*/
+class TrapezoidationRelease {
+  public:
+    TrapezoidationRelease() = default;
+    TrapezoidationRelease(const TrapezoidationRelease &) = delete;
+    TrapezoidationRelease &operator=(const TrapezoidationRelease &) = delete;
+
+    ~TrapezoidationRelease() {
+        _Construct::resetTrapezoids();
+        _Construct::resetTrapezoidQueryNodes();
+    }
+};
+
 void MonotoneDecompositionTriangulator::triangulate(
     const Polygon2D &input, java::ArrayList<Triangle> &triangles,
     int &triangleCount) const {
     java::ArrayList<_FilledRegion> regions;
     _FilledRegionFinder::find(input, regions);
+    TrapezoidationRelease release;
 
     triangles.clear();
     for (long i = 0; i < regions.size(); i++) {

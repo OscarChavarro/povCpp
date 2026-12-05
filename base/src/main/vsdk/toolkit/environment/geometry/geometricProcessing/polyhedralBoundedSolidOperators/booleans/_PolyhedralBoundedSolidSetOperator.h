@@ -15,19 +15,14 @@
 #include "java/util/ArrayList.h"
 
 #include "java/lang/String.h"
-#include "vsdk/toolkit/common/linealAlgebra/Vector3Dd.h"
 #include "vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/_PolyhedralBoundedSolidOperator.h"
-#include "vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/booleans/classification/_PolyhedralBoundedSolidSetNonIntersectingClassifier.h"
 
 class PolyhedralBoundedSolid;
 class _PolyhedralBoundedSolidEdge;
 class _PolyhedralBoundedSolidFace;
-class _PolyhedralBoundedSolidHalfEdge;
 class _PolyhedralBoundedSolidLoop;
 class _SetOperationContext;
 class _PolyhedralBoundedSolidIdNamespace;
-class _PolyhedralBoundedSolidSetOperatorVertexFace;
-class _PolyhedralBoundedSolidSetOperatorSectorClassificationOnVertex;
 
 /**
 This class encapsulates the set operations algorithms for boundary
@@ -49,21 +44,13 @@ C++ port notes:
   result), but before returning, every node used by the result is unlisted
   from the operands, so the caller can delete the operands and the result
   independently.
-- On the exceptions of `completeSetOpResult` and of the connect stage the
-  partial result is deleted (Java leaves it to the garbage collector).
+- When an operation fails the partial result is deleted (Java leaves it to
+  the garbage collector).
 
 C++ counterpart of Java's `_PolyhedralBoundedSolidSetOperator`.
 */
 class _PolyhedralBoundedSolidSetOperator : public _PolyhedralBoundedSolidOperator {
 public:
-    /**
-    Optional callback used to export internal state in graphical form.
-    */
-    typedef void (*DebugSolidExporter)(PolyhedralBoundedSolid* solid,
-        const java::String& pattern);
-
-    static void setDebugSolidExporter(DebugSolidExporter exporter);
-
     /**
     Procedure `updmaxnames` functionality is described on section
     [MANT1988].15.4. This method increments the face and vertex
@@ -74,46 +61,6 @@ public:
         PolyhedralBoundedSolid* referenceSolid);
 
     /**
-    Constructs a vector along the bisector of the sector defined by `he`.
-    that points inward the he's containing face. This adapts the sector
-    bisector idea from problem [MANT1988].14.1 to the set-operations
-    classifiers of chapter [MANT1988].15.
-
-    C++ port note: protected in Java, used by the classifiers of the same
-    package; public here.
-    */
-    static Vector3Dd inside(_PolyhedralBoundedSolidHalfEdge* he);
-
-    static bool colinearVectorsWithDirection(const Vector3Dd& a,
-                                             const Vector3Dd& b);
-
-    /**
-    Outcome of the endpoint-pairing recovery loop in `separateEdgeSequence`.
-    */
-    enum SeparateEdgeSequenceResult {
-        OK,
-        FAILED_NULL_INPUT,
-        FAILED_DIFFERENT_SOLIDS,
-        FAILED_CYCLE_DETECTED,
-        FAILED_NO_PAIRING_REACHED
-    };
-
-    /**
-    Following program [MANT1988].15.12. Adapts the wMANT2008 recovery
-    extensions for null-edge endpoints (cases A-E) using strict cycle
-    detection. Retained (as in Java) only to validate the failure modes;
-    the live pipeline uses the classifier version.
-    @return diagnostic result; OK only when `from` and `to` share starting
-    vertex and the LMEV split has been applied
-    */
-    static SeparateEdgeSequenceResult separateEdgeSequence(
-        _PolyhedralBoundedSolidHalfEdge* from,
-        _PolyhedralBoundedSolidHalfEdge* to,
-        int type,
-        PolyhedralBoundedSolid* inSolidA,
-        PolyhedralBoundedSolid* inSolidB);
-
-    /**
     Result path recorded when the operation is rejected with
     NonManifoldBooleanResultException.
     */
@@ -121,7 +68,7 @@ public:
 
     /**
     Name of the path that produced the last setOp result on the calling
-    thread ("normal-pipeline" or the preflight that answered instead).
+    thread ("normal-pipeline" or the case that answered instead).
     @return null when none was recorded
     */
     static const java::String* getLastResultPath();
@@ -166,18 +113,6 @@ public:
         bool doStrictValidation = true);
 
 private:
-    typedef _PolyhedralBoundedSolidSetNonIntersectingClassifier::_PreflightCache PreflightCache;
-
-    static const int DEBUG_01_STRUCTURE = 0x01;
-    static const int DEBUG_02_GENERATOR = 0x02;
-    static const int DEBUG_03_VERTEXFACECLASIFFIER = 0x04;
-    static const int DEBUG_04_VERTEXVERTEXCLASIFFIER = 0x08;
-    static const int DEBUG_05_CONNECT = 0x10;
-    static const int DEBUG_06_FINISH = 0x20;
-    static const int DEBUG_99_SHOWOPERATIONS = 0x40;
-    static int debugFlags;
-    static DebugSolidExporter debugSolidExporter;
-
     /** Namespace installed by the most recent setOp (owned here). */
     static _PolyhedralBoundedSolidIdNamespace* ownedNamespace;
 
@@ -190,12 +125,6 @@ private:
     static void setLastResultPath(const char* path);
     static void weldCoincidentVerticesOfOperand(PolyhedralBoundedSolid* solid,
         const char* name);
-    static PolyhedralBoundedSolid* setOpNoIntersectionCase(
-        PolyhedralBoundedSolid* inSolidA, PolyhedralBoundedSolid* inSolidB,
-        PolyhedralBoundedSolid* outRes, int op);
-    static PolyhedralBoundedSolid* setOpNoIntersectionCase(
-        PolyhedralBoundedSolid* inSolidA, PolyhedralBoundedSolid* inSolidB,
-        PolyhedralBoundedSolid* outRes, int op, PreflightCache& cache);
     static java::ArrayList<java::String> checkConnectInvariant(
         PolyhedralBoundedSolid* inSolidA, PolyhedralBoundedSolid* inSolidB,
         _SetOperationContext& ctx);
@@ -212,31 +141,8 @@ private:
     static bool sameEndpoints(_PolyhedralBoundedSolidEdge* e,
         _PolyhedralBoundedSolidEdge* f);
 
-    static int nextVertexId(PolyhedralBoundedSolid* current,
-        PolyhedralBoundedSolid* other);
     static void setOpGenerate(_SetOperationContext& ctx,
         PolyhedralBoundedSolid* inSolidA, PolyhedralBoundedSolid* inSolidB);
-    static void weldIntersectionVertices(_SetOperationContext& ctx,
-        PolyhedralBoundedSolid* inSolidA, PolyhedralBoundedSolid* inSolidB);
-    static void pruneStaleVertexFaceEntries(
-        java::ArrayList<_PolyhedralBoundedSolidSetOperatorVertexFace>& list,
-        PolyhedralBoundedSolid* solid);
-    static bool sectoroverlap(
-        const _PolyhedralBoundedSolidSetOperatorSectorClassificationOnVertex& na,
-        const _PolyhedralBoundedSolidSetOperatorSectorClassificationOnVertex& nb);
-    static _PolyhedralBoundedSolidHalfEdge* recoverEdgeSequenceEndpointFromStrut(
-        _PolyhedralBoundedSolidHalfEdge* endpoint, bool isFromEndpoint);
-    static bool nulledge(_PolyhedralBoundedSolidHalfEdge* he);
-    static bool strutnulledge(_PolyhedralBoundedSolidHalfEdge* he);
-    static void setOpClassify(_SetOperationContext& ctx, int op,
-        PolyhedralBoundedSolid* inSolidA, PolyhedralBoundedSolid* inSolidB);
-    static void traceSelfTouchingLoops(PolyhedralBoundedSolid* solid,
-        const char* label);
-    static void splitSelfTouchingLoops(PolyhedralBoundedSolid* solid);
-    static void setOpConnect(_SetOperationContext& ctx, int op);
-    static void setOpFinish(_SetOperationContext& ctx,
-        PolyhedralBoundedSolid* inSolidA, PolyhedralBoundedSolid* inSolidB,
-        PolyhedralBoundedSolid* outRes, int op);
     static void debugSolid(PolyhedralBoundedSolid* solid, const char* pattern);
     static void postProcessResult(PolyhedralBoundedSolid* res,
         bool maximizeResultFaces);
@@ -250,9 +156,27 @@ private:
         bool doStrictValidation);
     static java::String operationName(int op);
     static java::String cardinalitiesAndBounds(PolyhedralBoundedSolid* solid);
-    static PolyhedralBoundedSolid* deepCloneSolid(PolyhedralBoundedSolid* solid,
-        const char* solidLabel);
-    static bool hasIncompleteConnectState();
+    static PolyhedralBoundedSolid* runPipeline(
+        PolyhedralBoundedSolid* inSolidA,
+        PolyhedralBoundedSolid* inSolidB,
+        PolyhedralBoundedSolid* untouchedA,
+        PolyhedralBoundedSolid* untouchedB,
+        int op,
+        double reachFactor,
+        const java::String& operandADiagnostics,
+        const java::String& operandBDiagnostics,
+        bool withDebug,
+        bool maximizeResultFaces,
+        bool doStrictValidation);
+    static const char* buildResult(
+        PolyhedralBoundedSolid* inSolidA,
+        PolyhedralBoundedSolid* inSolidB,
+        PolyhedralBoundedSolid* untouchedA,
+        PolyhedralBoundedSolid* untouchedB,
+        PolyhedralBoundedSolid* res,
+        int op,
+        double reachFactor,
+        bool withDebug);
 
     /**
     C++ ownership helper: removes from the lists of `from` every face, edge

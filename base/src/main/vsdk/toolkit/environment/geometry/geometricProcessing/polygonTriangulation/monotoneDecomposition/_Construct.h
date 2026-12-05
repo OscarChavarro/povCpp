@@ -79,7 +79,6 @@ class _Construct {
     */
     static _TriangulationTrapezoid *trapezoidAt(int index);
     static void rejectContours();
-    static void setTrapezoidAt(int index, _TriangulationTrapezoid *trapezoid);
     static _TriangulationTrapezoidQueryNode *allocateQueryNode();
     static int allocateTrapezoidIndex();
 };

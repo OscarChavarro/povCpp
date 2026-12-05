@@ -1,6 +1,7 @@
 #include <gtest/gtest.h>
 #include "java/util/ArrayList.txx"
 #include "vsdk/toolkit/common/linealAlgebra/Vector3Dd.h"
+#include "vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/CellSolid.h"
 #include "vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/PolyhedralBoundedSolidModeler.h"
 #include "vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/PolyhedralBoundedSolid.h"
 #include "vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/PolyhedralBoundedSolidEulerOperators.h"
@@ -75,6 +76,33 @@ TEST(LaminaPolicyTest, BlocksSharingPartOfAFaceIntersectingValidLamina) {
     delete result;
     delete a;
     delete b;
+}
+
+/*
+A shared part that is not the intersection of two convex faces gives no
+lamina: the regularised answer, the empty solid, is returned.
+*/
+TEST(LaminaPolicyTest, SolidsSharingANonConvexPartEmptyAndTheOthersKeepTheVolume) {
+    // 1. Arrange
+    Matrix4x4d identity;
+    PolyhedralBoundedSolid* below =
+        CellSolid::ofBox(0, 0, 0, 4, 4, 1).toSolid(identity);
+    PolyhedralBoundedSolid* above = CellSolid::ofBox(1, 1, 1, 3, 2, 2)
+        .withBox(1, 2, 1, 2, 3, 2).toSolid(identity);
+
+    // Action
+    PolyhedralBoundedSolid* common = Modeler::setOp(below, above,
+        Modeler::INTERSECTION);
+    PolyhedralBoundedSolid* joined = Modeler::setOp(below, above,
+        Modeler::UNION);
+
+    // Assert
+    EXPECT_TRUE(Modeler::isEmptyResult(common));
+    EXPECT_NEAR(19.0, Oracle::solidVolume(joined), 1.0e-12);
+    delete joined;
+    delete common;
+    delete above;
+    delete below;
 }
 
 TEST(LaminaPolicyTest, LaminaWithRealAreaValidatedStrictlyValid) {

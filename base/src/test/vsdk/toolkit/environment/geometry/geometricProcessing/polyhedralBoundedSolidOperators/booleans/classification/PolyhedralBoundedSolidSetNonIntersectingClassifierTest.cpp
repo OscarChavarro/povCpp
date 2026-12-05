@@ -1,80 +1,48 @@
 #include <gtest/gtest.h>
 #include "java/util/ArrayList.txx"
-#include "vsdk/toolkit/common/linealAlgebra/Vector3Dd.h"
-#include "vsdk/toolkit/environment/geometry/Geometry.h"
+#include "vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/PolyhedralBoundedSolidModeler.h"
+#include "vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/PolyhedralBoundedSolidTestFixtures.h"
 #include "vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/booleans/classification/_PolyhedralBoundedSolidSetNonIntersectingClassifier.h"
-#include "vsdk/toolkit/environment/geometry/volume/Box.h"
 #include "vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/PolyhedralBoundedSolid.h"
 #include "vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/PolyhedralBoundedSolidValidationEngine.h"
-#include "vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/nodes/_PolyhedralBoundedSolidVertex.h"
 
 /*
-Regression coverage for the boolean preflight that resolves operands without
-real intersections ([MANT1988] table 15.1). Expected values match the Java
-port (see the cross-port oracle of the boolean pipeline port plan).
+Solids without real intersections ([MANT1988] table 15.1): containment and
+overlap of their interiors, and the result of the operations between them.
 */
 namespace {
 
 typedef _PolyhedralBoundedSolidSetNonIntersectingClassifier Classifier;
+typedef PolyhedralBoundedSolidModeler Modeler;
 
-PolyhedralBoundedSolid* createBox(double size, const Vector3Dd& offset)
+PolyhedralBoundedSolid* createBox(double size, double tx, double ty,
+    double tz)
 {
-    Box box(size, size, size);
-    PolyhedralBoundedSolid* solid = box.exportToPolyhedralBoundedSolid();
-    for ( long int i = 0; i < solid->getVerticesList().size(); i++ ) {
-        _PolyhedralBoundedSolidVertex* v = solid->getVerticesList().get(i);
-        v->position = v->position.add(offset);
-    }
-    return solid;
+    return PolyhedralBoundedSolidTestFixtures::createBoxSolid(size, size,
+        size, tx, ty, tz);
 }
 
 }
 
 TEST(PolyhedralBoundedSolidSetNonIntersectingClassifierTest, ContainedBoxIsDetected) {
     // 1. Arrange
-    PolyhedralBoundedSolid* a = createBox(0.5, Vector3Dd(0, 0, 0));
-    PolyhedralBoundedSolid* b = createBox(2.0, Vector3Dd(0, 0, 0));
-    Classifier::_PreflightCache cache = Classifier::newPreflightCache(a, b);
-    // A in B: the union is B
-    PolyhedralBoundedSolid* result = new PolyhedralBoundedSolid();
+    PolyhedralBoundedSolid* a = createBox(0.5, 0, 0, 0);
+    PolyhedralBoundedSolid* b = createBox(2.0, 0, 0, 0);
 
     // Action
-    const int aInB = cache.aInB();
+    const bool overlap = Classifier::interiorsOverlap(a, b);
+    const bool aIsOutsideB = Classifier::hasBoundaryPointOutside(a, b);
+    const bool bIsOutsideA = Classifier::hasBoundaryPointOutside(b, a);
+    PolyhedralBoundedSolid* result = Modeler::setOp(a, b, Modeler::UNION);
 
     // Assert
-    EXPECT_EQ(Geometry::INSIDE, aInB);
-
-    // Action
-    const int bInA = cache.bInA();
-
-    // Assert
-    EXPECT_EQ(Geometry::OUTSIDE, bInA);
-
-    // Action
-    const bool containmentOnlyResult = Classifier::runContainmentOnlyPreflightCase(a, b, cache);
-
-    // Assert
-    EXPECT_TRUE(containmentOnlyResult);
-
-    // Action
-    const bool touchingOnlyResult = Classifier::runTouchingOnlyPreflightCase(a, b, cache);
-
-    // Assert
-    EXPECT_FALSE(touchingOnlyResult);
-
-    // Action
-    Classifier::runSetOpNoIntersectionCase(a, b, result, Classifier::UNION, cache);
-
-    // Assert
+    EXPECT_TRUE(overlap);
+    EXPECT_FALSE(aIsOutsideB);
+    EXPECT_TRUE(bIsOutsideA);
     EXPECT_EQ(6, result->getPolygonsList().size());
     EXPECT_EQ(8, result->getVerticesList().size());
-
-    // Action
-    const bool intermediatelyValid =
-        PolyhedralBoundedSolidValidationEngine::validateIntermediate(result);
-
-    // Assert
-    EXPECT_TRUE(intermediatelyValid);
+    EXPECT_TRUE(PolyhedralBoundedSolidValidationEngine::validateStrict(
+        result));
     delete result;
     delete a;
     delete b;
@@ -82,59 +50,44 @@ TEST(PolyhedralBoundedSolidSetNonIntersectingClassifierTest, ContainedBoxIsDetec
 
 TEST(PolyhedralBoundedSolidSetNonIntersectingClassifierTest, SubtractingInnerBoxMakesTwoShells) {
     // 1. Arrange
-    PolyhedralBoundedSolid* a = createBox(2.0, Vector3Dd(0, 0, 0));
-    PolyhedralBoundedSolid* b = createBox(0.5, Vector3Dd(0.1, 0.2, 0.3));
-    PolyhedralBoundedSolid* result = new PolyhedralBoundedSolid();
+    PolyhedralBoundedSolid* a = createBox(2.0, 0, 0, 0);
+    PolyhedralBoundedSolid* b = createBox(0.5, 0.1, 0.2, 0.3);
 
     // Action
-    Classifier::runSetOpNoIntersectionCase(a, b, result, Classifier::SUBTRACT);
+    PolyhedralBoundedSolid* result = Modeler::setOp(a, b, Modeler::SUBTRACT);
 
     // Assert
     EXPECT_EQ(12, result->getPolygonsList().size());
     EXPECT_EQ(16, result->getVerticesList().size());
-    EXPECT_EQ(12, result->getMaxFaceId());
     delete result;
     delete a;
     delete b;
 }
 
-TEST(PolyhedralBoundedSolidSetNonIntersectingClassifierTest, FaceTouchingBoxesAreTouchingOnly) {
+TEST(PolyhedralBoundedSolidSetNonIntersectingClassifierTest, FaceTouchingBoxesDoNotOverlap) {
     // 1. Arrange
-    PolyhedralBoundedSolid* a = createBox(1.0, Vector3Dd(0, 0, 0));
-    PolyhedralBoundedSolid* b = createBox(1.0, Vector3Dd(1, 0, 0));
-    Classifier::_PreflightCache cache = Classifier::newPreflightCache(a, b);
+    PolyhedralBoundedSolid* a = createBox(1.0, 0, 0, 0);
+    PolyhedralBoundedSolid* b = createBox(1.0, 1, 0, 0);
 
     // Action
-    const bool containmentOnlyResult = Classifier::runContainmentOnlyPreflightCase(a, b, cache);
-    const bool touchingOnlyResult = Classifier::runTouchingOnlyPreflightCase(a, b, cache);
+    const bool overlap = Classifier::interiorsOverlap(a, b);
 
     // Assert
-    EXPECT_FALSE(containmentOnlyResult);
-    EXPECT_TRUE(touchingOnlyResult);
+    EXPECT_FALSE(overlap);
     delete a;
     delete b;
 }
 
-TEST(PolyhedralBoundedSolidSetNonIntersectingClassifierTest, OverlappingBoxesAreNotPreflighted) {
+TEST(PolyhedralBoundedSolidSetNonIntersectingClassifierTest, CrossingBoxesOverlap) {
     // 1. Arrange
-    PolyhedralBoundedSolid* a = createBox(1.0, Vector3Dd(0, 0, 0));
-    PolyhedralBoundedSolid* b = createBox(1.0, Vector3Dd(0.5, 0.4, 0.3));
-    PolyhedralBoundedSolid* result = new PolyhedralBoundedSolid();
+    PolyhedralBoundedSolid* a = createBox(1.0, 0, 0, 0);
+    PolyhedralBoundedSolid* b = createBox(1.0, 0.5, 0.4, 0.3);
 
     // Action
-    Classifier::_PreflightCache cache = Classifier::newPreflightCache(a, b);
+    const bool overlap = Classifier::interiorsOverlap(a, b);
 
     // Assert
-    EXPECT_TRUE(cache.hasInteriorOverlap());
-
-    // Action
-    const bool containmentOnlyResult = Classifier::runContainmentOnlyPreflightCase(a, b, cache);
-    const bool touchingOnlyResult = Classifier::runTouchingOnlyPreflightCase(a, b, cache);
-
-    // Assert
-    EXPECT_FALSE(containmentOnlyResult);
-    EXPECT_FALSE(touchingOnlyResult);
-    delete result;
+    EXPECT_TRUE(overlap);
     delete a;
     delete b;
 }

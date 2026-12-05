@@ -6,7 +6,13 @@
 #include "vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/PolyhedralBoundedSolid.h"
 #include "vsdk/toolkit/render/SpherePolyhedralCache.h"
 
-TEST(SpherePolyhedralCacheTest, EveryFaceIsAnOutwardTriangleOnTheSphere) {
+/// The cache owns its entries: each case releases the ones it creates
+class SpherePolyhedralCacheTest : public testing::Test {
+  protected:
+    void TearDown() override { SpherePolyhedralCache::clear(); }
+};
+
+TEST_F(SpherePolyhedralCacheTest, EveryFaceIsAnOutwardTriangleOnTheSphere) {
     // 1. Arrange
     Sphere sphere(2.0);
 
@@ -41,7 +47,7 @@ TEST(SpherePolyhedralCacheTest, EveryFaceIsAnOutwardTriangleOnTheSphere) {
     }
 }
 
-TEST(SpherePolyhedralCacheTest, TextureCoordinatesOfATriangleDoNotJumpAcrossTheSeam) {
+TEST_F(SpherePolyhedralCacheTest, TextureCoordinatesOfATriangleDoNotJumpAcrossTheSeam) {
     // 1. Arrange
     Sphere sphere(1.0);
 
@@ -58,7 +64,7 @@ TEST(SpherePolyhedralCacheTest, TextureCoordinatesOfATriangleDoNotJumpAcrossTheS
     }
 }
 
-TEST(SpherePolyhedralCacheTest, SpheresOfTheSameRadiusShareTheEntry) {
+TEST_F(SpherePolyhedralCacheTest, SpheresOfTheSameRadiusShareTheEntry) {
     // 1. Arrange
     Sphere first(0.5);
     Sphere second(0.5);

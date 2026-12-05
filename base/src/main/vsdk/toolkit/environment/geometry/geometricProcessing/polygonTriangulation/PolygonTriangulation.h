@@ -2,6 +2,7 @@
 #define __POLYGON_TRIANGULATION__
 
 #include "java/util/ArrayList.h"
+#include "java/util/ArrayList.txx"
 #include "vsdk/toolkit/common/linealAlgebra/Vector2Dd.h"
 
 class Polygon2D;

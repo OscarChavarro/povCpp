@@ -27,12 +27,9 @@ void releaseAll(java::ArrayList<PolyhedralBoundedSolid*>& pair,
 // SetOpConnectNoLooseInvariantTest
 //
 // Acceptance test for the setopconnect contract from [MANT1988] 15.7,
-// Program 15.14 (sgetnextnulledge / scanjoin / join / cuta / cutb): when
-// the loop terminates, every null-edge endpoint has been joined into the
-// active topology and no "loose" half-edges remain pending: looseA = looseB
-// = 0. Every case of the matrix must close: the cases that used to leave
-// loose endpoints (MANT1988_15_1 intersection and difference) close since
-// connect drops isolated struts.
+// Program 15.14: when it ends, every end of a null edge has been joined and
+// none is "loose". This invariant is the contract of the connect phase: it
+// allows setopfinish to use sonfa and sonfb as they are.
 struct ConnectCase
 {
     const char* pairName;
@@ -52,9 +49,6 @@ const ConnectCase BASELINE_CASES[] = {
     { "STACKED_BLOCKS", "INTERSECTION",
         PolyhedralBoundedSolidModeler::INTERSECTION },
     { "STACKED_BLOCKS", "SUBTRACT", PolyhedralBoundedSolidModeler::SUBTRACT },
-    // These two left four loose ends (an isolated strut on each solid at a
-    // coplanar boundary-ray contact) until connect learned to drop isolated
-    // struts (2026-11-16).
     { "MANT1988_15_1", "INTERSECTION",
         PolyhedralBoundedSolidModeler::INTERSECTION },
     { "MANT1988_15_1", "SUBTRACT", PolyhedralBoundedSolidModeler::SUBTRACT }
@@ -83,16 +77,13 @@ TEST_P(SetOpConnectNoLooseInvariantTest, BaselinePairSetopRunsConnectLeavesNoLoo
     // Action
     PolyhedralBoundedSolid* result = Modeler::setOp(pair.get(0), pair.get(1), row.operation,
         false);
-    int looseA = _PolyhedralBoundedSolidSetNullEdgesConnector
-        ::getLastLooseACount();
-    int looseB = _PolyhedralBoundedSolidSetNullEdgesConnector
-        ::getLastLooseBCount();
+    int loose = _PolyhedralBoundedSolidSetNullEdgesConnector
+        ::getLastLooseEndCount();
 
     // Assert
-    EXPECT_EQ(0, looseA) << "[" << row.pairName << " + " << row.opName
-        << "] looseA after Connect must be 0 per [MANT1988] Program 15.14";
-    EXPECT_EQ(0, looseB) << "[" << row.pairName << " + " << row.opName
-        << "] looseB after Connect must be 0 per [MANT1988] Program 15.14";
+    EXPECT_EQ(0, loose) << "[" << row.pairName << " + " << row.opName
+        << "] loose ends after Connect must be 0 per [MANT1988] Program "
+        << "15.14";
 
     releaseAll(pair, result);
 }

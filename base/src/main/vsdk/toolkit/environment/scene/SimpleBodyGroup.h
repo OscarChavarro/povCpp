@@ -41,7 +41,15 @@ public:
 
     Matrix4x4d getTransformationMatrix() const;
 
+    // Nearest intersection with the bodies, each one placed inside the group by
+    // its own transformation and the group by its position, rotation and scale.
+    // Returns a new ray (with unit direction), or 0 when there is no
+    // intersection or the scale of the group is not invertible.
     Ray* doIntersectionFirstHit(const Ray& inOutRay);
+
+    // Bounds of the bodies in the coordinates of the group (without the
+    // transformation of the group itself), skipping bodies without geometry.
+    // Without any geometry the minimums are greater than the maximums.
     double* getMinMax() const;
 };
 

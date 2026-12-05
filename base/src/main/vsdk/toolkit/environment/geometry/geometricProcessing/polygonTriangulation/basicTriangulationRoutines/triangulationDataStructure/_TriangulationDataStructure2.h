@@ -96,7 +96,6 @@ public:
 
   int  dimension() const { return currentDimension;  }
   long numberOfVertices() const {return vertices().size();}
-  long numberOfFaces() const ;
 
   bool isEdge(VertexHandle va, VertexHandle vb,
               FaceHandle& fr,  int& i) const;
@@ -307,16 +306,6 @@ clear()
 }
 
 //ACCESS FUNCTIONS
-template <class Vb, class Fb>
-inline
-long
-_TriangulationDataStructure2<Vb,Fb> ::
-numberOfFaces() const
-{
-  if (dimension() < 2) return 0;
-  return faces().size();
-}
-
 template <class Vb, class Fb>
 bool
 _TriangulationDataStructure2<Vb,Fb>::

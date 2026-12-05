@@ -2,6 +2,7 @@
 #define __CALLIGRAPHIC_2_D_BUFFER__
 
 #include "java/util/ArrayList.h"
+#include "java/util/ArrayList.txx"
 #include "vsdk/toolkit/media/MediaEntity.h"
 class Vector3Dd;
 

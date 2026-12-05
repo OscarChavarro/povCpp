@@ -106,13 +106,13 @@ public:
     void putVoxelAtPosition(double x, double y, double z, char val);
     void putVoxelAtPosition(const Vector3Dd& p, char val);
 
-    virtual double* getMinMax() const;
+    virtual double* getMinMax() const override;
     Ray* doIntersectionFirstHit(const Ray& inOutRay) const;
-    virtual bool doIntersectionFirstHit(const Ray& inRay, RayHit* outHit) const;
-    virtual void doExtraInformation(const Ray& inRay, double inT, RayHit* outData) const;
+    virtual bool doIntersectionFirstHit(const Ray& inRay, RayHit* outHit) const override;
+    virtual void doExtraInformation(const Ray& inRay, double inT, RayHit* outData) const override;
 
     static Matrix4x4d getTransformFromVoxelFrameToMinMax(const double minmax[6]);
-    virtual Vector3Dd doCenterOfMass();
+    virtual Vector3Dd doCenterOfMass() override;
 
     //= Boundary representation =============================================
 

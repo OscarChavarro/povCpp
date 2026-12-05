@@ -40,7 +40,12 @@ issues inherent in the circular half-edge data structure:
             .T. half as rightHalf and the .F. half as leftHalf, and
             write parentEdge on both.
   Pass 4 — Emanating half-edge: for each vertex, set
-            `emanatingHalfEdge` to any half-edge that starts from it.
+            `emanatingHalfEdge` to the first half-edge built from it.
+
+Everything is numbered in the order the faces reach it: the faces in the
+order of the CLOSED_SHELL, the vertices in the order their EDGE_CURVEs are
+first reached (start vertices, then end vertices), and the edges in that
+same EDGE_CURVE order.
 
 Orientation assumptions (same as in the writer):
   - ORIENTED_EDGE .T. → the contributing vertex for the loop position
@@ -55,9 +60,8 @@ Edge geometry tolerance:
   is irrelevant to topological reconstruction and is accepted without
   validation.  Supported geometry types include:
     - LINE               — straight edge (produced by StepWriter)
-    - SURFACE_CURVE      — parametric wrapper; the builder unwraps the
-                           3D curve reference (param[1]) for logging
-                           only; topology is unaffected.
+    - SURFACE_CURVE      — parametric wrapper around a 3D curve;
+                           topology is unaffected.
     - B_SPLINE_CURVE_WITH_KNOTS (degree 1, two control points) —
                            treated as a straight-line segment.  This is
                            valid for faces that have been planarised
@@ -68,16 +72,9 @@ Edge geometry tolerance:
 
 This is an internal collaborator of `StepReader`.
 
-C++ port notes:
-  - The Java maps keyed by `Integer` (`ecStartVpId`, `ecEndVpId`) are
-    iterated in the order of a Java `HashMap` (`keySet`, `entrySet`), so
-    their keys are also kept in insertion order and reordered with
-    `HashMapIterationOrder`: the vertex ids and the order of the
-    edges are the ones Java builds.
-  - The Java maps keyed by half-edge (`heEdgeCurveId`, `heIsForward`) hash
-    by object identity, so Java iterates them in an unspecified order; the
-    C++ port iterates them in insertion order (the order the half-edges
-    are created).
+C++ port note: `java::HashMap` cannot be iterated, so the EDGE_CURVE ids
+are also kept in the order they are reached (`edgeCurveIds`), which is the
+iteration order of the Java `LinkedHashMap`s.
 */
 class _StepSolidBuilder {
 public:
@@ -89,21 +86,6 @@ public:
 private:
     const _StepEntityMap& entities;
 
-    java::HashMap<int, _PolyhedralBoundedSolidVertex*> vertexByVpId;
-    java::HashMap<int, int> ecStartVpId;
-    java::HashMap<int, int> ecEndVpId;
-    /** C++ port: keys of `ecStartVpId` (and `ecEndVpId`), in insertion order. */
-    java::ArrayList<int> ecIdsInInsertionOrder;
-
-    /** Per half-edge: which STEP EDGE_CURVE id it references. */
-    java::HashMap<_PolyhedralBoundedSolidHalfEdge*, int> heEdgeCurveId;
-
-    /** Per half-edge: true when the ORIENTED_EDGE had orientation .T. */
-    java::HashMap<_PolyhedralBoundedSolidHalfEdge*, bool> heIsForward;
-
-    /** C++ port: keys of `heEdgeCurveId` (and `heIsForward`), in insertion order. */
-    java::ArrayList<_PolyhedralBoundedSolidHalfEdge*> halfEdgesInInsertionOrder;
-
     /**
     Scale factor applied to every vertex coordinate to convert the file's
     length unit to metres.  Detected from the SI_UNIT length entity; defaults
@@ -111,27 +93,42 @@ private:
     */
     double unitToMetre;
 
+    /** Start and end VERTEX_POINT of each EDGE_CURVE. */
+    java::HashMap<int, int> ecStartVpId;
+    java::HashMap<int, int> ecEndVpId;
+    /** The EDGE_CURVE ids, in reaching order. */
+    java::ArrayList<int> edgeCurveIds;
+
+    java::HashMap<int, _PolyhedralBoundedSolidVertex*> vertexByVpId;
+
+    /** Per EDGE_CURVE: its half-edge of orientation .T. and of .F. */
+    java::HashMap<int, _PolyhedralBoundedSolidHalfEdge*> forwardHalfEdge;
+    java::HashMap<int, _PolyhedralBoundedSolidHalfEdge*> reverseHalfEdge;
+
+    /** Every half-edge, in the order they are built. */
+    java::ArrayList<_PolyhedralBoundedSolidHalfEdge*> halfEdges;
+
     explicit _StepSolidBuilder(const _StepEntityMap& entities);
 
     PolyhedralBoundedSolid* buildInternal();
 
     int findClosedShellId();
-    java::ArrayList<int> collectFaceIds(int closedShellId);
-    void collectEdgeCurveEndpoints(const java::ArrayList<int>& faceIds);
-    void logEdgeGeometryType(int ecId, _StepEntity* ec);
+    java::ArrayList<_StepEntity*> referenced(const java::String& aggregate,
+                                             const java::String& expectedName);
+    java::ArrayList<_StepEntity*> loopsOf(_StepEntity* face);
+    java::ArrayList<_StepEntity*> orientedEdgesOf(_StepEntity* loop);
+    static int edgeCurveId(_StepEntity* orientedEdge);
+    void collectEdgeCurveEndpoints(const java::ArrayList<_StepEntity*>& faces);
 
     void pass1CreateVertices(PolyhedralBoundedSolid* solid);
-    java::ArrayList<int> collectAllVertexPointIds();
+    void createVertex(PolyhedralBoundedSolid* solid, int vpId);
     Vector3Dd resolveVertexPosition(int vpId);
     double detectLengthUnitScale();
     static double siPrefixToScale(const java::String& prefix);
 
     void pass2CreateFacesAndHalfEdges(PolyhedralBoundedSolid* solid,
-                                      const java::ArrayList<int>& faceIds);
-    bool parseFaceSameSense(_StepEntity* faceEntity);
-    void buildLoopsForFace(_PolyhedralBoundedSolidFace* face,
-                           _StepEntity* faceEntity,
-                           bool faceSameSense);
+                                      const java::ArrayList<_StepEntity*>& faces);
+    static bool parseFaceSameSense(_StepEntity* faceEntity);
     void buildLoop(_PolyhedralBoundedSolidFace* face,
                    _StepEntity* loopEntity,
                    bool faceSameSense);
@@ -139,7 +136,6 @@ private:
     void pass3WireEdges(PolyhedralBoundedSolid* solid);
     void pass4SetEmanatingHalfEdges();
 
-    void updateMaxIds(PolyhedralBoundedSolid* solid);
     _StepEntity* require(int id, const java::String& expectedName);
 
     _StepSolidBuilder(const _StepSolidBuilder&);

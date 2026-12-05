@@ -65,55 +65,25 @@ protected:
                         PolyhedralBoundedSolid* s);
 
     /**
-    Constructs a vector along the bisector of the sector defined by `he`.
-    Answer to problem [MANT1988].14.1.
-
-    Current implementation assumes the following interpretation:
-    Given a vertex of interest `he.startingVertex`, one can measure the angle
-    of incidence of loop `he.parentLoop` on vertex of interest by measuring the
-    angle between the halfedges `he` (direction `a`) and `he.previous`
-    (direction `b`).  The bisector vector is the one having its tail on the
-    vertex of interest position `he.startingVertex.position` and its end
-    pointing in the middle of `a` and `b` directions.
-
-    \todo : check current assumptions!
-
-    This protected method is here for exclusive use of subclasses
-    `_PolyhedralBoundedSolidSplitter` and `_PolyhedralBoundedSolidSetOperator`.
-    */
-    static Vector3Dd bisector(_PolyhedralBoundedSolidHalfEdge* he);
-
-    /**
     Following section [MANT1988].14.7.2. and program [MANT1988].14.10.
     */
     static void join(_PolyhedralBoundedSolidHalfEdge* h1,
                      _PolyhedralBoundedSolidHalfEdge* h2, bool withDebug);
 
     /**
-    This method checks whether the edges `he.previous().parentEdge` and
-    `he.parentEdge` make a convex (less than 180 degrees) or concave
-    (larger than 180 degrees) angle. In the first case the method returns
-    `false` and `true` for the second case.
-    This is an answer to problem [MANT1988].13.6.
-    Current implementation intentionally follows the legacy boolean-kernel
-    predicate: the sector is wide when the cross product of its two boundary
-    vectors is degenerate or points opposite to the parent face normal.
-
-    PRE: Parent solid should be previously validated to contain correct
-    face equations.
-
-    This protected method is here for exclusive use of subclasses
-    `_PolyhedralBoundedSolidSplitter` and `_PolyhedralBoundedSolidSetOperator`.
+    C++ port note: a point as Java's `Vector3Dd.toString()` gives it, for
+    the messages.
     */
-    static bool checkWideness(_PolyhedralBoundedSolidHalfEdge* he);
+    static java::String positionText(const Vector3Dd& point);
 
 private:
     /**
-    The outer loop of a face as `clearRingSide` needs it: its vertices in
+    The outer loop of a face as `_RingSideTest` needs it: its vertices in
     order and the coordinate dropped to project it. Built once per face, so
     that testing many rings against the same division walks the loop and
     computes the plane once (performance.md P-04). The answers are those of
-    `outerLoopClearance` and `outerLoopParityContains`.
+    `outerLoopParityContains`, and the distance from a point to the outer
+    loop (3D segments).
     */
     class _OuterLoopShadow
     {
@@ -137,7 +107,8 @@ private:
     };
 
     /**
-    `clearRingSide` for many rings of the same division: the two outer
+    Side of a face division on which a ring clearly lies, for many rings of
+    the same division: the two outer
     loops and the tolerance are prepared once. Moving a ring from one face
     to the other does not change their outer loops, so one instance serves
     a whole pass over the rings.
@@ -165,11 +136,6 @@ private:
     static void laringmv(_PolyhedralBoundedSolidFace* f1,
                          _PolyhedralBoundedSolidFace* f2,
                          _PolyhedralBoundedSolidLoop* keep);
-    static int clearRingSide(_PolyhedralBoundedSolidFace* f1,
-                             _PolyhedralBoundedSolidFace* f2,
-                             _PolyhedralBoundedSolidLoop* l);
-    static double outerLoopClearance(_PolyhedralBoundedSolidFace* f,
-                                     const Vector3Dd& point);
     static _PolyhedralBoundedSolidLoop* holeLeftByDividedRing(
         _PolyhedralBoundedSolidFace* oldf,
         _PolyhedralBoundedSolidFace* newf,

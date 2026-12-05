@@ -2,13 +2,16 @@
 #define ___SET_OPERATION_CONTEXT__
 
 #include "java/util/ArrayList.h"
+#include "java/util/HashMap.h"
 
 #include "vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/booleans/classification/_PolyhedralBoundedSolidSetOperatorVertexFace.h"
 #include "vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/booleans/classification/_PolyhedralBoundedSolidSetOperatorVertexVertex.h"
-#include "vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/booleans/topology/_PolyhedralBoundedSolidSetNullEdgesConnector.h"
-#include "vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/booleans/topology/_PolyhedralBoundedSolidSetOperatorNullEdge.h"
 
+class Vector3Dd;
+class _PolyhedralBoundedSolidEdge;
 class _PolyhedralBoundedSolidFace;
+class _PolyhedralBoundedSolidVertex;
+class _SetOperationCurveRay;
 
 /**
 Per-invocation mutable state for one boolean set-operation: the Mantyla
@@ -25,6 +28,9 @@ C++ counterpart of Java's `_SetOperationContext`.
 */
 class _SetOperationContext {
 public:
+    /** Part of the usual reach with which contacts are looked for. */
+    double reachFactor;
+
     /** Following variable `sonvv` from program [MANT1988].15.1. */
     java::ArrayList<_PolyhedralBoundedSolidSetOperatorVertexVertex> sonvv;
 
@@ -35,10 +41,10 @@ public:
     java::ArrayList<_PolyhedralBoundedSolidSetOperatorVertexFace> sonvb;
 
     /** Following variable `sonea` from program [MANT1988].15.1. */
-    java::ArrayList<_PolyhedralBoundedSolidSetOperatorNullEdge> sonea;
+    java::ArrayList<_PolyhedralBoundedSolidEdge*> sonea;
 
     /** Following variable `soneb` from program [MANT1988].15.1. */
-    java::ArrayList<_PolyhedralBoundedSolidSetOperatorNullEdge> soneb;
+    java::ArrayList<_PolyhedralBoundedSolidEdge*> soneb;
 
     /** Following variable `sonfa` from program [MANT1988].15.1. */
     java::ArrayList<_PolyhedralBoundedSolidFace*> sonfa;
@@ -46,8 +52,28 @@ public:
     /** Following variable `sonfb` from program [MANT1988].15.1. */
     java::ArrayList<_PolyhedralBoundedSolidFace*> sonfb;
 
-    /** Pair indices of the null faces, as the connect stage matched them. */
-    _PolyhedralBoundedSolidSetNullEdgesConnector::ConnectResult connected;
+    /** Rays of the intersection curve: 2 i and 2 i + 1 are those of the null
+    edges `sonea[i]` and `soneb[i]`. */
+    java::ArrayList<_SetOperationCurveRay*> rays;
+
+    /** Side of the other solid for every vertex at the ends of a null edge. */
+    java::HashMap<_PolyhedralBoundedSolidVertex*, bool> insideByVertex;
+
+    explicit _SetOperationContext(double reachFactor);
+    ~_SetOperationContext();
+
+    /**
+    C++ port note: creates a ray that lives as long as this context (Java
+    leaves the rays to the garbage collector).
+    */
+    _SetOperationCurveRay* newRay(const Vector3Dd& position,
+        const Vector3Dd& direction);
+
+private:
+    java::ArrayList<_SetOperationCurveRay*> ownedRays;
+
+    _SetOperationContext(const _SetOperationContext& other);
+    _SetOperationContext& operator=(const _SetOperationContext& other);
 };
 
 #endif

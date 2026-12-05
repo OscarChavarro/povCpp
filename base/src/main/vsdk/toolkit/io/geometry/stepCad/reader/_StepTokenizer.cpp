@@ -95,9 +95,9 @@ void _StepTokenizer::parseDataSection(const java::String& section,
 }
 
 /**
-Splits the DATA section text into individual entity strings by
-scanning for the `;` terminator at depth 0 (not inside string
-literals or aggregate parentheses).
+Splits the DATA section text into individual entity strings at the `;`
+terminators that are at depth 0 (not inside string literals or
+aggregate parentheses). Text after the last terminator is dropped.
 */
 java::ArrayList<java::String> _StepTokenizer::splitEntities(
     const java::String& text)
@@ -105,12 +105,31 @@ java::ArrayList<java::String> _StepTokenizer::splitEntities(
     java::ArrayList<java::String> entities;
     const char* chars = text.c_str();
     int len = text.length();
+    int start = 0;
+    int end;
+    for ( end = topLevelIndexOf(chars, len, start, ';'); end >= 0;
+          end = topLevelIndexOf(chars, len, start, ';') ) {
+        entities.add(substringOf(chars, start, end));
+        start = end + 1;
+    }
+    return entities;
+}
+
+/**
+Index of the first `stop` character from `from` on that is outside
+string literals and at parenthesis depth 0, counting from `from`, or -1.
+A `)` stop is found when it closes the depth back to 0, so from an
+opening parenthesis this finds its matching close. A quote inside a
+string literal is written twice (`''`).
+C++ port: takes the characters and their length (Java: the `String`).
+*/
+int _StepTokenizer::topLevelIndexOf(const char* chars, int len, int from,
+                                    char stop)
+{
     int depth = 0;
     bool inString = false;
-    int entityStart = 0;
-
     int i;
-    for ( i = 0; i < len; i++ ) {
+    for ( i = from; i < len; i++ ) {
         char c = chars[i];
         if ( inString ) {
             if ( c == '\'' ) {
@@ -121,8 +140,9 @@ java::ArrayList<java::String> _StepTokenizer::splitEntities(
                     inString = false;
                 }
             }
+            continue;
         }
-        else if ( c == '\'' ) {
+        if ( c == '\'' ) {
             inString = true;
         }
         else if ( c == '(' ) {
@@ -131,12 +151,11 @@ java::ArrayList<java::String> _StepTokenizer::splitEntities(
         else if ( c == ')' ) {
             depth--;
         }
-        else if ( c == ';' && depth == 0 ) {
-            entities.add(substringOf(chars, entityStart, i));
-            entityStart = i + 1;
+        if ( c == stop && depth == 0 ) {
+            return i;
         }
     }
-    return entities;
+    return -1;
 }
 
 /**
@@ -177,7 +196,8 @@ _StepEntity* _StepTokenizer::parseEntityString(const java::String& raw)
     }
 
     java::String name = body.substring(0, parenOpen).trim().toUpperCase();
-    int parenClose = lastTopLevelClose(body, parenOpen);
+    int parenClose =
+        topLevelIndexOf(body.c_str(), body.length(), parenOpen, ')');
     if ( parenClose < 0 ) {
         return nullptr;
     }
@@ -185,45 +205,6 @@ _StepEntity* _StepTokenizer::parseEntityString(const java::String& raw)
     java::ArrayList<java::String> params = splitTopLevelParams(paramsText);
 
     return new _StepEntity(id, name, params);
-}
-
-/**
-Finds the matching top-level closing parenthesis for the opening
-parenthesis at `openPos` in `text`.
-*/
-int _StepTokenizer::lastTopLevelClose(const java::String& text, int openPos)
-{
-    int depth = 0;
-    bool inString = false;
-    const char* chars = text.c_str();
-    int len = text.length();
-    int i;
-    for ( i = openPos; i < len; i++ ) {
-        char c = chars[i];
-        if ( inString ) {
-            if ( c == '\'' ) {
-                if ( i + 1 < len && chars[i + 1] == '\'' ) {
-                    i++;
-                }
-                else {
-                    inString = false;
-                }
-            }
-        }
-        else if ( c == '\'' ) {
-            inString = true;
-        }
-        else if ( c == '(' ) {
-            depth++;
-        }
-        else if ( c == ')' ) {
-            depth--;
-            if ( depth == 0 ) {
-                return i;
-            }
-        }
-    }
-    return -1;
 }
 
 /**
@@ -236,40 +217,16 @@ java::ArrayList<java::String> _StepTokenizer::splitTopLevelParams(
     const java::String& text)
 {
     java::ArrayList<java::String> params;
-    int depth = 0;
-    bool inString = false;
-    int tokenStart = 0;
     const char* chars = text.c_str();
     int len = text.length();
-    int i;
-
-    for ( i = 0; i < len; i++ ) {
-        char c = chars[i];
-        if ( inString ) {
-            if ( c == '\'' ) {
-                if ( i + 1 < len && chars[i + 1] == '\'' ) {
-                    i++;
-                }
-                else {
-                    inString = false;
-                }
-            }
-        }
-        else if ( c == '\'' ) {
-            inString = true;
-        }
-        else if ( c == '(' ) {
-            depth++;
-        }
-        else if ( c == ')' ) {
-            depth--;
-        }
-        else if ( c == ',' && depth == 0 ) {
-            params.add(substringOf(chars, tokenStart, i).trim());
-            tokenStart = i + 1;
-        }
+    int start = 0;
+    int end;
+    for ( end = topLevelIndexOf(chars, len, start, ','); end >= 0;
+          end = topLevelIndexOf(chars, len, start, ',') ) {
+        params.add(substringOf(chars, start, end).trim());
+        start = end + 1;
     }
-    java::String last = text.substring(tokenStart).trim();
+    java::String last = text.substring(start).trim();
     if ( !last.isEmpty() ) {
         params.add(last);
     }
@@ -300,7 +257,7 @@ java::ArrayList<java::String> _StepTokenizer::parseAggregate(
             java::String("Expected aggregate token starting with '(', got: '")
             + token + "'");
     }
-    int close = lastTopLevelClose(t, 0);
+    int close = topLevelIndexOf(t.c_str(), t.length(), 0, ')');
     if ( close < 0 ) {
         throw java::IllegalArgumentException(
             java::String("Unterminated aggregate: '") + token + "'");

@@ -69,5 +69,4 @@ bool _Polygon2DWA::areCollinearAndOposite2DVectors(const Vertex2D& vEndA, const 
 
 void _Polygon2DWA::addVertex(double x, double y, double r, double g, double b) { currentLoop->addVertex(x,y,r,g,b); }
 void _Polygon2DWA::addVertex(double x, double y) { currentLoop->addVertex(x,y); }
-void _Polygon2DWA::pushVertex(double x, double y) { currentLoop->pushVertex(x,y); }
 void _Polygon2DWA::nextLoop() { currentLoop = new _Polygon2DContourWA(); loops.add(currentLoop); }

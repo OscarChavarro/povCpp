@@ -2,6 +2,7 @@
 #define __WIDGET_MENU__
 
 #include "java/util/ArrayList.h"
+#include "java/util/ArrayList.txx"
 #include "vsdk/toolkit/gui/widget/WidgetMenuElement.h"
 
 /**

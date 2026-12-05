@@ -73,12 +73,6 @@ public:
     ~_ParametricBiCubicPatchIntersector();
 
     /**
-    @return the number of de Casteljau subdivision levels used for the
-    leaves of the bounding sphere tree
-    */
-    int getSubdivisionDepth() const;
-
-    /**
     @param i control point index on the s (u) direction, in [0, 3]
     @param j control point index on the t (v) direction, in [0, 3]
     @return the Bezier control point (i, j) equivalent to current patch

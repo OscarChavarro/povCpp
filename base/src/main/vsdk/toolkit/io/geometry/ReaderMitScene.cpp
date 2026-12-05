@@ -180,6 +180,44 @@ static java::String trimLine(const java::String& in)
     return in.substring(a, a + (b - a));
 }
 
+/**
+Owner of what an import has open: the scene file, the current material, the
+open blocks and the body that is being placed. It releases them when the import
+ends, also when an exception leaves it. A pointer is null when there is nothing
+to release.
+*/
+class MitSceneImportResources {
+  private:
+    FILE*& file;
+    SimpleMaterial*& currentMaterial;
+    CsgBody*& csgBody;
+    PolynomialSurface*& polynomial;
+    BlobSolid*& blob;
+    SimpleBody*& unplacedBody;
+
+  public:
+    MitSceneImportResources(FILE*& file, SimpleMaterial*& currentMaterial,
+        CsgBody*& csgBody, PolynomialSurface*& polynomial, BlobSolid*& blob,
+        SimpleBody*& unplacedBody)
+        : file(file), currentMaterial(currentMaterial), csgBody(csgBody),
+          polynomial(polynomial), blob(blob), unplacedBody(unplacedBody)
+    {
+    }
+
+    MitSceneImportResources(const MitSceneImportResources&) = delete;
+    MitSceneImportResources& operator=(const MitSceneImportResources&) = delete;
+
+    ~MitSceneImportResources()
+    {
+        fclose(file);
+        delete currentMaterial;
+        delete csgBody;
+        delete polynomial;
+        delete blob;
+        delete unplacedBody;
+    }
+};
+
 void ReaderMitScene::importEnvironment(const char* fileName, SimpleScene* outScene)
 {
     if ( outScene == 0 ) {
@@ -236,12 +274,11 @@ void ReaderMitScene::importEnvironment(const char* fileName, SimpleScene* outSce
     // Pending placement of the next primitive or outermost csg block.
     bool hasPlacement = false;
     Matrix4x4d placement;
-    auto fail = [&](const char* message) {
-        fclose(file);
-        delete currentMaterial;
-        delete csgBody;
-        delete polynomial;
-        delete blob;
+    // Body that is in no scene and no csg block yet.
+    SimpleBody* unplacedBody = nullptr;
+    MitSceneImportResources resources(file, currentMaterial, csgBody, polynomial, blob,
+        unplacedBody);
+    auto fail = [](const char* message) {
         throw VSDKFatalException(message);
     };
     // Strips the quotes around a file name.
@@ -259,8 +296,10 @@ void ReaderMitScene::importEnvironment(const char* fileName, SimpleScene* outSce
     };
     // Every primitive takes the current rotation, texture and normal map.
     auto attach = [&](SimpleBody* body) {
+        unplacedBody = body;
         dressBody(body);
-        if (!place(body)) { delete body; fail("ReaderMitScene: transform is not an invertible affine map"); }
+        if (!place(body)) fail("ReaderMitScene: transform is not an invertible affine map");
+        unplacedBody = nullptr;
         if (csgBody == nullptr) { outScene->addBody(body); return; }
         if (!csgBody->addLeaf((long int)csgNodes.get(csgNodes.size()-1), body))
             fail("ReaderMitScene: invalid csg operand");
@@ -445,16 +484,12 @@ void ReaderMitScene::importEnvironment(const char* fileName, SimpleScene* outSce
             double x, y, z;
             if (sscanf(javaLine.c_str(), "%*s %lf %lf %lf", &x, &y, &z) != 3 ||
                 !triangleGroup.addVertex(Vector3Dd(x,y,z))) {
-                fclose(file);
-                delete currentMaterial;
-                throw VSDKFatalException("ReaderMitScene: invalid triangle vertex");
+                fail("ReaderMitScene: invalid triangle vertex");
             }
         }
         else if ( cmd.equals("f") && inTriangles ) {
             if (!triangleGroup.addFace(javaLine.c_str() + 1)) {
-                fclose(file);
-                delete currentMaterial;
-                throw VSDKFatalException("ReaderMitScene: invalid triangle face");
+                fail("ReaderMitScene: invalid triangle face");
             }
         }
         else if ( cmd.equals("end") && inTriangles ) {
@@ -577,8 +612,7 @@ void ReaderMitScene::importEnvironment(const char* fileName, SimpleScene* outSce
                 !java::Double::isFinite(xmin) || !java::Double::isFinite(ymin) || !java::Double::isFinite(zmin) ||
                 !java::Double::isFinite(xmax) || !java::Double::isFinite(ymax) || !java::Double::isFinite(zmax) ||
                 xmin >= xmax || ymin >= ymax || zmin >= zmax) {
-                delete currentMaterial; fclose(file);
-                throw VSDKFatalException("ReaderMitScene: box requires ordered minimum and maximum corners");
+                fail("ReaderMitScene: box requires ordered minimum and maximum corners");
             }
             SimpleBody* b = new SimpleBody();
             b->setGeometry(new Box(Vector3Dd(xmin,ymin,zmin), Vector3Dd(xmax,ymax,zmax)));
@@ -591,8 +625,7 @@ void ReaderMitScene::importEnvironment(const char* fileName, SimpleScene* outSce
                 !java::Double::isFinite(a) || !java::Double::isFinite(b) ||
                 !java::Double::isFinite(c) || !java::Double::isFinite(d) ||
                 (a == 0 && b == 0 && c == 0)) {
-                delete currentMaterial; fclose(file);
-                throw VSDKFatalException("ReaderMitScene: halfspace requires a nonzero normal and constant");
+                fail("ReaderMitScene: halfspace requires a nonzero normal and constant");
             }
             SimpleBody* body = new SimpleBody();
             body->setGeometry(new PlanarHalfSpace(a,b,c,d));
@@ -603,9 +636,7 @@ void ReaderMitScene::importEnvironment(const char* fileName, SimpleScene* outSce
             double xx, yy, zz, xy, xz, yz, x, y, z, c;
             if (sscanf(javaLine.c_str(), "%*s %lf %lf %lf %lf %lf %lf %lf %lf %lf %lf",
                     &xx, &yy, &zz, &xy, &xz, &yz, &x, &y, &z, &c) != 10) {
-                delete currentMaterial;
-                fclose(file);
-                throw VSDKFatalException("ReaderMitScene: quadric requires ten coefficients");
+                fail("ReaderMitScene: quadric requires ten coefficients");
             }
             SimpleBody* b = new SimpleBody();
             b->setGeometry(new QuadricSurface(Vector3Dd(xx,yy,zz), Vector3Dd(xy,xz,yz),
@@ -860,11 +891,7 @@ void ReaderMitScene::importEnvironment(const char* fileName, SimpleScene* outSce
     if (inPatch) fail("ReaderMitScene: unterminated patch block");
     if (hasPlacement) fail("ReaderMitScene: transform must be followed by a primitive");
     if (csgBody) fail("ReaderMitScene: unterminated csg block");
-    fclose(file);
-    if (inTriangles || inQuads) {
-        delete currentMaterial;
-        throw VSDKFatalException("ReaderMitScene: unterminated mesh block");
-    }
+    if (inTriangles || inQuads) fail("ReaderMitScene: unterminated mesh block");
 
     if ( hasEye ) {
         camera->setPosition(eye);
@@ -887,6 +914,4 @@ void ReaderMitScene::importEnvironment(const char* fileName, SimpleScene* outSce
     else {
         camera->updateVectors();
     }
-
-    delete currentMaterial;
 }
