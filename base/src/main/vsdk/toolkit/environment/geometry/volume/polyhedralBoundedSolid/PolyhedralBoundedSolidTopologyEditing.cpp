@@ -1002,11 +1002,16 @@ void PolyhedralBoundedSolidTopologyEditing::maximizeFaces(PolyhedralBoundedSolid
 
         outerloophe = face->boundariesList.get(0)->boundaryStartHalfEdge;
 
-        for ( j = 1; j < face->boundariesList.size(); j++ ) {
+        // Backwards, because each ring found is removed from the list
+        for ( j = face->boundariesList.size() - 1; j >= 1; j-- ) {
             _PolyhedralBoundedSolidLoop* loop;
 
             loop = face->boundariesList.get(j);
             he = loop->boundaryStartHalfEdge;
+            if ( he == 0 ) {
+                throw VSDKFatalException(
+                    "maximizeFaces: Inconsistent model! Ring without half-edges. Check.");
+            }
             if ( he->parentEdge == 0 ||
                  loop->halfEdgesList.size() == 1 ) {
                 // Kill ring

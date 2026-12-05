@@ -7,6 +7,8 @@ class QuarticSolver {
     static constexpr double FUDGE_FACTOR1 = 1.0e11;
     static constexpr double FUDGE_FACTOR2 = -1.0e-5;
     static constexpr double FUDGE_FACTOR3 = 1.0e-7;
+    /** A double root can have a negative discriminant by rounding. */
+    static constexpr double DOUBLE_ROOT_TOLERANCE = 1.0e-13;
     static int hasDifficultCoefficients(int n, const double *coefficients);
 
   public:

@@ -22,19 +22,19 @@ void _IncrementalSegmentInserter::updateLowerNeighbourLinksAfterSplit(
     int splitTrapIndex, int originalUpperTrapIndex) {
     int tmpDownIndex;
 
-    if (((tmpDownIndex = _Construct::trapezoids.get(splitTrapIndex)->lowerLeftTrapezoidIndex) > 0) &&
-        (_Construct::trapezoids.get(tmpDownIndex)->upperLeftTrapezoidIndex == originalUpperTrapIndex))
-        _Construct::trapezoids.get(tmpDownIndex)->upperLeftTrapezoidIndex = splitTrapIndex;
-    if (((tmpDownIndex = _Construct::trapezoids.get(splitTrapIndex)->lowerLeftTrapezoidIndex) > 0) &&
-        (_Construct::trapezoids.get(tmpDownIndex)->upperRightTrapezoidIndex == originalUpperTrapIndex))
-        _Construct::trapezoids.get(tmpDownIndex)->upperRightTrapezoidIndex = splitTrapIndex;
+    if (((tmpDownIndex = _Construct::trapezoidAt(splitTrapIndex)->lowerLeftTrapezoidIndex) > 0) &&
+        (_Construct::trapezoidAt(tmpDownIndex)->upperLeftTrapezoidIndex == originalUpperTrapIndex))
+        _Construct::trapezoidAt(tmpDownIndex)->upperLeftTrapezoidIndex = splitTrapIndex;
+    if (((tmpDownIndex = _Construct::trapezoidAt(splitTrapIndex)->lowerLeftTrapezoidIndex) > 0) &&
+        (_Construct::trapezoidAt(tmpDownIndex)->upperRightTrapezoidIndex == originalUpperTrapIndex))
+        _Construct::trapezoidAt(tmpDownIndex)->upperRightTrapezoidIndex = splitTrapIndex;
 
-    if (((tmpDownIndex = _Construct::trapezoids.get(splitTrapIndex)->lowerRightTrapezoidIndex) > 0) &&
-        (_Construct::trapezoids.get(tmpDownIndex)->upperLeftTrapezoidIndex == originalUpperTrapIndex))
-        _Construct::trapezoids.get(tmpDownIndex)->upperLeftTrapezoidIndex = splitTrapIndex;
-    if (((tmpDownIndex = _Construct::trapezoids.get(splitTrapIndex)->lowerRightTrapezoidIndex) > 0) &&
-        (_Construct::trapezoids.get(tmpDownIndex)->upperRightTrapezoidIndex == originalUpperTrapIndex))
-        _Construct::trapezoids.get(tmpDownIndex)->upperRightTrapezoidIndex = splitTrapIndex;
+    if (((tmpDownIndex = _Construct::trapezoidAt(splitTrapIndex)->lowerRightTrapezoidIndex) > 0) &&
+        (_Construct::trapezoidAt(tmpDownIndex)->upperLeftTrapezoidIndex == originalUpperTrapIndex))
+        _Construct::trapezoidAt(tmpDownIndex)->upperLeftTrapezoidIndex = splitTrapIndex;
+    if (((tmpDownIndex = _Construct::trapezoidAt(splitTrapIndex)->lowerRightTrapezoidIndex) > 0) &&
+        (_Construct::trapezoidAt(tmpDownIndex)->upperRightTrapezoidIndex == originalUpperTrapIndex))
+        _Construct::trapezoidAt(tmpDownIndex)->upperRightTrapezoidIndex = splitTrapIndex;
 }
 
 int _IncrementalSegmentInserter::splitTrapezoidAtEndpoint(int segmentIndex,
@@ -53,24 +53,24 @@ int _IncrementalSegmentInserter::splitTrapezoidAtEndpoint(int segmentIndex,
         return -1;
 
     _Construct::trapezoids.get(splitTrapIndex) = new _TriangulationTrapezoid();
-    _Construct::trapezoids.get(splitTrapIndex)->status = ST_VALID;
-    (*_Construct::trapezoids.get(splitTrapIndex)) = (*_Construct::trapezoids.get(upperTrapezoid));
+    _Construct::trapezoidAt(splitTrapIndex)->status = ST_VALID;
+    (*_Construct::trapezoidAt(splitTrapIndex)) = (*_Construct::trapezoidAt(upperTrapezoid));
 
-    _Construct::trapezoids.get(upperTrapezoid)->lowerPoint.y = _Construct::trapezoids.get(splitTrapIndex)->upperPoint.y =
+    _Construct::trapezoidAt(upperTrapezoid)->lowerPoint.y = _Construct::trapezoidAt(splitTrapIndex)->upperPoint.y =
         endpoint->y;
-    _Construct::trapezoids.get(upperTrapezoid)->lowerPoint.x = _Construct::trapezoids.get(splitTrapIndex)->upperPoint.x =
+    _Construct::trapezoidAt(upperTrapezoid)->lowerPoint.x = _Construct::trapezoidAt(splitTrapIndex)->upperPoint.x =
         endpoint->x;
 
-    _Construct::trapezoids.get(upperTrapezoid)->lowerLeftTrapezoidIndex = splitTrapIndex;
-    _Construct::trapezoids.get(upperTrapezoid)->lowerRightTrapezoidIndex = 0;
-    _Construct::trapezoids.get(splitTrapIndex)->upperLeftTrapezoidIndex = upperTrapezoid;
-    _Construct::trapezoids.get(splitTrapIndex)->upperRightTrapezoidIndex = 0;
+    _Construct::trapezoidAt(upperTrapezoid)->lowerLeftTrapezoidIndex = splitTrapIndex;
+    _Construct::trapezoidAt(upperTrapezoid)->lowerRightTrapezoidIndex = 0;
+    _Construct::trapezoidAt(splitTrapIndex)->upperLeftTrapezoidIndex = upperTrapezoid;
+    _Construct::trapezoidAt(splitTrapIndex)->upperRightTrapezoidIndex = 0;
 
     updateLowerNeighbourLinksAfterSplit(splitTrapIndex, upperTrapezoid);
 
     upperSinkNode = _Construct::allocateQueryNode();
     lowerSinkNode = _Construct::allocateQueryNode();
-    querySplitNode = _Construct::trapezoids.get(upperTrapezoid)->sinkNode;
+    querySplitNode = _Construct::trapezoidAt(upperTrapezoid)->sinkNode;
 
     querySplitNode->queryNodeType = T_Y;
     querySplitNode->splitPoint = *endpoint;
@@ -86,8 +86,8 @@ int _IncrementalSegmentInserter::splitTrapezoidAtEndpoint(int segmentIndex,
     lowerSinkNode->trapezoidIndex = splitTrapIndex;
     lowerSinkNode->parent = querySplitNode;
 
-    _Construct::trapezoids.get(upperTrapezoid)->sinkNode = upperSinkNode;
-    _Construct::trapezoids.get(splitTrapIndex)->sinkNode = lowerSinkNode;
+    _Construct::trapezoidAt(upperTrapezoid)->sinkNode = upperSinkNode;
+    _Construct::trapezoidAt(splitTrapIndex)->sinkNode = lowerSinkNode;
 
     // Preserve original contract from pre-refactor code:
     // - first endpoint insertion returns the new lower trapezoid (tl)
@@ -110,48 +110,6 @@ int _IncrementalSegmentInserter::locateOrInsertEndpointTrapezoid(
 
     wasEndpointInserted = true;
     return splitTrapezoidAtEndpoint(segmentIndex, segment, useFirstEndpoint);
-}
-
-bool
-_IncrementalSegmentInserter::isLeftOf(int segmentIndex, Vector2Dd *queryPoint) {
-    // [SEID1991].3 X-node decision primitive: point vs segment sided-ness.
-    _TriangulationSegment *s = &_Construct::segments.get(segmentIndex);
-    double area;
-
-    if (_Construct::greaterThan(&s->endPoint, &s->startPoint)) /* segments. going upwards */
-    {
-        if (_Construct::fpEqual(s->endPoint.y, queryPoint->y)) {
-            if (queryPoint->x < s->endPoint.x)
-                area = 1.0;
-            else
-                area = -1.0;
-        } else if (_Construct::fpEqual(s->startPoint.y, queryPoint->y)) {
-            if (queryPoint->x < s->startPoint.x)
-                area = 1.0;
-            else
-                area = -1.0;
-        } else
-            area = _Construct::cross(s->startPoint, s->endPoint, (*queryPoint));
-    } else /* v0 > v1 */
-    {
-        if (_Construct::fpEqual(s->endPoint.y, queryPoint->y)) {
-            if (queryPoint->x < s->endPoint.x)
-                area = 1.0;
-            else
-                area = -1.0;
-        } else if (_Construct::fpEqual(s->startPoint.y, queryPoint->y)) {
-            if (queryPoint->x < s->startPoint.x)
-                area = 1.0;
-            else
-                area = -1.0;
-        } else
-            area = _Construct::cross(s->endPoint, s->startPoint, (*queryPoint));
-    }
-
-    if (area > 0.0)
-        return true;
-    else
-        return false;
 }
 
 /* Returns true if the corresponding endpoint of the given segment is */
@@ -181,49 +139,49 @@ _IncrementalSegmentInserter::mergeTrapezoids(int segmentIndex, int tfirst, int t
 
     /* First merge polys on the LHS */
     t = tfirst;
-    while ((t > 0) && _Construct::greaterThanEqualTo(&_Construct::trapezoids.get(t)->lowerPoint, &_Construct::trapezoids.get(tlast)->lowerPoint)) {
+    while ((t > 0) && _Construct::greaterThanEqualTo(&_Construct::trapezoidAt(t)->lowerPoint, &_Construct::trapezoidAt(tlast)->lowerPoint)) {
         if (side == S_LEFT)
-            cond = ((((tnext = _Construct::trapezoids.get(t)->lowerLeftTrapezoidIndex) > 0) &&
-                     (_Construct::trapezoids.get(tnext)->rightSegmentIndex == segmentIndex)) ||
-                    (((tnext = _Construct::trapezoids.get(t)->lowerRightTrapezoidIndex) > 0) &&
-                     (_Construct::trapezoids.get(tnext)->rightSegmentIndex == segmentIndex)));
+            cond = ((((tnext = _Construct::trapezoidAt(t)->lowerLeftTrapezoidIndex) > 0) &&
+                     (_Construct::trapezoidAt(tnext)->rightSegmentIndex == segmentIndex)) ||
+                    (((tnext = _Construct::trapezoidAt(t)->lowerRightTrapezoidIndex) > 0) &&
+                     (_Construct::trapezoidAt(tnext)->rightSegmentIndex == segmentIndex)));
         else
-            cond = ((((tnext = _Construct::trapezoids.get(t)->lowerLeftTrapezoidIndex) > 0) &&
-                     (_Construct::trapezoids.get(tnext)->leftSegmentIndex == segmentIndex)) ||
-                    (((tnext = _Construct::trapezoids.get(t)->lowerRightTrapezoidIndex) > 0) &&
-                     (_Construct::trapezoids.get(tnext)->leftSegmentIndex == segmentIndex)));
+            cond = ((((tnext = _Construct::trapezoidAt(t)->lowerLeftTrapezoidIndex) > 0) &&
+                     (_Construct::trapezoidAt(tnext)->leftSegmentIndex == segmentIndex)) ||
+                    (((tnext = _Construct::trapezoidAt(t)->lowerRightTrapezoidIndex) > 0) &&
+                     (_Construct::trapezoidAt(tnext)->leftSegmentIndex == segmentIndex)));
 
         if (cond) {
-            if ((_Construct::trapezoids.get(t)->leftSegmentIndex == _Construct::trapezoids.get(tnext)->leftSegmentIndex) &&
-                (_Construct::trapezoids.get(t)->rightSegmentIndex == _Construct::trapezoids.get(tnext)->rightSegmentIndex)) /* good neighbours */
+            if ((_Construct::trapezoidAt(t)->leftSegmentIndex == _Construct::trapezoidAt(tnext)->leftSegmentIndex) &&
+                (_Construct::trapezoidAt(t)->rightSegmentIndex == _Construct::trapezoidAt(tnext)->rightSegmentIndex)) /* good neighbours */
             {                                     /* merge them */
                 /* Use the upper node as the new node i.e. t */
 
-                ptnext = _Construct::trapezoids.get(tnext)->sinkNode->parent;
+                ptnext = _Construct::trapezoidAt(tnext)->sinkNode->parent;
 
-                if ( ptnext->leftChild == _Construct::trapezoids.get(tnext)->sinkNode)
-                    ptnext->leftChild = _Construct::trapezoids.get(t)->sinkNode;
+                if ( ptnext->leftChild == _Construct::trapezoidAt(tnext)->sinkNode)
+                    ptnext->leftChild = _Construct::trapezoidAt(t)->sinkNode;
                 else
-                    ptnext->rightChild = _Construct::trapezoids.get(t)->sinkNode; /* redirect parent */
+                    ptnext->rightChild = _Construct::trapezoidAt(t)->sinkNode; /* redirect parent */
 
                 /* Change the upper neighbours of the lower trapezoids */
 
-                if ((_Construct::trapezoids.get(t)->lowerLeftTrapezoidIndex = _Construct::trapezoids.get(tnext)->lowerLeftTrapezoidIndex) > 0) {
-                    if ( _Construct::trapezoids.get(_Construct::trapezoids.get(t)->lowerLeftTrapezoidIndex)->upperLeftTrapezoidIndex == tnext)
-                        _Construct::trapezoids.get(_Construct::trapezoids.get(t)->lowerLeftTrapezoidIndex)->upperLeftTrapezoidIndex = t;
-                    else if ( _Construct::trapezoids.get(_Construct::trapezoids.get(t)->lowerLeftTrapezoidIndex)->upperRightTrapezoidIndex == tnext)
-                            _Construct::trapezoids.get(_Construct::trapezoids.get(t)->lowerLeftTrapezoidIndex)->upperRightTrapezoidIndex = t;
+                if ((_Construct::trapezoidAt(t)->lowerLeftTrapezoidIndex = _Construct::trapezoidAt(tnext)->lowerLeftTrapezoidIndex) > 0) {
+                    if ( _Construct::trapezoidAt(_Construct::trapezoidAt(t)->lowerLeftTrapezoidIndex)->upperLeftTrapezoidIndex == tnext)
+                        _Construct::trapezoidAt(_Construct::trapezoidAt(t)->lowerLeftTrapezoidIndex)->upperLeftTrapezoidIndex = t;
+                    else if ( _Construct::trapezoidAt(_Construct::trapezoidAt(t)->lowerLeftTrapezoidIndex)->upperRightTrapezoidIndex == tnext)
+                            _Construct::trapezoidAt(_Construct::trapezoidAt(t)->lowerLeftTrapezoidIndex)->upperRightTrapezoidIndex = t;
                 }
 
-                if ((_Construct::trapezoids.get(t)->lowerRightTrapezoidIndex = _Construct::trapezoids.get(tnext)->lowerRightTrapezoidIndex) > 0) {
-                    if ( _Construct::trapezoids.get(_Construct::trapezoids.get(t)->lowerRightTrapezoidIndex)->upperLeftTrapezoidIndex == tnext)
-                        _Construct::trapezoids.get(_Construct::trapezoids.get(t)->lowerRightTrapezoidIndex)->upperLeftTrapezoidIndex = t;
-                    else if ( _Construct::trapezoids.get(_Construct::trapezoids.get(t)->lowerRightTrapezoidIndex)->upperRightTrapezoidIndex == tnext)
-                            _Construct::trapezoids.get(_Construct::trapezoids.get(t)->lowerRightTrapezoidIndex)->upperRightTrapezoidIndex = t;
+                if ((_Construct::trapezoidAt(t)->lowerRightTrapezoidIndex = _Construct::trapezoidAt(tnext)->lowerRightTrapezoidIndex) > 0) {
+                    if ( _Construct::trapezoidAt(_Construct::trapezoidAt(t)->lowerRightTrapezoidIndex)->upperLeftTrapezoidIndex == tnext)
+                        _Construct::trapezoidAt(_Construct::trapezoidAt(t)->lowerRightTrapezoidIndex)->upperLeftTrapezoidIndex = t;
+                    else if ( _Construct::trapezoidAt(_Construct::trapezoidAt(t)->lowerRightTrapezoidIndex)->upperRightTrapezoidIndex == tnext)
+                            _Construct::trapezoidAt(_Construct::trapezoidAt(t)->lowerRightTrapezoidIndex)->upperRightTrapezoidIndex = t;
                 }
 
-                _Construct::trapezoids.get(t)->lowerPoint = _Construct::trapezoids.get(tnext)->lowerPoint;
-                _Construct::trapezoids.get(tnext)->status = ST_INVALID; /* invalidate the lower */
+                _Construct::trapezoidAt(t)->lowerPoint = _Construct::trapezoidAt(tnext)->lowerPoint;
+                _Construct::trapezoidAt(tnext)->status = ST_INVALID; /* invalidate the lower */
                                                /* trapezium */
             } else                             /* not good neighbours */
                 t = tnext;
@@ -290,12 +248,12 @@ _IncrementalSegmentInserter::addSegment(int segmentIndex) {
 
     t = tfirst; /* topmost trapezoid */
 
-    while ((t > 0) && _Construct::greaterThanEqualTo(&_Construct::trapezoids.get(t)->lowerPoint, &_Construct::trapezoids.get(tlast)->lowerPoint))
+    while ((t > 0) && _Construct::greaterThanEqualTo(&_Construct::trapezoidAt(t)->lowerPoint, &_Construct::trapezoidAt(tlast)->lowerPoint))
     /* traverse from top to bot */
     {
         int savedTrapezoidIndex;
         int savedNewTrapezoidIndex;
-        sk = _Construct::trapezoids.get(t)->sinkNode;
+        sk = _Construct::trapezoidAt(t)->sinkNode;
         i1 = _Construct::allocateQueryNode(); /* left trapezoid sinkNode */
         i2 = _Construct::allocateQueryNode(); /* right trapezoid sinkNode */
 
@@ -314,23 +272,23 @@ _IncrementalSegmentInserter::addSegment(int segmentIndex) {
             return -1;
         _Construct::trapezoids.get(tn) = new _TriangulationTrapezoid();
         i2->trapezoidIndex = tn;
-        _Construct::trapezoids.get(tn)->status = ST_VALID;
+        _Construct::trapezoidAt(tn)->status = ST_VALID;
         i2->parent = sk;
 
         if (t == tfirst)
             tfirstr = tn;
-        if (_Construct::equalTo(&_Construct::trapezoids.get(t)->lowerPoint, &_Construct::trapezoids.get(tlast)->lowerPoint))
+        if (_Construct::equalTo(&_Construct::trapezoidAt(t)->lowerPoint, &_Construct::trapezoidAt(tlast)->lowerPoint))
             tlastr = tn;
 
-        (*_Construct::trapezoids.get(tn)) = (*_Construct::trapezoids.get(t));
-        _Construct::trapezoids.get(t)->sinkNode = i1;
-        _Construct::trapezoids.get(tn)->sinkNode = i2;
+        (*_Construct::trapezoidAt(tn)) = (*_Construct::trapezoidAt(t));
+        _Construct::trapezoidAt(t)->sinkNode = i1;
+        _Construct::trapezoidAt(tn)->sinkNode = i2;
         savedTrapezoidIndex = t;
         savedNewTrapezoidIndex = tn;
 
         /* error */
 
-        if ((_Construct::trapezoids.get(t)->lowerLeftTrapezoidIndex <= 0) && (_Construct::trapezoids.get(t)->lowerRightTrapezoidIndex <= 0)) /* case cannot arise */
+        if ((_Construct::trapezoidAt(t)->lowerLeftTrapezoidIndex <= 0) && (_Construct::trapezoidAt(t)->lowerRightTrapezoidIndex <= 0)) /* case cannot arise */
         {
             fprintf(stderr, "addSegment: error\n");
             break;
@@ -340,65 +298,64 @@ _IncrementalSegmentInserter::addSegment(int segmentIndex) {
         /* two resulting trapezoids t and tn as the upper neighbours of */
         /* the sole lower trapezoid */
 
-        else if ((_Construct::trapezoids.get(t)->lowerLeftTrapezoidIndex > 0) &&
-                 (_Construct::trapezoids.get(t)->lowerRightTrapezoidIndex <= 0)) { /* Only one trapezoid below */
-            if ((_Construct::trapezoids.get(t)->upperLeftTrapezoidIndex > 0) &&
-                (_Construct::trapezoids.get(t)->upperRightTrapezoidIndex > 0)) {    /* continuation of a chain from abv. */
-                if ( _Construct::trapezoids.get(t)->savedUpperNeighborIndex > 0) /* three upper neighbours */
+        else if ((_Construct::trapezoidAt(t)->lowerLeftTrapezoidIndex > 0) &&
+                 (_Construct::trapezoidAt(t)->lowerRightTrapezoidIndex <= 0)) { /* Only one trapezoid below */
+            if ((_Construct::trapezoidAt(t)->upperLeftTrapezoidIndex > 0) &&
+                (_Construct::trapezoidAt(t)->upperRightTrapezoidIndex > 0)) {    /* continuation of a chain from abv. */
+                if ( _Construct::trapezoidAt(t)->savedUpperNeighborIndex > 0) /* three upper neighbours */
                 {
-                    if ( _Construct::trapezoids.get(t)->savedUpperNeighborSide == S_LEFT) {
-                        _Construct::trapezoids.get(tn)->upperLeftTrapezoidIndex = _Construct::trapezoids.get(t)->upperRightTrapezoidIndex;
-                        _Construct::trapezoids.get(t)->upperRightTrapezoidIndex = -1;
-                        _Construct::trapezoids.get(tn)->upperRightTrapezoidIndex = _Construct::trapezoids.get(t)->savedUpperNeighborIndex;
+                    if ( _Construct::trapezoidAt(t)->savedUpperNeighborSide == S_LEFT) {
+                        _Construct::trapezoidAt(tn)->upperLeftTrapezoidIndex = _Construct::trapezoidAt(t)->upperRightTrapezoidIndex;
+                        _Construct::trapezoidAt(t)->upperRightTrapezoidIndex = -1;
+                        _Construct::trapezoidAt(tn)->upperRightTrapezoidIndex = _Construct::trapezoidAt(t)->savedUpperNeighborIndex;
 
-                        _Construct::trapezoids.get(_Construct::trapezoids.get(t)->upperLeftTrapezoidIndex)->lowerLeftTrapezoidIndex = t;
-                        _Construct::trapezoids.get(_Construct::trapezoids.get(tn)->upperLeftTrapezoidIndex)->lowerLeftTrapezoidIndex = tn;
-                        _Construct::trapezoids.get(_Construct::trapezoids.get(tn)->upperRightTrapezoidIndex)->lowerLeftTrapezoidIndex = tn;
+                        _Construct::trapezoidAt(_Construct::trapezoidAt(t)->upperLeftTrapezoidIndex)->lowerLeftTrapezoidIndex = t;
+                        _Construct::trapezoidAt(_Construct::trapezoidAt(tn)->upperLeftTrapezoidIndex)->lowerLeftTrapezoidIndex = tn;
+                        _Construct::trapezoidAt(_Construct::trapezoidAt(tn)->upperRightTrapezoidIndex)->lowerLeftTrapezoidIndex = tn;
                     } else /* intersects in the right */
                     {
-                        _Construct::trapezoids.get(tn)->upperRightTrapezoidIndex = -1;
-                        _Construct::trapezoids.get(tn)->upperLeftTrapezoidIndex = _Construct::trapezoids.get(t)->upperRightTrapezoidIndex;
-                        _Construct::trapezoids.get(t)->upperRightTrapezoidIndex = _Construct::trapezoids.get(t)->upperLeftTrapezoidIndex;
-                        _Construct::trapezoids.get(t)->upperLeftTrapezoidIndex = _Construct::trapezoids.get(t)->savedUpperNeighborIndex;
+                        _Construct::trapezoidAt(tn)->upperRightTrapezoidIndex = -1;
+                        _Construct::trapezoidAt(tn)->upperLeftTrapezoidIndex = _Construct::trapezoidAt(t)->upperRightTrapezoidIndex;
+                        _Construct::trapezoidAt(t)->upperRightTrapezoidIndex = _Construct::trapezoidAt(t)->upperLeftTrapezoidIndex;
+                        _Construct::trapezoidAt(t)->upperLeftTrapezoidIndex = _Construct::trapezoidAt(t)->savedUpperNeighborIndex;
 
-                        _Construct::trapezoids.get(_Construct::trapezoids.get(t)->upperLeftTrapezoidIndex)->lowerLeftTrapezoidIndex = t;
-                        _Construct::trapezoids.get(_Construct::trapezoids.get(t)->upperRightTrapezoidIndex)->lowerLeftTrapezoidIndex = t;
-                        _Construct::trapezoids.get(_Construct::trapezoids.get(tn)->upperLeftTrapezoidIndex)->lowerLeftTrapezoidIndex = tn;
+                        _Construct::trapezoidAt(_Construct::trapezoidAt(t)->upperLeftTrapezoidIndex)->lowerLeftTrapezoidIndex = t;
+                        _Construct::trapezoidAt(_Construct::trapezoidAt(t)->upperRightTrapezoidIndex)->lowerLeftTrapezoidIndex = t;
+                        _Construct::trapezoidAt(_Construct::trapezoidAt(tn)->upperLeftTrapezoidIndex)->lowerLeftTrapezoidIndex = tn;
                     }
 
-                    _Construct::trapezoids.get(t)->savedUpperNeighborIndex = _Construct::trapezoids.get(tn)->savedUpperNeighborIndex = 0;
+                    _Construct::trapezoidAt(t)->savedUpperNeighborIndex = _Construct::trapezoidAt(tn)->savedUpperNeighborIndex = 0;
                 } else /* No usave.... simple case */
                 {
-                    _Construct::trapezoids.get(tn)->upperLeftTrapezoidIndex = _Construct::trapezoids.get(t)->upperRightTrapezoidIndex;
-                    _Construct::trapezoids.get(t)->upperRightTrapezoidIndex = _Construct::trapezoids.get(tn)->upperRightTrapezoidIndex = -1;
-                    _Construct::trapezoids.get(_Construct::trapezoids.get(tn)->upperLeftTrapezoidIndex)->lowerLeftTrapezoidIndex = tn;
+                    _Construct::trapezoidAt(tn)->upperLeftTrapezoidIndex = _Construct::trapezoidAt(t)->upperRightTrapezoidIndex;
+                    _Construct::trapezoidAt(t)->upperRightTrapezoidIndex = _Construct::trapezoidAt(tn)->upperRightTrapezoidIndex = -1;
+                    _Construct::trapezoidAt(_Construct::trapezoidAt(tn)->upperLeftTrapezoidIndex)->lowerLeftTrapezoidIndex = tn;
                 }
             } else { /* fresh segments. or upward cusp */
-                int tmpUpperIndex = _Construct::trapezoids.get(t)->upperLeftTrapezoidIndex;
+                int tmpUpperIndex = _Construct::trapezoidAt(t)->upperLeftTrapezoidIndex;
                 int td0;
                 int td1;
 
-                td0 = _Construct::trapezoids.get(tmpUpperIndex)->lowerLeftTrapezoidIndex;
-                td1 = _Construct::trapezoids.get(tmpUpperIndex)->lowerRightTrapezoidIndex;
+                td0 = _Construct::trapezoidAt(tmpUpperIndex)->lowerLeftTrapezoidIndex;
+                td1 = _Construct::trapezoidAt(tmpUpperIndex)->lowerRightTrapezoidIndex;
                 if (td0 > 0 && td1 > 0) { /* upward cusp */
-                    if ((_Construct::trapezoids.get(td0)->rightSegmentIndex > 0) &&
-                        !isLeftOf(_Construct::trapezoids.get(td0)->rightSegmentIndex, &s.endPoint)) {
-                        _Construct::trapezoids.get(t)->upperLeftTrapezoidIndex = _Construct::trapezoids.get(t)->upperRightTrapezoidIndex = _Construct::trapezoids.get(tn)->upperRightTrapezoidIndex = -1;
-                        _Construct::trapezoids.get(_Construct::trapezoids.get(tn)->upperLeftTrapezoidIndex)->lowerRightTrapezoidIndex = tn;
+                    if ((_Construct::trapezoidAt(td0)->rightSegmentIndex > 0) &&
+                        !_Construct::isLeftOf(_Construct::trapezoidAt(td0)->rightSegmentIndex, &s.endPoint)) {
+                        _Construct::trapezoidAt(t)->upperLeftTrapezoidIndex = _Construct::trapezoidAt(t)->upperRightTrapezoidIndex = _Construct::trapezoidAt(tn)->upperRightTrapezoidIndex = -1;
+                        _Construct::trapezoidAt(_Construct::trapezoidAt(tn)->upperLeftTrapezoidIndex)->lowerRightTrapezoidIndex = tn;
                     } else /* cusp going leftwards */
                     {
-                        _Construct::trapezoids.get(tn)->upperLeftTrapezoidIndex = _Construct::trapezoids.get(tn)->upperRightTrapezoidIndex = _Construct::trapezoids.get(t)->upperRightTrapezoidIndex = -1;
-                        _Construct::trapezoids.get(_Construct::trapezoids.get(t)->upperLeftTrapezoidIndex)->lowerLeftTrapezoidIndex = t;
+                        _Construct::trapezoidAt(tn)->upperLeftTrapezoidIndex = _Construct::trapezoidAt(tn)->upperRightTrapezoidIndex = _Construct::trapezoidAt(t)->upperRightTrapezoidIndex = -1;
+                        _Construct::trapezoidAt(_Construct::trapezoidAt(t)->upperLeftTrapezoidIndex)->lowerLeftTrapezoidIndex = t;
                     }
                 } else /* fresh segment */
                 {
-                    _Construct::trapezoids.get(_Construct::trapezoids.get(t)->upperLeftTrapezoidIndex)->lowerLeftTrapezoidIndex = t;
-                    _Construct::trapezoids.get(_Construct::trapezoids.get(t)->upperLeftTrapezoidIndex)->lowerRightTrapezoidIndex = tn;
+                    _Construct::trapezoidAt(_Construct::trapezoidAt(t)->upperLeftTrapezoidIndex)->lowerLeftTrapezoidIndex = t;
+                    _Construct::trapezoidAt(_Construct::trapezoidAt(t)->upperLeftTrapezoidIndex)->lowerRightTrapezoidIndex = tn;
                 }
             }
 
-            if ( _Construct::fpEqual(_Construct::trapezoids.get(t)->lowerPoint.y, _Construct::trapezoids.get(tlast)->lowerPoint.y) &&
-                 _Construct::fpEqual(_Construct::trapezoids.get(t)->lowerPoint.x, _Construct::trapezoids.get(tlast)->lowerPoint.x) &&
+            if ( _Construct::equalTo(&_Construct::trapezoidAt(t)->lowerPoint, &_Construct::trapezoidAt(tlast)->lowerPoint) &&
                  tribot) { /* bottom forms a triangle */
 
                 if (isSwapped)
@@ -406,91 +363,90 @@ _IncrementalSegmentInserter::addSegment(int segmentIndex) {
                 else
                     tmptriseg = _Construct::segments.get(segmentIndex).nextSegmentIndex;
 
-                if ((tmptriseg > 0) && isLeftOf(tmptriseg, &s.startPoint)) {
+                if ((tmptriseg > 0) && _Construct::isLeftOf(tmptriseg, &s.startPoint)) {
                     /* L-R downward cusp */
-                    _Construct::trapezoids.get(_Construct::trapezoids.get(t)->lowerLeftTrapezoidIndex)->upperLeftTrapezoidIndex = t;
-                    _Construct::trapezoids.get(tn)->lowerLeftTrapezoidIndex = _Construct::trapezoids.get(tn)->lowerRightTrapezoidIndex = -1;
+                    _Construct::trapezoidAt(_Construct::trapezoidAt(t)->lowerLeftTrapezoidIndex)->upperLeftTrapezoidIndex = t;
+                    _Construct::trapezoidAt(tn)->lowerLeftTrapezoidIndex = _Construct::trapezoidAt(tn)->lowerRightTrapezoidIndex = -1;
                 } else {
                     /* R-L downward cusp */
-                    _Construct::trapezoids.get(_Construct::trapezoids.get(tn)->lowerLeftTrapezoidIndex)->upperRightTrapezoidIndex = tn;
-                    _Construct::trapezoids.get(t)->lowerLeftTrapezoidIndex = _Construct::trapezoids.get(t)->lowerRightTrapezoidIndex = -1;
+                    _Construct::trapezoidAt(_Construct::trapezoidAt(tn)->lowerLeftTrapezoidIndex)->upperRightTrapezoidIndex = tn;
+                    _Construct::trapezoidAt(t)->lowerLeftTrapezoidIndex = _Construct::trapezoidAt(t)->lowerRightTrapezoidIndex = -1;
                 }
             } else {
-                if ((_Construct::trapezoids.get(_Construct::trapezoids.get(t)->lowerLeftTrapezoidIndex)->upperLeftTrapezoidIndex > 0) && (_Construct::trapezoids.get(_Construct::trapezoids.get(t)->lowerLeftTrapezoidIndex)->upperRightTrapezoidIndex > 0)) {
-                    if ( _Construct::trapezoids.get(_Construct::trapezoids.get(t)->lowerLeftTrapezoidIndex)->upperLeftTrapezoidIndex == t) /* passes thru LHS */
+                if ((_Construct::trapezoidAt(_Construct::trapezoidAt(t)->lowerLeftTrapezoidIndex)->upperLeftTrapezoidIndex > 0) && (_Construct::trapezoidAt(_Construct::trapezoidAt(t)->lowerLeftTrapezoidIndex)->upperRightTrapezoidIndex > 0)) {
+                    if ( _Construct::trapezoidAt(_Construct::trapezoidAt(t)->lowerLeftTrapezoidIndex)->upperLeftTrapezoidIndex == t) /* passes thru LHS */
                     {
-                        _Construct::trapezoids.get(_Construct::trapezoids.get(t)->lowerLeftTrapezoidIndex)->savedUpperNeighborIndex = _Construct::trapezoids.get(_Construct::trapezoids.get(t)->lowerLeftTrapezoidIndex)->upperRightTrapezoidIndex;
-                        _Construct::trapezoids.get(_Construct::trapezoids.get(t)->lowerLeftTrapezoidIndex)->savedUpperNeighborSide = S_LEFT;
+                        _Construct::trapezoidAt(_Construct::trapezoidAt(t)->lowerLeftTrapezoidIndex)->savedUpperNeighborIndex = _Construct::trapezoidAt(_Construct::trapezoidAt(t)->lowerLeftTrapezoidIndex)->upperRightTrapezoidIndex;
+                        _Construct::trapezoidAt(_Construct::trapezoidAt(t)->lowerLeftTrapezoidIndex)->savedUpperNeighborSide = S_LEFT;
                     } else {
-                        _Construct::trapezoids.get(_Construct::trapezoids.get(t)->lowerLeftTrapezoidIndex)->savedUpperNeighborIndex = _Construct::trapezoids.get(_Construct::trapezoids.get(t)->lowerLeftTrapezoidIndex)->upperLeftTrapezoidIndex;
-                        _Construct::trapezoids.get(_Construct::trapezoids.get(t)->lowerLeftTrapezoidIndex)->savedUpperNeighborSide = S_RIGHT;
+                        _Construct::trapezoidAt(_Construct::trapezoidAt(t)->lowerLeftTrapezoidIndex)->savedUpperNeighborIndex = _Construct::trapezoidAt(_Construct::trapezoidAt(t)->lowerLeftTrapezoidIndex)->upperLeftTrapezoidIndex;
+                        _Construct::trapezoidAt(_Construct::trapezoidAt(t)->lowerLeftTrapezoidIndex)->savedUpperNeighborSide = S_RIGHT;
                     }
                 }
-                _Construct::trapezoids.get(_Construct::trapezoids.get(t)->lowerLeftTrapezoidIndex)->upperLeftTrapezoidIndex = t;
-                _Construct::trapezoids.get(_Construct::trapezoids.get(t)->lowerLeftTrapezoidIndex)->upperRightTrapezoidIndex = tn;
+                _Construct::trapezoidAt(_Construct::trapezoidAt(t)->lowerLeftTrapezoidIndex)->upperLeftTrapezoidIndex = t;
+                _Construct::trapezoidAt(_Construct::trapezoidAt(t)->lowerLeftTrapezoidIndex)->upperRightTrapezoidIndex = tn;
             }
 
-            t = _Construct::trapezoids.get(t)->lowerLeftTrapezoidIndex;
+            t = _Construct::trapezoidAt(t)->lowerLeftTrapezoidIndex;
         }
 
-        else if ((_Construct::trapezoids.get(t)->lowerLeftTrapezoidIndex <= 0) &&
-                 (_Construct::trapezoids.get(t)->lowerRightTrapezoidIndex > 0)) { /* Only one trapezoid below */
-            if ((_Construct::trapezoids.get(t)->upperLeftTrapezoidIndex > 0) &&
-                (_Construct::trapezoids.get(t)->upperRightTrapezoidIndex > 0)) {    /* continuation of a chain from abv. */
-                if ( _Construct::trapezoids.get(t)->savedUpperNeighborIndex > 0) /* three upper neighbours */
+        else if ((_Construct::trapezoidAt(t)->lowerLeftTrapezoidIndex <= 0) &&
+                 (_Construct::trapezoidAt(t)->lowerRightTrapezoidIndex > 0)) { /* Only one trapezoid below */
+            if ((_Construct::trapezoidAt(t)->upperLeftTrapezoidIndex > 0) &&
+                (_Construct::trapezoidAt(t)->upperRightTrapezoidIndex > 0)) {    /* continuation of a chain from abv. */
+                if ( _Construct::trapezoidAt(t)->savedUpperNeighborIndex > 0) /* three upper neighbours */
                 {
-                    if ( _Construct::trapezoids.get(t)->savedUpperNeighborSide == S_LEFT) {
-                        _Construct::trapezoids.get(tn)->upperLeftTrapezoidIndex = _Construct::trapezoids.get(t)->upperRightTrapezoidIndex;
-                        _Construct::trapezoids.get(t)->upperRightTrapezoidIndex = -1;
-                        _Construct::trapezoids.get(tn)->upperRightTrapezoidIndex = _Construct::trapezoids.get(t)->savedUpperNeighborIndex;
+                    if ( _Construct::trapezoidAt(t)->savedUpperNeighborSide == S_LEFT) {
+                        _Construct::trapezoidAt(tn)->upperLeftTrapezoidIndex = _Construct::trapezoidAt(t)->upperRightTrapezoidIndex;
+                        _Construct::trapezoidAt(t)->upperRightTrapezoidIndex = -1;
+                        _Construct::trapezoidAt(tn)->upperRightTrapezoidIndex = _Construct::trapezoidAt(t)->savedUpperNeighborIndex;
 
-                        _Construct::trapezoids.get(_Construct::trapezoids.get(t)->upperLeftTrapezoidIndex)->lowerLeftTrapezoidIndex = t;
-                        _Construct::trapezoids.get(_Construct::trapezoids.get(tn)->upperLeftTrapezoidIndex)->lowerLeftTrapezoidIndex = tn;
-                        _Construct::trapezoids.get(_Construct::trapezoids.get(tn)->upperRightTrapezoidIndex)->lowerLeftTrapezoidIndex = tn;
+                        _Construct::trapezoidAt(_Construct::trapezoidAt(t)->upperLeftTrapezoidIndex)->lowerLeftTrapezoidIndex = t;
+                        _Construct::trapezoidAt(_Construct::trapezoidAt(tn)->upperLeftTrapezoidIndex)->lowerLeftTrapezoidIndex = tn;
+                        _Construct::trapezoidAt(_Construct::trapezoidAt(tn)->upperRightTrapezoidIndex)->lowerLeftTrapezoidIndex = tn;
                     } else /* intersects in the right */
                     {
-                        _Construct::trapezoids.get(tn)->upperRightTrapezoidIndex = -1;
-                        _Construct::trapezoids.get(tn)->upperLeftTrapezoidIndex = _Construct::trapezoids.get(t)->upperRightTrapezoidIndex;
-                        _Construct::trapezoids.get(t)->upperRightTrapezoidIndex = _Construct::trapezoids.get(t)->upperLeftTrapezoidIndex;
-                        _Construct::trapezoids.get(t)->upperLeftTrapezoidIndex = _Construct::trapezoids.get(t)->savedUpperNeighborIndex;
+                        _Construct::trapezoidAt(tn)->upperRightTrapezoidIndex = -1;
+                        _Construct::trapezoidAt(tn)->upperLeftTrapezoidIndex = _Construct::trapezoidAt(t)->upperRightTrapezoidIndex;
+                        _Construct::trapezoidAt(t)->upperRightTrapezoidIndex = _Construct::trapezoidAt(t)->upperLeftTrapezoidIndex;
+                        _Construct::trapezoidAt(t)->upperLeftTrapezoidIndex = _Construct::trapezoidAt(t)->savedUpperNeighborIndex;
 
-                        _Construct::trapezoids.get(_Construct::trapezoids.get(t)->upperLeftTrapezoidIndex)->lowerLeftTrapezoidIndex = t;
-                        _Construct::trapezoids.get(_Construct::trapezoids.get(t)->upperRightTrapezoidIndex)->lowerLeftTrapezoidIndex = t;
-                        _Construct::trapezoids.get(_Construct::trapezoids.get(tn)->upperLeftTrapezoidIndex)->lowerLeftTrapezoidIndex = tn;
+                        _Construct::trapezoidAt(_Construct::trapezoidAt(t)->upperLeftTrapezoidIndex)->lowerLeftTrapezoidIndex = t;
+                        _Construct::trapezoidAt(_Construct::trapezoidAt(t)->upperRightTrapezoidIndex)->lowerLeftTrapezoidIndex = t;
+                        _Construct::trapezoidAt(_Construct::trapezoidAt(tn)->upperLeftTrapezoidIndex)->lowerLeftTrapezoidIndex = tn;
                     }
 
-                    _Construct::trapezoids.get(t)->savedUpperNeighborIndex = _Construct::trapezoids.get(tn)->savedUpperNeighborIndex = 0;
+                    _Construct::trapezoidAt(t)->savedUpperNeighborIndex = _Construct::trapezoidAt(tn)->savedUpperNeighborIndex = 0;
                 } else /* No usave.... simple case */
                 {
-                    _Construct::trapezoids.get(tn)->upperLeftTrapezoidIndex = _Construct::trapezoids.get(t)->upperRightTrapezoidIndex;
-                    _Construct::trapezoids.get(t)->upperRightTrapezoidIndex = _Construct::trapezoids.get(tn)->upperRightTrapezoidIndex = -1;
-                    _Construct::trapezoids.get(_Construct::trapezoids.get(tn)->upperLeftTrapezoidIndex)->lowerLeftTrapezoidIndex = tn;
+                    _Construct::trapezoidAt(tn)->upperLeftTrapezoidIndex = _Construct::trapezoidAt(t)->upperRightTrapezoidIndex;
+                    _Construct::trapezoidAt(t)->upperRightTrapezoidIndex = _Construct::trapezoidAt(tn)->upperRightTrapezoidIndex = -1;
+                    _Construct::trapezoidAt(_Construct::trapezoidAt(tn)->upperLeftTrapezoidIndex)->lowerLeftTrapezoidIndex = tn;
                 }
             } else { /* fresh segments. or upward cusp */
-                int tmpUpperIndex = _Construct::trapezoids.get(t)->upperLeftTrapezoidIndex;
+                int tmpUpperIndex = _Construct::trapezoidAt(t)->upperLeftTrapezoidIndex;
                 int td0;
                 int td1;
 
-                td0 = _Construct::trapezoids.get(tmpUpperIndex)->lowerLeftTrapezoidIndex;
-                td1 = _Construct::trapezoids.get(tmpUpperIndex)->lowerRightTrapezoidIndex;
+                td0 = _Construct::trapezoidAt(tmpUpperIndex)->lowerLeftTrapezoidIndex;
+                td1 = _Construct::trapezoidAt(tmpUpperIndex)->lowerRightTrapezoidIndex;
                 if (td0 > 0 && td1 > 0) { /* upward cusp */
-                    if ((_Construct::trapezoids.get(td0)->rightSegmentIndex > 0) &&
-                        !isLeftOf(_Construct::trapezoids.get(td0)->rightSegmentIndex, &s.endPoint)) {
-                        _Construct::trapezoids.get(t)->upperLeftTrapezoidIndex = _Construct::trapezoids.get(t)->upperRightTrapezoidIndex = _Construct::trapezoids.get(tn)->upperRightTrapezoidIndex = -1;
-                        _Construct::trapezoids.get(_Construct::trapezoids.get(tn)->upperLeftTrapezoidIndex)->lowerRightTrapezoidIndex = tn;
+                    if ((_Construct::trapezoidAt(td0)->rightSegmentIndex > 0) &&
+                        !_Construct::isLeftOf(_Construct::trapezoidAt(td0)->rightSegmentIndex, &s.endPoint)) {
+                        _Construct::trapezoidAt(t)->upperLeftTrapezoidIndex = _Construct::trapezoidAt(t)->upperRightTrapezoidIndex = _Construct::trapezoidAt(tn)->upperRightTrapezoidIndex = -1;
+                        _Construct::trapezoidAt(_Construct::trapezoidAt(tn)->upperLeftTrapezoidIndex)->lowerRightTrapezoidIndex = tn;
                     } else {
-                        _Construct::trapezoids.get(tn)->upperLeftTrapezoidIndex = _Construct::trapezoids.get(tn)->upperRightTrapezoidIndex = _Construct::trapezoids.get(t)->upperRightTrapezoidIndex = -1;
-                        _Construct::trapezoids.get(_Construct::trapezoids.get(t)->upperLeftTrapezoidIndex)->lowerLeftTrapezoidIndex = t;
+                        _Construct::trapezoidAt(tn)->upperLeftTrapezoidIndex = _Construct::trapezoidAt(tn)->upperRightTrapezoidIndex = _Construct::trapezoidAt(t)->upperRightTrapezoidIndex = -1;
+                        _Construct::trapezoidAt(_Construct::trapezoidAt(t)->upperLeftTrapezoidIndex)->lowerLeftTrapezoidIndex = t;
                     }
                 } else /* fresh segment */
                 {
-                    _Construct::trapezoids.get(_Construct::trapezoids.get(t)->upperLeftTrapezoidIndex)->lowerLeftTrapezoidIndex = t;
-                    _Construct::trapezoids.get(_Construct::trapezoids.get(t)->upperLeftTrapezoidIndex)->lowerRightTrapezoidIndex = tn;
+                    _Construct::trapezoidAt(_Construct::trapezoidAt(t)->upperLeftTrapezoidIndex)->lowerLeftTrapezoidIndex = t;
+                    _Construct::trapezoidAt(_Construct::trapezoidAt(t)->upperLeftTrapezoidIndex)->lowerRightTrapezoidIndex = tn;
                 }
             }
 
-            if ( _Construct::fpEqual(_Construct::trapezoids.get(t)->lowerPoint.y, _Construct::trapezoids.get(tlast)->lowerPoint.y) &&
-                 _Construct::fpEqual(_Construct::trapezoids.get(t)->lowerPoint.x, _Construct::trapezoids.get(tlast)->lowerPoint.x) &&
+            if ( _Construct::equalTo(&_Construct::trapezoidAt(t)->lowerPoint, &_Construct::trapezoidAt(tlast)->lowerPoint) &&
                  tribot) { /* bottom forms a triangle */
                 int tmpseg = 1;
 
@@ -499,31 +455,31 @@ _IncrementalSegmentInserter::addSegment(int segmentIndex) {
                 else
                     tmptriseg = _Construct::segments.get(segmentIndex).nextSegmentIndex;
 
-                if ((tmpseg > 0) && isLeftOf(tmpseg, &s.startPoint)) {
+                if ((tmpseg > 0) && _Construct::isLeftOf(tmpseg, &s.startPoint)) {
                     /* L-R downward cusp */
-                    _Construct::trapezoids.get(_Construct::trapezoids.get(t)->lowerRightTrapezoidIndex)->upperLeftTrapezoidIndex = t;
-                    _Construct::trapezoids.get(tn)->lowerLeftTrapezoidIndex = _Construct::trapezoids.get(tn)->lowerRightTrapezoidIndex = -1;
+                    _Construct::trapezoidAt(_Construct::trapezoidAt(t)->lowerRightTrapezoidIndex)->upperLeftTrapezoidIndex = t;
+                    _Construct::trapezoidAt(tn)->lowerLeftTrapezoidIndex = _Construct::trapezoidAt(tn)->lowerRightTrapezoidIndex = -1;
                 } else {
                     /* R-L downward cusp */
-                    _Construct::trapezoids.get(_Construct::trapezoids.get(tn)->lowerRightTrapezoidIndex)->upperRightTrapezoidIndex = tn;
-                    _Construct::trapezoids.get(t)->lowerLeftTrapezoidIndex = _Construct::trapezoids.get(t)->lowerRightTrapezoidIndex = -1;
+                    _Construct::trapezoidAt(_Construct::trapezoidAt(tn)->lowerRightTrapezoidIndex)->upperRightTrapezoidIndex = tn;
+                    _Construct::trapezoidAt(t)->lowerLeftTrapezoidIndex = _Construct::trapezoidAt(t)->lowerRightTrapezoidIndex = -1;
                 }
             } else {
-                if ((_Construct::trapezoids.get(_Construct::trapezoids.get(t)->lowerRightTrapezoidIndex)->upperLeftTrapezoidIndex > 0) && (_Construct::trapezoids.get(_Construct::trapezoids.get(t)->lowerRightTrapezoidIndex)->upperRightTrapezoidIndex > 0)) {
-                    if ( _Construct::trapezoids.get(_Construct::trapezoids.get(t)->lowerRightTrapezoidIndex)->upperLeftTrapezoidIndex == t) /* passes thru LHS */
+                if ((_Construct::trapezoidAt(_Construct::trapezoidAt(t)->lowerRightTrapezoidIndex)->upperLeftTrapezoidIndex > 0) && (_Construct::trapezoidAt(_Construct::trapezoidAt(t)->lowerRightTrapezoidIndex)->upperRightTrapezoidIndex > 0)) {
+                    if ( _Construct::trapezoidAt(_Construct::trapezoidAt(t)->lowerRightTrapezoidIndex)->upperLeftTrapezoidIndex == t) /* passes thru LHS */
                     {
-                        _Construct::trapezoids.get(_Construct::trapezoids.get(t)->lowerRightTrapezoidIndex)->savedUpperNeighborIndex = _Construct::trapezoids.get(_Construct::trapezoids.get(t)->lowerRightTrapezoidIndex)->upperRightTrapezoidIndex;
-                        _Construct::trapezoids.get(_Construct::trapezoids.get(t)->lowerRightTrapezoidIndex)->savedUpperNeighborSide = S_LEFT;
+                        _Construct::trapezoidAt(_Construct::trapezoidAt(t)->lowerRightTrapezoidIndex)->savedUpperNeighborIndex = _Construct::trapezoidAt(_Construct::trapezoidAt(t)->lowerRightTrapezoidIndex)->upperRightTrapezoidIndex;
+                        _Construct::trapezoidAt(_Construct::trapezoidAt(t)->lowerRightTrapezoidIndex)->savedUpperNeighborSide = S_LEFT;
                     } else {
-                        _Construct::trapezoids.get(_Construct::trapezoids.get(t)->lowerRightTrapezoidIndex)->savedUpperNeighborIndex = _Construct::trapezoids.get(_Construct::trapezoids.get(t)->lowerRightTrapezoidIndex)->upperLeftTrapezoidIndex;
-                        _Construct::trapezoids.get(_Construct::trapezoids.get(t)->lowerRightTrapezoidIndex)->savedUpperNeighborSide = S_RIGHT;
+                        _Construct::trapezoidAt(_Construct::trapezoidAt(t)->lowerRightTrapezoidIndex)->savedUpperNeighborIndex = _Construct::trapezoidAt(_Construct::trapezoidAt(t)->lowerRightTrapezoidIndex)->upperLeftTrapezoidIndex;
+                        _Construct::trapezoidAt(_Construct::trapezoidAt(t)->lowerRightTrapezoidIndex)->savedUpperNeighborSide = S_RIGHT;
                     }
                 }
-                _Construct::trapezoids.get(_Construct::trapezoids.get(t)->lowerRightTrapezoidIndex)->upperLeftTrapezoidIndex = t;
-                _Construct::trapezoids.get(_Construct::trapezoids.get(t)->lowerRightTrapezoidIndex)->upperRightTrapezoidIndex = tn;
+                _Construct::trapezoidAt(_Construct::trapezoidAt(t)->lowerRightTrapezoidIndex)->upperLeftTrapezoidIndex = t;
+                _Construct::trapezoidAt(_Construct::trapezoidAt(t)->lowerRightTrapezoidIndex)->upperRightTrapezoidIndex = tn;
             }
 
-            t = _Construct::trapezoids.get(t)->lowerRightTrapezoidIndex;
+            t = _Construct::trapezoidAt(t)->lowerRightTrapezoidIndex;
         }
 
         /* two trapezoids below. Find out which one is intersected by */
@@ -531,132 +487,119 @@ _IncrementalSegmentInserter::addSegment(int segmentIndex) {
 
         else {
             /*int tmpseg = Construct::trapezoids[Construct::trapezoids[t]->lowerLeftTrapezoidIndex]->rightSegmentIndex;*/
-            double y0;
-            double yt;
-            Vector2Dd tmpPoint;
             int tnext;
             bool isD0;
 
-            isD0 = false;
-            if (_Construct::fpEqual(_Construct::trapezoids.get(t)->lowerPoint.y, s.startPoint.y)) {
-                if ( _Construct::trapezoids.get(t)->lowerPoint.x > s.startPoint.x)
-                    isD0 = true;
-            } else {
-                tmpPoint.y = y0 = _Construct::trapezoids.get(t)->lowerPoint.y;
-                yt = (y0 - s.startPoint.y) / (s.endPoint.y - s.startPoint.y);
-                tmpPoint.x = s.startPoint.x + yt * (s.endPoint.x - s.startPoint.x);
-
-                if (_Construct::lessThan(&tmpPoint, &_Construct::trapezoids.get(t)->lowerPoint))
-                    isD0 = true;
-            }
+            /* The two lower neighbours meet at the lower point */
+            isD0 = !_Construct::isLeftOf(&s.startPoint, &s.endPoint,
+                                         &_Construct::trapezoidAt(t)->lowerPoint);
 
             /* check continuity from the top so that the lower-neighbour */
             /* values are properly filled for the upper trapezoid */
 
-            if ((_Construct::trapezoids.get(t)->upperLeftTrapezoidIndex > 0) &&
-                (_Construct::trapezoids.get(t)->upperRightTrapezoidIndex > 0)) {    /* continuation of a chain from abv. */
-                if ( _Construct::trapezoids.get(t)->savedUpperNeighborIndex > 0) /* three upper neighbours */
+            if ((_Construct::trapezoidAt(t)->upperLeftTrapezoidIndex > 0) &&
+                (_Construct::trapezoidAt(t)->upperRightTrapezoidIndex > 0)) {    /* continuation of a chain from abv. */
+                if ( _Construct::trapezoidAt(t)->savedUpperNeighborIndex > 0) /* three upper neighbours */
                 {
-                    if ( _Construct::trapezoids.get(t)->savedUpperNeighborSide == S_LEFT) {
-                        _Construct::trapezoids.get(tn)->upperLeftTrapezoidIndex = _Construct::trapezoids.get(t)->upperRightTrapezoidIndex;
-                        _Construct::trapezoids.get(t)->upperRightTrapezoidIndex = -1;
-                        _Construct::trapezoids.get(tn)->upperRightTrapezoidIndex = _Construct::trapezoids.get(t)->savedUpperNeighborIndex;
+                    if ( _Construct::trapezoidAt(t)->savedUpperNeighborSide == S_LEFT) {
+                        _Construct::trapezoidAt(tn)->upperLeftTrapezoidIndex = _Construct::trapezoidAt(t)->upperRightTrapezoidIndex;
+                        _Construct::trapezoidAt(t)->upperRightTrapezoidIndex = -1;
+                        _Construct::trapezoidAt(tn)->upperRightTrapezoidIndex = _Construct::trapezoidAt(t)->savedUpperNeighborIndex;
 
-                        _Construct::trapezoids.get(_Construct::trapezoids.get(t)->upperLeftTrapezoidIndex)->lowerLeftTrapezoidIndex = t;
-                        _Construct::trapezoids.get(_Construct::trapezoids.get(tn)->upperLeftTrapezoidIndex)->lowerLeftTrapezoidIndex = tn;
-                        _Construct::trapezoids.get(_Construct::trapezoids.get(tn)->upperRightTrapezoidIndex)->lowerLeftTrapezoidIndex = tn;
+                        _Construct::trapezoidAt(_Construct::trapezoidAt(t)->upperLeftTrapezoidIndex)->lowerLeftTrapezoidIndex = t;
+                        _Construct::trapezoidAt(_Construct::trapezoidAt(tn)->upperLeftTrapezoidIndex)->lowerLeftTrapezoidIndex = tn;
+                        _Construct::trapezoidAt(_Construct::trapezoidAt(tn)->upperRightTrapezoidIndex)->lowerLeftTrapezoidIndex = tn;
                     } else /* intersects in the right */
                     {
-                        _Construct::trapezoids.get(tn)->upperRightTrapezoidIndex = -1;
-                        _Construct::trapezoids.get(tn)->upperLeftTrapezoidIndex = _Construct::trapezoids.get(t)->upperRightTrapezoidIndex;
-                        _Construct::trapezoids.get(t)->upperRightTrapezoidIndex = _Construct::trapezoids.get(t)->upperLeftTrapezoidIndex;
-                        _Construct::trapezoids.get(t)->upperLeftTrapezoidIndex = _Construct::trapezoids.get(t)->savedUpperNeighborIndex;
+                        _Construct::trapezoidAt(tn)->upperRightTrapezoidIndex = -1;
+                        _Construct::trapezoidAt(tn)->upperLeftTrapezoidIndex = _Construct::trapezoidAt(t)->upperRightTrapezoidIndex;
+                        _Construct::trapezoidAt(t)->upperRightTrapezoidIndex = _Construct::trapezoidAt(t)->upperLeftTrapezoidIndex;
+                        _Construct::trapezoidAt(t)->upperLeftTrapezoidIndex = _Construct::trapezoidAt(t)->savedUpperNeighborIndex;
 
-                        _Construct::trapezoids.get(_Construct::trapezoids.get(t)->upperLeftTrapezoidIndex)->lowerLeftTrapezoidIndex = t;
-                        _Construct::trapezoids.get(_Construct::trapezoids.get(t)->upperRightTrapezoidIndex)->lowerLeftTrapezoidIndex = t;
-                        _Construct::trapezoids.get(_Construct::trapezoids.get(tn)->upperLeftTrapezoidIndex)->lowerLeftTrapezoidIndex = tn;
+                        _Construct::trapezoidAt(_Construct::trapezoidAt(t)->upperLeftTrapezoidIndex)->lowerLeftTrapezoidIndex = t;
+                        _Construct::trapezoidAt(_Construct::trapezoidAt(t)->upperRightTrapezoidIndex)->lowerLeftTrapezoidIndex = t;
+                        _Construct::trapezoidAt(_Construct::trapezoidAt(tn)->upperLeftTrapezoidIndex)->lowerLeftTrapezoidIndex = tn;
                     }
 
-                    _Construct::trapezoids.get(t)->savedUpperNeighborIndex = _Construct::trapezoids.get(tn)->savedUpperNeighborIndex = 0;
+                    _Construct::trapezoidAt(t)->savedUpperNeighborIndex = _Construct::trapezoidAt(tn)->savedUpperNeighborIndex = 0;
                 } else /* No usave.... simple case */
                 {
-                    _Construct::trapezoids.get(tn)->upperLeftTrapezoidIndex = _Construct::trapezoids.get(t)->upperRightTrapezoidIndex;
-                    _Construct::trapezoids.get(tn)->upperRightTrapezoidIndex = -1;
-                    _Construct::trapezoids.get(t)->upperRightTrapezoidIndex = -1;
-                    _Construct::trapezoids.get(_Construct::trapezoids.get(tn)->upperLeftTrapezoidIndex)->lowerLeftTrapezoidIndex = tn;
+                    _Construct::trapezoidAt(tn)->upperLeftTrapezoidIndex = _Construct::trapezoidAt(t)->upperRightTrapezoidIndex;
+                    _Construct::trapezoidAt(tn)->upperRightTrapezoidIndex = -1;
+                    _Construct::trapezoidAt(t)->upperRightTrapezoidIndex = -1;
+                    _Construct::trapezoidAt(_Construct::trapezoidAt(tn)->upperLeftTrapezoidIndex)->lowerLeftTrapezoidIndex = tn;
                 }
             } else { /* fresh segments. or upward cusp */
-                int tmpUpperIndex = _Construct::trapezoids.get(t)->upperLeftTrapezoidIndex;
+                int tmpUpperIndex = _Construct::trapezoidAt(t)->upperLeftTrapezoidIndex;
                 int td0;
                 int td1;
 
-                td0 = _Construct::trapezoids.get(tmpUpperIndex)->lowerLeftTrapezoidIndex;
-                td1 = _Construct::trapezoids.get(tmpUpperIndex)->lowerRightTrapezoidIndex;
+                td0 = _Construct::trapezoidAt(tmpUpperIndex)->lowerLeftTrapezoidIndex;
+                td1 = _Construct::trapezoidAt(tmpUpperIndex)->lowerRightTrapezoidIndex;
                 if (td0 > 0 && td1 > 0) { /* upward cusp */
-                    if ((_Construct::trapezoids.get(td0)->rightSegmentIndex > 0) &&
-                        !isLeftOf(_Construct::trapezoids.get(td0)->rightSegmentIndex, &s.endPoint)) {
-                        _Construct::trapezoids.get(t)->upperLeftTrapezoidIndex = _Construct::trapezoids.get(t)->upperRightTrapezoidIndex = _Construct::trapezoids.get(tn)->upperRightTrapezoidIndex = -1;
-                        _Construct::trapezoids.get(_Construct::trapezoids.get(tn)->upperLeftTrapezoidIndex)->lowerRightTrapezoidIndex = tn;
+                    if ((_Construct::trapezoidAt(td0)->rightSegmentIndex > 0) &&
+                        !_Construct::isLeftOf(_Construct::trapezoidAt(td0)->rightSegmentIndex, &s.endPoint)) {
+                        _Construct::trapezoidAt(t)->upperLeftTrapezoidIndex = _Construct::trapezoidAt(t)->upperRightTrapezoidIndex = _Construct::trapezoidAt(tn)->upperRightTrapezoidIndex = -1;
+                        _Construct::trapezoidAt(_Construct::trapezoidAt(tn)->upperLeftTrapezoidIndex)->lowerRightTrapezoidIndex = tn;
                     } else {
-                        _Construct::trapezoids.get(tn)->upperLeftTrapezoidIndex = _Construct::trapezoids.get(tn)->upperRightTrapezoidIndex = _Construct::trapezoids.get(t)->upperRightTrapezoidIndex = -1;
-                        _Construct::trapezoids.get(_Construct::trapezoids.get(t)->upperLeftTrapezoidIndex)->lowerLeftTrapezoidIndex = t;
+                        _Construct::trapezoidAt(tn)->upperLeftTrapezoidIndex = _Construct::trapezoidAt(tn)->upperRightTrapezoidIndex = _Construct::trapezoidAt(t)->upperRightTrapezoidIndex = -1;
+                        _Construct::trapezoidAt(_Construct::trapezoidAt(t)->upperLeftTrapezoidIndex)->lowerLeftTrapezoidIndex = t;
                     }
                 } else /* fresh segment */
                 {
-                    _Construct::trapezoids.get(_Construct::trapezoids.get(t)->upperLeftTrapezoidIndex)->lowerLeftTrapezoidIndex = t;
-                    _Construct::trapezoids.get(_Construct::trapezoids.get(t)->upperLeftTrapezoidIndex)->lowerRightTrapezoidIndex = tn;
+                    _Construct::trapezoidAt(_Construct::trapezoidAt(t)->upperLeftTrapezoidIndex)->lowerLeftTrapezoidIndex = t;
+                    _Construct::trapezoidAt(_Construct::trapezoidAt(t)->upperLeftTrapezoidIndex)->lowerRightTrapezoidIndex = tn;
                 }
             }
 
-            if ( _Construct::fpEqual(_Construct::trapezoids.get(t)->lowerPoint.y, _Construct::trapezoids.get(tlast)->lowerPoint.y) &&
-                 _Construct::fpEqual(_Construct::trapezoids.get(t)->lowerPoint.x, _Construct::trapezoids.get(tlast)->lowerPoint.x) && tribot) {
+            if ( _Construct::equalTo(&_Construct::trapezoidAt(t)->lowerPoint, &_Construct::trapezoidAt(tlast)->lowerPoint) && tribot) {
                 /* this case arises only at the lowest trapezoid.. i.e.
                    tlast, if the lower endpoint of the segment is
                    already inserted in the structure */
 
-                _Construct::trapezoids.get(_Construct::trapezoids.get(t)->lowerLeftTrapezoidIndex)->upperLeftTrapezoidIndex = t;
-                _Construct::trapezoids.get(_Construct::trapezoids.get(t)->lowerLeftTrapezoidIndex)->upperRightTrapezoidIndex = -1;
-                _Construct::trapezoids.get(_Construct::trapezoids.get(t)->lowerRightTrapezoidIndex)->upperLeftTrapezoidIndex = tn;
-                _Construct::trapezoids.get(_Construct::trapezoids.get(t)->lowerRightTrapezoidIndex)->upperRightTrapezoidIndex = -1;
+                _Construct::trapezoidAt(_Construct::trapezoidAt(t)->lowerLeftTrapezoidIndex)->upperLeftTrapezoidIndex = t;
+                _Construct::trapezoidAt(_Construct::trapezoidAt(t)->lowerLeftTrapezoidIndex)->upperRightTrapezoidIndex = -1;
+                _Construct::trapezoidAt(_Construct::trapezoidAt(t)->lowerRightTrapezoidIndex)->upperLeftTrapezoidIndex = tn;
+                _Construct::trapezoidAt(_Construct::trapezoidAt(t)->lowerRightTrapezoidIndex)->upperRightTrapezoidIndex = -1;
 
-                _Construct::trapezoids.get(tn)->lowerLeftTrapezoidIndex = _Construct::trapezoids.get(t)->lowerRightTrapezoidIndex;
-                _Construct::trapezoids.get(t)->lowerRightTrapezoidIndex = _Construct::trapezoids.get(tn)->lowerRightTrapezoidIndex = -1;
+                _Construct::trapezoidAt(tn)->lowerLeftTrapezoidIndex = _Construct::trapezoidAt(t)->lowerRightTrapezoidIndex;
+                _Construct::trapezoidAt(t)->lowerRightTrapezoidIndex = _Construct::trapezoidAt(tn)->lowerRightTrapezoidIndex = -1;
 
-                tnext = _Construct::trapezoids.get(t)->lowerRightTrapezoidIndex;
+                tnext = _Construct::trapezoidAt(t)->lowerRightTrapezoidIndex;
             } else if (isD0)
             /* intersecting lowerLeftTrapezoidIndex */
             {
-                _Construct::trapezoids.get(_Construct::trapezoids.get(t)->lowerLeftTrapezoidIndex)->upperLeftTrapezoidIndex = t;
-                _Construct::trapezoids.get(_Construct::trapezoids.get(t)->lowerLeftTrapezoidIndex)->upperRightTrapezoidIndex = tn;
-                _Construct::trapezoids.get(_Construct::trapezoids.get(t)->lowerRightTrapezoidIndex)->upperLeftTrapezoidIndex = tn;
-                _Construct::trapezoids.get(_Construct::trapezoids.get(t)->lowerRightTrapezoidIndex)->upperRightTrapezoidIndex = -1;
+                _Construct::trapezoidAt(_Construct::trapezoidAt(t)->lowerLeftTrapezoidIndex)->upperLeftTrapezoidIndex = t;
+                _Construct::trapezoidAt(_Construct::trapezoidAt(t)->lowerLeftTrapezoidIndex)->upperRightTrapezoidIndex = tn;
+                _Construct::trapezoidAt(_Construct::trapezoidAt(t)->lowerRightTrapezoidIndex)->upperLeftTrapezoidIndex = tn;
+                _Construct::trapezoidAt(_Construct::trapezoidAt(t)->lowerRightTrapezoidIndex)->upperRightTrapezoidIndex = -1;
 
                 /* new code to determine the bottom neighbours of the */
                 /* newly partitioned trapezoid */
 
-                _Construct::trapezoids.get(t)->lowerRightTrapezoidIndex = -1;
+                _Construct::trapezoidAt(t)->lowerRightTrapezoidIndex = -1;
 
-                tnext = _Construct::trapezoids.get(t)->lowerLeftTrapezoidIndex;
+                tnext = _Construct::trapezoidAt(t)->lowerLeftTrapezoidIndex;
             } else /* intersecting lowerRightTrapezoidIndex */
             {
-                _Construct::trapezoids.get(_Construct::trapezoids.get(t)->lowerLeftTrapezoidIndex)->upperLeftTrapezoidIndex = t;
-                _Construct::trapezoids.get(_Construct::trapezoids.get(t)->lowerLeftTrapezoidIndex)->upperRightTrapezoidIndex = -1;
-                _Construct::trapezoids.get(_Construct::trapezoids.get(t)->lowerRightTrapezoidIndex)->upperLeftTrapezoidIndex = t;
-                _Construct::trapezoids.get(_Construct::trapezoids.get(t)->lowerRightTrapezoidIndex)->upperRightTrapezoidIndex = tn;
+                _Construct::trapezoidAt(_Construct::trapezoidAt(t)->lowerLeftTrapezoidIndex)->upperLeftTrapezoidIndex = t;
+                _Construct::trapezoidAt(_Construct::trapezoidAt(t)->lowerLeftTrapezoidIndex)->upperRightTrapezoidIndex = -1;
+                _Construct::trapezoidAt(_Construct::trapezoidAt(t)->lowerRightTrapezoidIndex)->upperLeftTrapezoidIndex = t;
+                _Construct::trapezoidAt(_Construct::trapezoidAt(t)->lowerRightTrapezoidIndex)->upperRightTrapezoidIndex = tn;
 
                 /* new code to determine the bottom neighbours of the */
                 /* newly partitioned trapezoid */
 
-                _Construct::trapezoids.get(tn)->lowerLeftTrapezoidIndex = _Construct::trapezoids.get(t)->lowerRightTrapezoidIndex;
-                _Construct::trapezoids.get(tn)->lowerRightTrapezoidIndex = -1;
+                _Construct::trapezoidAt(tn)->lowerLeftTrapezoidIndex = _Construct::trapezoidAt(t)->lowerRightTrapezoidIndex;
+                _Construct::trapezoidAt(tn)->lowerRightTrapezoidIndex = -1;
 
-                tnext = _Construct::trapezoids.get(t)->lowerRightTrapezoidIndex;
+                tnext = _Construct::trapezoidAt(t)->lowerRightTrapezoidIndex;
             }
 
             t = tnext;
         }
 
-        _Construct::trapezoids.get(savedTrapezoidIndex)->rightSegmentIndex = _Construct::trapezoids.get(savedNewTrapezoidIndex)->leftSegmentIndex =
+        _Construct::trapezoidAt(savedTrapezoidIndex)->rightSegmentIndex = _Construct::trapezoidAt(savedNewTrapezoidIndex)->leftSegmentIndex =
             segmentIndex;
     } /* end-while */
 

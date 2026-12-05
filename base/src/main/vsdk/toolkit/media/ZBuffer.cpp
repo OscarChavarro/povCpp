@@ -117,6 +117,14 @@ IndexedColorImageUncompressed* ZBuffer::exportIndexedColorImage() const
     return image;
 }
 
+static char colorByte(double component)
+{
+    int value = (int)(component*256);
+    if ( value > 255 ) value = 255;
+    if ( value < 0 ) value = 0;
+    return (char)value;
+}
+
 RGBImageUncompressed* ZBuffer::exportRGBImage(const RGBColorPalette* p) const
 {
     RGBImageUncompressed* image = new RGBImageUncompressed();
@@ -130,8 +138,8 @@ RGBImageUncompressed* ZBuffer::exportRGBImage(const RGBColorPalette* p) const
             if ( f > 1.0 ) f = 1.0f;
             ColorRgb* c = p->evalLinear(f);
             image->putPixel(x, y,
-                (char)(int)(c->r()*256), (char)(int)(c->g()*256),
-                (char)(int)(c->b()*256));
+                colorByte(c->r()), colorByte(c->g()),
+                colorByte(c->b()));
             delete c;
             pos++;
         }
@@ -153,8 +161,8 @@ RGBAImageUncompressed* ZBuffer::exportRGBAImage(const RGBColorPalette* p) const
             ColorRgb* c = p->evalLinear(f);
             // Opaque, as done by the Java version
             image->putPixelA(x, y,
-                (char)(int)(c->r()*256), (char)(int)(c->g()*256),
-                (char)(int)(c->b()*256), (char)(unsigned char)255);
+                colorByte(c->r()), colorByte(c->g()),
+                colorByte(c->b()), (char)(unsigned char)255);
             delete c;
             pos++;
         }

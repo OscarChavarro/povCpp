@@ -29,6 +29,8 @@ public:
     MicroFacetedMaterial(const MicroFacetedMaterial& other);
     MicroFacetedMaterial(const java::String& csvFileName, const java::String& materialName);
 
+    Material *copy() const override;
+
     double getRoughness() const;
     double getAlpha() const;
     ColorRgb getFresnelF0() const;

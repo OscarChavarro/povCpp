@@ -1,7 +1,6 @@
 #include <cmath>
 
 #include "java/lang/Double.h"
-#include "java/lang/NumberFormatException.h"
 #include "java/util/ArrayList.txx"
 #include "vsdk/toolkit/common/VSDK.h"
 #include "vsdk/toolkit/common/symbolicAlgebra/AlgebraicExpression.h"
@@ -20,24 +19,82 @@ java::String charToString(char c)
 }
 
 //= Character classes of java.io.StreamTokenizer, as configured by the Java
-//= version of setExpression: resetSyntax, whitespaceChars(' ', ' '),
-//= wordChars for letters, digits and '_', ordinaryChar for the operators
-//= and parenthesis, and parseNumbers (which adds the "digit" class to the
-//= digits, '.' and '-').
+//= version of setExpression: whitespaceChars(0, ' '), wordChars for letters,
+//= digits, '_' and '.', ordinaryChar for the operators and parenthesis.
 bool isWhitespaceClass(char c)
 {
-    return c == ' ';
+    return c > 0 && c <= ' ';
 }
 
 bool isDigitClass(char c)
 {
-    return (c >= '0' && c <= '9') || c == '.' || c == '-';
+    return c >= '0' && c <= '9';
 }
 
 bool isAlphaClass(char c)
 {
     return (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z') ||
-        (c >= '0' && c <= '9') || c == '_';
+        isDigitClass(c) || c == '_' || c == '.';
+}
+
+bool isNumber(const java::String& token)
+{
+    return isDigitClass(token.charAt(0)) || token.charAt(0) == '.';
+}
+
+/**
+@return the value of a number: digits with an optional point, and an optional
+exponent without sign
+@throws AlgebraicExpressionException when it is not a number
+*/
+double parseNumber(const java::String& token)
+{
+    int n = token.length();
+    int i = 0;
+    int digits = 0;
+    while ( i < n && isDigitClass(token.charAt(i)) ) {
+        i++;
+        digits++;
+    }
+    if ( i < n && token.charAt(i) == '.' ) {
+        i++;
+        while ( i < n && isDigitClass(token.charAt(i)) ) {
+            i++;
+            digits++;
+        }
+    }
+    bool valid = digits > 0;
+    if ( i < n && (token.charAt(i) == 'e' || token.charAt(i) == 'E') ) {
+        i++;
+        valid = valid && i < n;
+        while ( i < n && isDigitClass(token.charAt(i)) ) {
+            i++;
+        }
+    }
+    if ( !valid || i < n ) {
+        throw AlgebraicExpressionException(
+            java::String("Parse error, invalid number \"") + token + "\"");
+    }
+    return java::Double::parseDouble(token);
+}
+
+void checkParenthesis(const java::ArrayList<java::String>& tokens)
+{
+    int level = 0;
+
+    for ( int i = 0; i < tokens.size() && level >= 0; i++ ) {
+        char c = tokens.get(i).charAt(0);
+        if ( c == '(' ) {
+            level++;
+        }
+        else if ( c == ')' ) {
+            level--;
+        }
+    }
+    if ( level != 0 ) {
+        throw AlgebraicExpressionException(
+            "Parse error, unbalanced parenthesis");
+    }
 }
 
 void deleteNode(_AlgebraicExpressionNode* node)
@@ -107,8 +164,7 @@ java::ArrayList<java::String> AlgebraicExpression::tokenize(
     const java::String& text)
 {
     // Emulation of java.io.StreamTokenizer.nextToken for the syntax set by
-    // the Java version (see character classes above). Number tokens are
-    // stored as Java does, with `"" + parser.nval`.
+    // the Java version (see character classes above)
     java::ArrayList<java::String> tokens;
     int n = text.length();
     int position = 0;
@@ -122,53 +178,9 @@ java::ArrayList<java::String> AlgebraicExpression::tokenize(
         }
         char c = text.charAt(position);
 
-        if ( isDigitClass(c) ) {
-            bool negative = false;
-            if ( c == '-' ) {
-                char next = position + 1 < n ? text.charAt(position + 1) : '\0';
-                if ( next != '.' && (next < '0' || next > '9') ) {
-                    // A minus sign that does not start a number
-                    tokens.add(charToString('-'));
-                    position++;
-                    continue;
-                }
-                negative = true;
-                position++;
-            }
-            double v = 0;
-            int decexp = 0;
-            int seendot = 0;
-            while ( position < n ) {
-                c = text.charAt(position);
-                if ( c == '.' && seendot == 0 ) {
-                    seendot = 1;
-                }
-                else if ( c >= '0' && c <= '9' ) {
-                    v = v * 10 + (c - '0');
-                    decexp += seendot;
-                }
-                else {
-                    break;
-                }
-                position++;
-            }
-            if ( decexp != 0 ) {
-                double denom = 10;
-                decexp--;
-                while ( decexp > 0 ) {
-                    denom *= 10;
-                    decexp--;
-                }
-                v = v / denom;
-            }
-            tokens.add(java::Double::toString(negative ? -v : v));
-        }
-        else if ( isAlphaClass(c) ) {
-            // Words go on with letters, digits, '_', and also '.' and '-',
-            // as parseNumbers gives them the digit class
+        if ( isAlphaClass(c) ) {
             int start = position;
-            while ( position < n && (isAlphaClass(text.charAt(position)) ||
-                                     isDigitClass(text.charAt(position))) ) {
+            while ( position < n && isAlphaClass(text.charAt(position)) ) {
                 position++;
             }
             tokens.add(text.substring(start, position));
@@ -193,9 +205,8 @@ _AlgebraicExpressionNode* AlgebraicExpression::buildExpressionTree(
     int level;
     char c;
 
-    // The Java version fails here with an IndexOutOfBoundsException
     if ( tokens.size() == 0 ) {
-        throw AlgebraicExpressionException("Parse error, empty expression");
+        throw AlgebraicExpressionException("Parse error, missing operand");
     }
 
     //- Trim out embracing parenthesis from expression ----------------
@@ -223,7 +234,7 @@ _AlgebraicExpressionNode* AlgebraicExpression::buildExpressionTree(
         tokens.remove((long)(tokens.size()-1));
         tokens.remove((long)0);
         if ( tokens.size() == 0 ) {
-            throw AlgebraicExpressionException("Parse error, empty expression");
+            throw AlgebraicExpressionException("Parse error, empty parenthesis");
         }
     }
 
@@ -235,15 +246,8 @@ _AlgebraicExpressionNode* AlgebraicExpression::buildExpressionTree(
                 java::String("Parse error, invalid placement for operator \'") +
                 token + "\'");
         }
-        else if ( (token.charAt(0) >= '0' && token.charAt(0) <= '9') ||
-                  token.charAt(0) == '-' ) {
-            try {
-                return new _AlgebraicExpressionConstantNode(
-                    java::Double::parseDouble(token));
-            }
-            catch ( const java::NumberFormatException& e ) {
-                throw AlgebraicExpressionException(e.getMessage());
-            }
+        else if ( isNumber(token) ) {
+            return new _AlgebraicExpressionConstantNode(parseNumber(token));
         }
         else {
             return new _AlgebraicExpressionVariableNode(this, token);
@@ -251,9 +255,12 @@ _AlgebraicExpressionNode* AlgebraicExpression::buildExpressionTree(
     }
 
     //- Recursive cases -----------------------------------------------
-    java::ArrayList<int> topLevelConnectorIndexes;
+    // Search for the top level binary operator that is evaluated last
+    int lastAdditive = -1;
+    int lastMultiplicative = -1;
+    int firstPower = -1;
+    bool operandExpected = true;
 
-    // Search for top level connector operators
     level = 0;
     for ( i = 0; i < tokens.size(); i++ ) {
         c = tokens.get(i).charAt(0);
@@ -263,19 +270,52 @@ _AlgebraicExpressionNode* AlgebraicExpression::buildExpressionTree(
         }
         else if ( c == ')' ) {
             level--;
+            operandExpected = false;
             continue;
         }
-        if ( level == 0 && isOperator(tokens.get(i)) ) {
-            topLevelConnectorIndexes.add(i);
+        if ( level != 0 ) {
+            continue;
+        }
+        if ( !isOperator(tokens.get(i)) ) {
+            operandExpected = false;
+        }
+        else if ( operandExpected ) {
+            // Only the sign of an operand can be here
+            if ( c != '-' ) {
+                throw AlgebraicExpressionException(
+                    java::String("Parse error, invalid placement for operator \'") +
+                    tokens.get(i) + "\'");
+            }
+        }
+        else {
+            operandExpected = true;
+            if ( c == '+' || c == '-' ) {
+                // Left associative: the last one is the main one
+                lastAdditive = i;
+            }
+            else if ( c == '*' || c == '/' ) {
+                lastMultiplicative = i;
+            }
+            else if ( firstPower < 0 ) {
+                // Right associative: the first one is the main one
+                firstPower = i;
+            }
         }
     }
 
-    // Determine the top level connector
-    if ( topLevelConnectorIndexes.size() <= 0 ) {
-        // Try a funcional form expression
-        _AlgebraicExpressionUnaryOperatorNode* uo;
-        uo = new _AlgebraicExpressionUnaryOperatorNode(this, tokens.get(0));
+    // The sign of an operand goes before `^`, and after the others
+    int mainConnector = lastAdditive;
+    if ( mainConnector < 0 ) {
+        mainConnector = lastMultiplicative;
+    }
+    if ( mainConnector < 0 && tokens.get(0).charAt(0) == '-' ) {
         tokens.remove((long)0);
+        if ( tokens.size() == 1 && isNumber(tokens.get(0)) ) {
+            return new _AlgebraicExpressionConstantNode(
+                -parseNumber(tokens.get(0)));
+        }
+        _AlgebraicExpressionUnaryOperatorNode* uo;
+        uo = new _AlgebraicExpressionUnaryOperatorNode(this, "-");
         try {
             uo->setOperand(buildExpressionTree(tokens));
         }
@@ -285,52 +325,32 @@ _AlgebraicExpressionNode* AlgebraicExpression::buildExpressionTree(
         }
         return uo;
     }
-
-    int mainConnector = 0;
-
-    // '^' goes with lower priority, will be overwritten if lower
-    // precedent operator is later founded
-    for ( i = 0; i < topLevelConnectorIndexes.size(); i++ ) {
-        c = tokens.get(topLevelConnectorIndexes.get(i)).charAt(0);
-        if ( c == '^' ) {
-            mainConnector = topLevelConnectorIndexes.get(i);
-            break;
-        }
+    if ( mainConnector < 0 ) {
+        mainConnector = firstPower;
     }
 
-    // '*' y '/' goes before `^`
-    for ( i = 0; i < topLevelConnectorIndexes.size(); i++ ) {
-        c = tokens.get(topLevelConnectorIndexes.get(i)).charAt(0);
-        if ( c == '*' || c == '/' ) {
-            mainConnector = topLevelConnectorIndexes.get(i);
-            break;
+    if ( mainConnector < 0 ) {
+        // Try a funcional form expression
+        java::String functionName = tokens.get(0);
+        if ( functionName.equals("(") || isNumber(functionName) ) {
+            throw AlgebraicExpressionException(
+                java::String("Parse error, missing operator after \"") +
+                functionName + "\"");
         }
-    }
-
-    // '+' y '-' goes before the others
-    for ( i = 0; i < topLevelConnectorIndexes.size(); i++ ) {
-        c = tokens.get(topLevelConnectorIndexes.get(i)).charAt(0);
-        if ( c == '+' || c == '-' ) {
-            mainConnector = topLevelConnectorIndexes.get(i);
-            break;
+        _AlgebraicExpressionUnaryOperatorNode* uo;
+        uo = new _AlgebraicExpressionUnaryOperatorNode(this, functionName);
+        tokens.remove((long)0);
+        try {
+            uo->setOperand(buildExpressionTree(tokens));
         }
+        catch ( ... ) {
+            delete uo;
+            throw;
+        }
+        return uo;
     }
 
     char op = tokens.get(mainConnector).charAt(0);
-
-    if ( op == '-' && mainConnector == 0 ) {
-        _AlgebraicExpressionUnaryOperatorNode* uo;
-        uo = new _AlgebraicExpressionUnaryOperatorNode(this, "-");
-        tokens.remove((long)0);
-        try {
-            uo->setOperand(buildExpressionTree(tokens));
-        }
-        catch ( ... ) {
-            delete uo;
-            throw;
-        }
-        return uo;
-    }
 
     java::ArrayList<java::String> leftTokens;
     for ( i = 0; i < mainConnector && i < tokens.size(); i++ ) {
@@ -358,6 +378,7 @@ _AlgebraicExpressionNode* AlgebraicExpression::buildExpressionTree(
 void AlgebraicExpression::setExpression(const java::String& regexp)
 {
     java::ArrayList<java::String> tokens = tokenize(regexp);
+    checkParenthesis(tokens);
 
     //-----------------------------------------------------------------
     _AlgebraicExpressionNode* newRoot = buildExpressionTree(tokens);
@@ -454,8 +475,7 @@ double _AlgebraicExpressionUnaryOperatorNode::eval() const
         val = std::fabs(operandValue);
     }
     else if ( operatorName.equals("cbrt") ) {
-        //val = Math.cbrt(operandValue);
-        val = std::pow(operandValue, 1.0/3.0);
+        val = std::cbrt(operandValue);
     }
     else if ( operatorName.equals("ceil") ) {
         val = std::ceil(operandValue);

@@ -201,6 +201,9 @@ set(VITRAL_BASE_SOURCES
     src/main/java/nio/file/Files.cpp
     src/main/java/nio/file/Path.cpp
     src/main/java/io/StreamTokenizer.cpp
+    src/main/java/net/DatagramPacket.cpp
+    src/main/java/net/DatagramSocket.cpp
+    src/main/java/net/InetAddress.cpp
     src/main/java/net/ServerSocket.cpp
     src/main/java/net/_SocketInputStream.cpp
     src/main/java/net/_SocketOutputStream.cpp
@@ -276,8 +279,24 @@ set(VITRAL_BASE_SOURCES
     src/main/vsdk/toolkit/environment/geometry/geometricProcessing/SurfaceRayIntersection.cpp
     src/main/vsdk/toolkit/environment/geometry/geometricProcessing/GeometryTriangulator.cpp
     src/main/vsdk/toolkit/environment/geometry/geometricProcessing/GeometryCalligraphicExporter.cpp
-    src/main/vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/MonotoneDecompositionTriangulator.cpp
-    src/main/vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/monotoneDecomposition/_ContourAwarePolygonTriangulator.cpp
+    src/main/vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/PolygonTriangulation.cpp
+    src/main/vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/basicTriangulationRoutines/contourHierarchy/_FilledRegionFinder.cpp
+    src/main/vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/basicTriangulationRoutines/_BoundaryExtractor.cpp
+    src/main/vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/basicTriangulationRoutines/_ConstrainedMesh.cpp
+    src/main/vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/basicTriangulationRoutines/_ConstrainedMeshTriangulator.cpp
+    src/main/vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/basicTriangulationRoutines/planar/_PlanarBox.cpp
+    src/main/vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/basicTriangulationRoutines/planar/_PlanarConstructions.cpp
+    src/main/vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/basicTriangulationRoutines/planar/_PlanarLine.cpp
+    src/main/vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/basicTriangulationRoutines/planar/_PlanarPredicates.cpp
+    src/main/vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/basicTriangulationRoutines/planar/_PlanarSegment.cpp
+    src/main/vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/basicTriangulationRoutines/planar/_PlanarTriangle.cpp
+    src/main/vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/centroidalVoronoi/OptimizedTriangulator.cpp
+    src/main/vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/conforming/ConformingTriangulator.cpp
+    src/main/vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/delaunay/DelaunayTriangulator.cpp
+    src/main/vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/delaunayRefinement/RefinedTriangulator.cpp
+    src/main/vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/earClipping/EarClippingTriangulator.cpp
+    src/main/vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/gabriel/GabrielTriangulator.cpp
+    src/main/vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/monotoneDecomposition/MonotoneDecompositionTriangulator.cpp
     src/main/vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/monotoneDecomposition/_Construct.cpp
     src/main/vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/monotoneDecomposition/_IncrementalSegmentInserter.cpp
     src/main/vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/monotoneDecomposition/_InsertionBatchSchedule.cpp
@@ -615,6 +634,14 @@ if(WITH_POSIX_THREADS)
     target_link_libraries(vitral_base PUBLIC pthread)
 endif()
 
+# Coverage build (GCC or Clang), see cpp/scripts/coverage.sh. PUBLIC, so that
+# the inline code of the headers is also counted where the tests use it
+option(VITRAL_COVERAGE "Instrument the base library and its tests for gcov" OFF)
+if(VITRAL_COVERAGE)
+    target_compile_options(vitral_base PUBLIC --coverage -O0)
+    target_link_libraries(vitral_base PUBLIC --coverage)
+endif()
+
 option(VITRAL_BUILD_TESTS "Build tests" ON)
 if(VITRAL_BUILD_TESTS)
   include(CTest)
@@ -640,124 +667,245 @@ if(VITRAL_BUILD_TESTS)
   # Test support (oracles, fixtures, fuzz drivers), shared by the default
   # and the slow test executables
   set(VITRAL_BASE_TEST_SUPPORT_SOURCES
-    src/test/PolyhedralBoundedSolidVolumeOracle.cpp
-    src/test/PolyhedralBoundedSolidTestFixtures.cpp
-    src/test/CsgSampleCorpusFixtures.cpp
-    src/test/PrismFixtures.cpp
-    src/test/CompositeShapeOracle.cpp
-    src/test/BooleanOracleFuzz.cpp
-    src/test/BooleanCompositeOracleFuzz.cpp
-    src/test/BooleanVolumeIdentityFuzz.cpp
-    src/test/NearDegenerateBooleanFuzz.cpp
+    src/test/vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/BooleanCompositeOracleFuzz.cpp
+    src/test/vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/BooleanOracleFuzz.cpp
+    src/test/vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/BooleanVolumeIdentityFuzz.cpp
+    src/test/vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/CompositeShapeOracle.cpp
+    src/test/vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/CsgSampleCorpusFixtures.cpp
+    src/test/vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/NearDegenerateBooleanFuzz.cpp
+    src/test/vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/PolyhedralBoundedSolidTestFixtures.cpp
+    src/test/vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/PolyhedralBoundedSolidVolumeOracle.cpp
+    src/test/vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/PrismFixtures.cpp
   )
   add_executable(vitral_base_tests
-    src/test/vsdk/toolkit/io/PersistenceElementCheckedTests.cpp
-    src/test/java/io/RandomAccessFileTests.cpp
-    src/test/java/io/ByteArrayStreamsTests.cpp
-    src/test/java/nio/file/FilesTests.cpp
-    src/test/java/lang/JdkLangApiTests.cpp
-    src/test/java/util/FormatterTests.cpp
-    src/test/java/util/JdkCollectionsApiTests.cpp
-    src/test/normal_map_texture_tests.cpp
-    src/test/vector_tests.cpp
-    src/test/quaternion_tests.cpp
-    src/test/matrix_nxm_tests.cpp
-    src/test/matrix4x4_tests.cpp
-    src/test/matrix2x2_tests.cpp
-    src/test/render_ray_statistics_tests.cpp
-    src/test/tone_mapping_tests.cpp
-    src/test/parallel_raytracer_tests.cpp
-    src/test/parallel_raytracer_stress_tests.cpp
-    src/test/raytracer_depth_buffer_tests.cpp
-    src/test/entity_tests.cpp
-    src/test/generic_editor_tests.cpp
-    src/test/dialog_persistence_tests.cpp
-    src/test/circular_array_list_tests.cpp
-    src/test/java_array_list_tests.cpp
-    src/test/java_emulation_tests.cpp
-    src/test/java_hash_map_tests.cpp
-    src/test/image_persistence_tests.cpp
-    src/test/image_persistence_rgbe_tests.cpp
-    src/test/GeometryWorkspaceTestWorker.cpp
-    src/test/RayCrossingTestCollector.cpp
-    src/test/CsgTestOperand.cpp
-    src/test/UncertifiedTestBody.cpp
-    src/test/CsgCycleTestOperand.cpp
-    src/test/CsgPolicyTestOperand.cpp
-    src/test/CsgPolicyTestTree.cpp
-    src/test/CsgOpaqueTestExpression.cpp
-    src/test/csg_placement_tests.cpp
-    src/test/certified_containment_tests.cpp
-    src/test/csg_evaluator_tests.cpp
-    src/test/ImplicitSolidTestFactory.cpp
-    src/test/implicit_solid_tests.cpp
-    src/test/HeightFieldTestFactory.cpp
-    src/test/heightfield_solid_tests.cpp
-    src/test/subdivided_bezier_patch_tests.cpp
-    src/test/microfaceted_material_csv_tests.cpp
-    src/test/phong_material_tests.cpp
-    src/test/phong_scattering_tests.cpp
-    src/test/planar_face_tests.cpp
-    src/test/spatial_index_tests.cpp
-    src/test/kd_tree_tests.cpp
-    src/test/ray_affine_contract_tests.cpp
-    src/test/ray_crossing_tests.cpp
-    src/test/bounding_volume_hierarchy_tests.cpp
-    src/test/triangle_acceleration_tests.cpp
-    src/test/refraction_tests.cpp
-    src/test/reader_mit_triangles_tests.cpp
-    src/test/reader_mit_scene_commands_tests.cpp
-    src/test/csg_point_workspace_tests.cpp
-    src/test/solid_boundary_tessellator_tests.cpp
-    src/test/TessellationMeshCheck.cpp
-    src/test/triangle_mesh_contract_tests.cpp
-    src/test/sphere_polyhedral_cache_tests.cpp
-    src/test/hidden_surface_renderer_tests.cpp
-    src/test/viewport_set_render_modes_tests.cpp
-    src/test/box_cone_containment_tests.cpp
-    src/test/voxel_volume_tests.cpp
-    src/test/polyhedral_bounded_solid_containment_tests.cpp
-    src/test/parametric_bicubic_patch_tests.cpp
-    src/test/polyhedral_bounded_solid_splitter_tests.cpp
-    src/test/polyhedral_bounded_solid_set_intersector_tests.cpp
-    src/test/polyhedral_bounded_solid_topology_editing_tests.cpp
-    src/test/polyhedral_bounded_solid_non_intersecting_classifier_tests.cpp
-    src/test/polyhedral_bounded_solid_set_connect_finish_tests.cpp
-    src/test/polyhedral_bounded_solid_booleans_reference_pairs_tests.cpp
-    src/test/polyhedral_bounded_solid_kurlander_bowl_tests.cpp
-    src/test/boolean_composite_oracle_fuzz_gate_tests.cpp
-    src/test/boolean_volume_identity_fuzz_gate_tests.cpp
-    src/test/near_degenerate_boolean_fuzz_gate_tests.cpp
-    src/test/polyhedral_bounded_solid_face_geometry_tests.cpp
-    src/test/polyhedral_bounded_solid_structural_copy_tests.cpp
-    src/test/set_operand_aligner_tests.cpp
-    src/test/interior_overlap_predicate_tests.cpp
-    src/test/set_op_contract_tests.cpp
-    src/test/set_op_result_path_tests.cpp
-    src/test/set_op_determinism_tests.cpp
-    src/test/set_op_reentrancy_tests.cpp
-    src/test/set_op_whole_shell_tests.cpp
-    src/test/set_op_connect_ring_invariant_tests.cpp
-    src/test/lamina_policy_tests.cpp
-    src/test/validation_does_not_modify_tests.cpp
-    src/test/polyhedral_bounded_solid_splitter_degenerate_plane_tests.cpp
-    src/test/splitter_oracle_fuzz_tests.cpp
-    src/test/splitter_general_plane_oracle_fuzz_tests.cpp
-    src/test/polyhedral_bounded_solid_euler_operators_tests.cpp
-    src/test/polyhedral_bounded_solid_euler_operators_edge_cases_tests.cpp
-    src/test/euler_operator_sequence_fuzz_tests.cpp
-    src/test/set_op_finish_and_connect_invariants_tests.cpp
-    src/test/boolean_volume_oracle_tests.cpp
-    src/test/tube_tests.cpp
-    src/test/brep_export_variants_tests.cpp
-    src/test/prism_tests.cpp
-    src/test/camera_control_gizmo_tests.cpp
-    src/test/camera_control_gizmo_2d_painter_tests.cpp
+    src/test/java/io/BufferedReaderTest.cpp
+    src/test/java/io/ByteArrayStreamsTest.cpp
+    src/test/java/io/PrintWriterTest.cpp
+    src/test/java/io/RandomAccessFileTest.cpp
+    src/test/java/lang/DoubleTest.cpp
+    src/test/java/lang/JavaEmulationTest.cpp
+    src/test/java/lang/ProcessBuilderTest.cpp
+    src/test/java/lang/StringBuilderTest.cpp
+    src/test/java/lang/StringTest.cpp
+    src/test/java/lang/ThreadTest.cpp
+    src/test/java/net/DatagramSocketTest.cpp
+    src/test/java/nio/file/FilesTest.cpp
+    src/test/java/util/ArrayListTest.cpp
+    src/test/java/util/FormatterTest.cpp
+    src/test/java/util/HashMapTest.cpp
+    src/test/java/util/JdkCollectionsApiTest.cpp
+    src/test/java/util/JdkQueuesApiTest.cpp
+    src/test/java/util/ObjectsTest.cpp
+    src/test/java/util/TreeMapTest.cpp
+    src/test/java/util/TreeSetTest.cpp
+    src/test/java/util/concurrent/locks/ReentrantLockTest.cpp
+    src/test/java/util/regex/PatternTest.cpp
+    src/test/vsdk/toolkit/common/EntityTest.cpp
+    src/test/vsdk/toolkit/common/color/toneMapping/ToneMapTest.cpp
+    src/test/vsdk/toolkit/common/dataStructures/CircularArrayListTest.cpp
+    src/test/vsdk/toolkit/common/dataStructures/KDTreeTest.cpp
+    src/test/vsdk/toolkit/common/linealAlgebra/Matrix2x2Test.cpp
+    src/test/vsdk/toolkit/common/linealAlgebra/Matrix4x4dTest.cpp
+    src/test/vsdk/toolkit/common/linealAlgebra/Matrix4x4fTest.cpp
+    src/test/vsdk/toolkit/common/linealAlgebra/MatrixNxMTest.cpp
+    src/test/vsdk/toolkit/common/linealAlgebra/QuaterniondTest.cpp
+    src/test/vsdk/toolkit/common/linealAlgebra/QuaternionfTest.cpp
+    src/test/vsdk/toolkit/common/linealAlgebra/Vector2DdTest.cpp
+    src/test/vsdk/toolkit/common/linealAlgebra/Vector2DfTest.cpp
+    src/test/vsdk/toolkit/common/linealAlgebra/Vector3DdTest.cpp
+    src/test/vsdk/toolkit/common/linealAlgebra/Vector3DfTest.cpp
+    src/test/vsdk/toolkit/common/linealAlgebra/Vector4DdTest.cpp
+    src/test/vsdk/toolkit/common/linealAlgebra/Vector4DfTest.cpp
+    src/test/vsdk/toolkit/common/linealAlgebra/processing/LinearAlgebraEngineTest.cpp
+    src/test/vsdk/toolkit/common/numerics/FloatingIntervalTest.cpp
+    src/test/vsdk/toolkit/common/statistics/RaytraceStatisticsTest.cpp
+    src/test/vsdk/toolkit/common/statistics/RenderRayStatisticsTest.cpp
+    src/test/vsdk/toolkit/common/symbolicAlgebra/AlgebraicExpressionTest.cpp
+    src/test/vsdk/toolkit/environment/background/FixedBackgroundTest.cpp
+    src/test/vsdk/toolkit/environment/camera/CameraProjectionTest.cpp
+    src/test/vsdk/toolkit/environment/camera/CameraTest.cpp
+    src/test/vsdk/toolkit/environment/geometry/curve/ParametricCurveTest.cpp
+    src/test/vsdk/toolkit/environment/geometry/geometricProcessing/genericPolygonClipper/WeilerAthertonPolygonClipperTest.cpp
+    src/test/vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/earClipping/EarClippingTriangulatorTest.cpp
+    src/test/vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/monotoneDecomposition/MonotoneDecompositionTriangulatorTest.cpp
+    src/test/vsdk/toolkit/environment/geometry/geometricProcessing/VoxelizationTest.cpp
+    src/test/vsdk/toolkit/environment/geometry/GeometryTest.cpp
+    src/test/vsdk/toolkit/environment/geometry/GeometryWorkspaceTestWorker.cpp
+    src/test/vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/AabbBinHierarchyTest.cpp
+    src/test/vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/AabbBoundingVolumeTest.cpp
+    src/test/vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/AxisAlignedBoundingBoxTest.cpp
+    src/test/vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/BinnedSahHierarchyTest.cpp
+    src/test/vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/BinnedSahInstanceHierarchyTest.cpp
+    src/test/vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/BinnedSahTriangleHierarchyTest.cpp
+    src/test/vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/GridTriangleHierarchyTest.cpp
+    src/test/vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/RaySlabReciprocalsTest.cpp
+    src/test/vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/TriangleMeshAccelerationMethodTest.cpp
+    src/test/vsdk/toolkit/environment/geometry/element/GeometryBoundsTest.cpp
+    src/test/vsdk/toolkit/environment/geometry/element/PlanarFaceTest.cpp
+    src/test/vsdk/toolkit/environment/geometry/element/RayCrossingTest.cpp
+    src/test/vsdk/toolkit/environment/geometry/element/RayCrossingTestCollector.cpp
+    src/test/vsdk/toolkit/environment/geometry/element/RayHitTest.cpp
+    src/test/vsdk/toolkit/environment/geometry/element/RaySolidClassificationTest.cpp
+    src/test/vsdk/toolkit/environment/geometry/element/RayTest.cpp
+    src/test/vsdk/toolkit/environment/geometry/element/TriangleTest.cpp
+    src/test/vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/PolygonMeasurer.cpp
+    src/test/vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/PolygonTestFiles.cpp
+    src/test/vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/PolygonTriangulatorTest.cpp
+    src/test/vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/basicTriangulationRoutines/planar/PlanarGeometryTest.cpp
+    src/test/vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/delaunayRefinement/TreapTest.cpp
+    src/test/vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/BooleanCompositeOracleFuzzGateTest.cpp
+    src/test/vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/BooleanVolumeIdentityFuzzGateTest.cpp
+    src/test/vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/BooleanVolumeOracleTest.cpp
+    src/test/vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/BooleansFromReferenceObjectPairsTest.cpp
+    src/test/vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/CsgKurlanderBowlAllMotifsRegressionTest.cpp
+    src/test/vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/CsgKurlanderBowlFirstStarRegressionTest.cpp
+    src/test/vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/LaminaPolicyTest.cpp
+    src/test/vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/NearDegenerateBooleanFuzzGateTest.cpp
+    src/test/vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/SetOpContractTest.cpp
+    src/test/vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/SetOpDeterminismTest.cpp
+    src/test/vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/SetOpReentrancyTest.cpp
+    src/test/vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/SetOpResultPathTest.cpp
+    src/test/vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/SetOpWholeShellTest.cpp
+    src/test/vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/booleans/PolyhedralBoundedSolidSetOperandAlignerTest.cpp
+    src/test/vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/booleans/classification/PolyhedralBoundedSolidInteriorOverlapTest.cpp
+    src/test/vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/booleans/classification/PolyhedralBoundedSolidSetNonIntersectingClassifierTest.cpp
+    src/test/vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/booleans/intersection/PolyhedralBoundedSolidSetIntersectorTest.cpp
+    src/test/vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/booleans/topology/PolyhedralBoundedSolidSetConnectFinishTest.cpp
+    src/test/vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/booleans/topology/SetOpConnectNoLooseInvariantTest.cpp
+    src/test/vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/booleans/topology/SetOpConnectRingInvariantTest.cpp
+    src/test/vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/booleans/topology/SetOpFinishInvariantsTest.cpp
+    src/test/vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/slicing/PolyhedralBoundedSolidSplitterDegeneratePlaneTest.cpp
+    src/test/vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/slicing/PolyhedralBoundedSolidSplitterMantylaRegressionTest.cpp
+    src/test/vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/slicing/SplitterGeneralPlaneOracleFuzzTest.cpp
+    src/test/vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/slicing/SplitterOracleFuzzTest.cpp
+    src/test/vsdk/toolkit/environment/geometry/spatialIndex/GridSpatialIndexTest.cpp
+    src/test/vsdk/toolkit/environment/geometry/spatialIndex/SpatialIndexTest.cpp
+    src/test/vsdk/toolkit/environment/geometry/surface/InfinitePlaneEquationTest.cpp
+    src/test/vsdk/toolkit/environment/geometry/surface/InfinitePlaneTest.cpp
+    src/test/vsdk/toolkit/environment/geometry/surface/ParametricBiCubicPatchTest.cpp
+    src/test/vsdk/toolkit/environment/geometry/surface/SubdividedBezierPatchTest.cpp
+    src/test/vsdk/toolkit/environment/geometry/surface/TriangleMeshEditionTest.cpp
+    src/test/vsdk/toolkit/environment/geometry/surface/TriangleMeshGroupTest.cpp
+    src/test/vsdk/toolkit/environment/geometry/surface/TriangleMeshSurfaceDataTest.cpp
+    src/test/vsdk/toolkit/environment/geometry/surface/TriangleMeshTest.cpp
+    src/test/vsdk/toolkit/environment/geometry/volume/AffineEllipsoidDistanceBoundsTest.cpp
+    src/test/vsdk/toolkit/environment/geometry/volume/AffineEllipsoidDistanceTest.cpp
+    src/test/vsdk/toolkit/environment/geometry/volume/AffineEllipsoidMinimumDistanceTest.cpp
+    src/test/vsdk/toolkit/environment/geometry/volume/ArrowTest.cpp
+    src/test/vsdk/toolkit/environment/geometry/volume/BlobSolidTest.cpp
+    src/test/vsdk/toolkit/environment/geometry/volume/BoxConeContainmentTest.cpp
+    src/test/vsdk/toolkit/environment/geometry/volume/BoxTest.cpp
+    src/test/vsdk/toolkit/environment/geometry/volume/BrepExportVariantsTest.cpp
+    src/test/vsdk/toolkit/environment/geometry/volume/ConeTest.cpp
+    src/test/vsdk/toolkit/environment/geometry/volume/HeightFieldSolidTest.cpp
+    src/test/vsdk/toolkit/environment/geometry/volume/HeightFieldTestFactory.cpp
+    src/test/vsdk/toolkit/environment/geometry/volume/ImplicitSolidTestFactory.cpp
+    src/test/vsdk/toolkit/environment/geometry/volume/PlanarHalfSpaceTest.cpp
+    src/test/vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/PolyhedralBoundedSolidEulerOperatorsRejectionTest.cpp
+    src/test/vsdk/toolkit/environment/geometry/volume/PolynomialSurfaceTest.cpp
+    src/test/vsdk/toolkit/environment/geometry/volume/PrismTest.cpp
+    src/test/vsdk/toolkit/environment/geometry/volume/QuadricRayExpansionTest.cpp
+    src/test/vsdk/toolkit/environment/geometry/volume/QuadricSurfaceTest.cpp
+    src/test/vsdk/toolkit/environment/geometry/volume/SphereTest.cpp
+    src/test/vsdk/toolkit/environment/geometry/volume/TubeTest.cpp
+    src/test/vsdk/toolkit/environment/geometry/volume/VoxelVolumePositionTest.cpp
+    src/test/vsdk/toolkit/environment/geometry/volume/VoxelVolumeTest.cpp
+    src/test/vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/EulerOperatorSequenceFuzzTest.cpp
+    src/test/vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/PolyhedralBoundedSolidEulerOperatorsEdgeCasesTest.cpp
+    src/test/vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/PolyhedralBoundedSolidEulerOperatorsTest.cpp
+    src/test/vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/PolyhedralBoundedSolidFaceGeometryTest.cpp
+    src/test/vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/PolyhedralBoundedSolidPredicatesTest.cpp
+    src/test/vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/PolyhedralBoundedSolidStructuralCopyTest.cpp
+    src/test/vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/PolyhedralBoundedSolidTopologyEditingTest.cpp
+    src/test/vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/ValidationDoesNotModifyTest.cpp
+    src/test/vsdk/toolkit/environment/material/MicroFacetedMaterialTest.cpp
+    src/test/vsdk/toolkit/environment/material/PhongLobeTest.cpp
+    src/test/vsdk/toolkit/environment/material/PhongMaterialTest.cpp
+    src/test/vsdk/toolkit/environment/material/RendererConfigurationTest.cpp
+    src/test/vsdk/toolkit/environment/material/ScatteringComponentTest.cpp
+    src/test/vsdk/toolkit/environment/material/ScatteringFrameTest.cpp
+    src/test/vsdk/toolkit/environment/material/TextureTest.cpp
+    src/test/vsdk/toolkit/environment/scene/AffinePlacementTest.cpp
+    src/test/vsdk/toolkit/environment/scene/AffineToleranceMapTest.cpp
+    src/test/vsdk/toolkit/environment/scene/csg/CertifiedContainmentTest.cpp
+    src/test/vsdk/toolkit/environment/scene/csg/ConservativeBoundsTest.cpp
+    src/test/vsdk/toolkit/environment/scene/csg/CsgBodyOperandTest.cpp
+    src/test/vsdk/toolkit/environment/scene/csg/CsgBodyTest.cpp
+    src/test/vsdk/toolkit/environment/scene/csg/CsgCrossingMembershipFilterTest.cpp
+    src/test/vsdk/toolkit/environment/scene/csg/CsgCycleTestOperand.cpp
+    src/test/vsdk/toolkit/environment/scene/csg/CsgDyadicTest.cpp
+    src/test/vsdk/toolkit/environment/scene/csg/CsgExactArithmeticTest.cpp
+    src/test/vsdk/toolkit/environment/scene/csg/CsgExactQuadricTest.cpp
+    src/test/vsdk/toolkit/environment/scene/csg/CsgMembershipRuleTest.cpp
+    src/test/vsdk/toolkit/environment/scene/csg/CsgOpaqueTestExpression.cpp
+    src/test/vsdk/toolkit/environment/scene/csg/CsgPlacedExpressionTest.cpp
+    src/test/vsdk/toolkit/environment/scene/csg/CsgPointAttributionTest.cpp
+    src/test/vsdk/toolkit/environment/scene/csg/CsgPointClassificationTest.cpp
+    src/test/vsdk/toolkit/environment/scene/csg/CsgPointProofTest.cpp
+    src/test/vsdk/toolkit/environment/scene/csg/CsgPointWitnessTest.cpp
+    src/test/vsdk/toolkit/environment/scene/csg/CsgPointWorkspaceTest.cpp
+    src/test/vsdk/toolkit/environment/scene/csg/CsgPolicyTestOperand.cpp
+    src/test/vsdk/toolkit/environment/scene/csg/CsgPolicyTestTree.cpp
+    src/test/vsdk/toolkit/environment/scene/csg/CsgRayEventQueryTest.cpp
+    src/test/vsdk/toolkit/environment/scene/csg/CsgRayLeafQueryTest.cpp
+    src/test/vsdk/toolkit/environment/scene/csg/CsgRayWorkspaceTest.cpp
+    src/test/vsdk/toolkit/environment/scene/csg/CsgRothRayClassifierTest.cpp
+    src/test/vsdk/toolkit/environment/scene/csg/CsgSegmentClassificationTest.cpp
+    src/test/vsdk/toolkit/environment/scene/csg/CsgSolidEquivalenceTest.cpp
+    src/test/vsdk/toolkit/environment/scene/csg/CsgStructureTest.cpp
+    src/test/vsdk/toolkit/environment/scene/csg/CsgTestOperand.cpp
+    src/test/vsdk/toolkit/environment/scene/csg/CsgTreeTest.cpp
+    src/test/vsdk/toolkit/environment/scene/csg/CsgVersionStampTest.cpp
+    src/test/vsdk/toolkit/environment/scene/csg/UncertifiedTestBody.cpp
+    src/test/vsdk/toolkit/gui/dialog/components/DialogFileFilterTest.cpp
+    src/test/vsdk/toolkit/gui/dialog/components/DialogTreeNodeTest.cpp
+    src/test/vsdk/toolkit/gui/dialog/runtime/DialogSessionTest.cpp
+    src/test/vsdk/toolkit/gui/editor/GenericEditorTest.cpp
+    src/test/vsdk/toolkit/gui/gizmo/CameraControlGizmoTest.cpp
+    src/test/vsdk/toolkit/gui/viewport/ViewportSetRenderModesTest.cpp
+    src/test/vsdk/toolkit/io/PersistenceElementTest.cpp
+    src/test/vsdk/toolkit/io/geometry/Freetype2FontReaderTest.cpp
+    src/test/vsdk/toolkit/io/geometry/ReaderAltimetryTest.cpp
+    src/test/vsdk/toolkit/io/geometry/ReaderMitSceneTest.cpp
+    src/test/vsdk/toolkit/io/gui/DialogPersistenceTest.cpp
+    src/test/vsdk/toolkit/io/image/ImagePersistenceRgbeTest.cpp
+    src/test/vsdk/toolkit/io/image/ImagePersistenceTest.cpp
+    src/test/vsdk/toolkit/io/wrapper/Matrix2x2PrinterTest.cpp
+    src/test/vsdk/toolkit/media/GrayScalePaletteTest.cpp
+    src/test/vsdk/toolkit/media/ImageTest.cpp
+    src/test/vsdk/toolkit/media/IndexedColorImageUncompressedTest.cpp
+    src/test/vsdk/toolkit/media/NormalMapTest.cpp
+    src/test/vsdk/toolkit/media/NormalMapTextureTest.cpp
+    src/test/vsdk/toolkit/media/RGBColorPaletteTest.cpp
+    src/test/vsdk/toolkit/media/RGBImageFloatUncompressedTest.cpp
+    src/test/vsdk/toolkit/media/ZBufferTest.cpp
+    src/test/vsdk/toolkit/media/solidTexture/TextureUtilsTest.cpp
+    src/test/vsdk/toolkit/media/solidTexture/from2d/ImageTextureTest.cpp
+    src/test/vsdk/toolkit/media/solidTexture/from2d/SolidTextureCoordinateMapperTest.cpp
+    src/test/vsdk/toolkit/numericalAnalysis/polynomial/CubicSolverTest.cpp
+    src/test/vsdk/toolkit/numericalAnalysis/polynomial/PolynomialSolverTest.cpp
+    src/test/vsdk/toolkit/numericalAnalysis/polynomial/QuadraticSolverTest.cpp
+    src/test/vsdk/toolkit/numericalAnalysis/polynomial/QuarticSolverTest.cpp
+    src/test/vsdk/toolkit/processing/BezierPatchTessellatorTest.cpp
+    src/test/vsdk/toolkit/processing/ComputationalGeometryTest.cpp
+    src/test/vsdk/toolkit/processing/ImageProcessingTest.cpp
+    src/test/vsdk/toolkit/processing/SolidBoundaryTessellatorTest.cpp
+    src/test/vsdk/toolkit/processing/TessellationMeshCheck.cpp
+    src/test/vsdk/toolkit/render/hiddenLine/WireframeRendererTest.cpp
+    src/test/vsdk/toolkit/render/SpherePolyhedralCacheTest.cpp
+    src/test/vsdk/toolkit/render/gizmo/CameraControlGizmo2DPainterTest.cpp
+    src/test/vsdk/toolkit/render/hiddenSurface/HiddenSurfaceRendererTest.cpp
+    src/test/vsdk/toolkit/render/raytracing/ParallelRaytracerStressTest.cpp
+    src/test/vsdk/toolkit/render/raytracing/ParallelRaytracerTest.cpp
+    src/test/vsdk/toolkit/render/raytracing/RaytracerDepthBufferTest.cpp
+    src/test/vsdk/toolkit/render/raytracing/RefractionRenderTest.cpp
+    src/test/vsdk/toolkit/render/raytracing/SnellRefractionTest.cpp
+    src/test/vsdk/toolkit/render/shaders/ShadowTransmittanceTest.cpp
     ${VITRAL_BASE_TEST_SUPPORT_SOURCES}
-    src/test/freetype2_font_reader_tests.cpp
   )
   target_link_libraries(vitral_base_tests PRIVATE vitral_base GTest::gtest_main)
-  # Support headers of the tests that mirror src/main (src/test/java/io/...)
+  # The test tree mirrors src/main; its support headers are included by their
+  # path from src/test
   target_include_directories(vitral_base_tests PRIVATE src/test)
   # Repository root, for the test data under `etc/` (fonts)
   target_compile_definitions(vitral_base_tests PRIVATE
@@ -775,12 +923,13 @@ if(VITRAL_BUILD_TESTS)
   # fast. See `cpp/scripts/testAllWithSlowCases.sh`.
   option(VITRAL_SLOW_TESTS "Register the slow tests with ctest" OFF)
   add_executable(vitral_base_slow_tests
-    src/test/boolean_oracle_fuzz_gate_tests.cpp
-    src/test/rigid_motion_invariance_gate_tests.cpp
-    src/test/csg_kurlander_bowl_full_model_tests.cpp
+    src/test/vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/BooleanOracleFuzzGateTest.cpp
+    src/test/vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/CsgKurlanderBowlFullModelTest.cpp
+    src/test/vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/RigidMotionInvarianceGateTest.cpp
     ${VITRAL_BASE_TEST_SUPPORT_SOURCES}
   )
   target_link_libraries(vitral_base_slow_tests PRIVATE vitral_base GTest::gtest_main)
+  target_include_directories(vitral_base_slow_tests PRIVATE src/test)
   if(VITRAL_SLOW_TESTS)
     gtest_discover_tests(vitral_base_slow_tests DISCOVERY_TIMEOUT 60
       PROPERTIES LABELS slow)

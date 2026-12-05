@@ -1,4 +1,4 @@
-vitral 9b1718d8c3035b22bfbc982bb326e8b13c59548c
-committed 2026-12-02T15:16:24+01:00
+vitral 72566282f4757a2776b97c91f42a460379186799
+committed 2026-12-04T16:33:24+01:00
 path cpp/base
-selection latest VITRAL commit touching cpp/base (no uncommitted cpp/base changes)
+selection latest VITRAL commit touching cpp/base, plus the CubicSolver fix (CubicSolver.cpp/.h, CubicSolverTest.cpp) not committed in VITRAL yet

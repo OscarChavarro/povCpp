@@ -75,7 +75,7 @@ SolidTextureCoordinateMapper::torusImageMap(
 
     x = len - r0;
     len = java::Math::sqrt(x * x + y * y);
-    phi = java::Math::acos(-x / len);
+    phi = len == 0.0 ? 0.0 : java::Math::acos(-x / len);
     if (y > 0.0) {
         phi = 2.0 * java::Math::PI - phi;
     }

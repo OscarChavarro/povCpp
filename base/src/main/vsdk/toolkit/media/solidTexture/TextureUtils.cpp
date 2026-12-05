@@ -44,7 +44,7 @@ TextureUtils::getProceduralNoise()
 double
 TextureUtils::floorInline(double x)
 {
-    return x >= 0.0 ? java::Math::floor(x) : (0.0 - java::Math::floor(0.0 - x) - 1.0);
+    return java::Math::floor(x);
 }
 
 double

@@ -130,9 +130,15 @@ Vector3Dd VoxelVolume::getVoxelPosition(int x, int y, int z) const {
         (((double)z + 0.5) / (double)zSize) * 2 - 1);
 }
 
-int VoxelVolume::getNearestIFromX(double x) const { return (int)(((x + 1)/2) * ((double)xSize) - 0.5); }
-int VoxelVolume::getNearestJFromY(double y) const { return (int)(((y + 1)/2) * ((double)ySize) - 0.5); }
-int VoxelVolume::getNearestKFromZ(double z) const { return (int)(((z + 1)/2) * ((double)zSize) - 0.5); }
+int VoxelVolume::getContainingIndex(double coordinate, int size)
+{
+    int index = (int)std::floor((coordinate + 1) / 2 * size);
+    return index == size && coordinate <= 1 ? size - 1 : index;
+}
+
+int VoxelVolume::getNearestIFromX(double x) const { return getContainingIndex(x, xSize); }
+int VoxelVolume::getNearestJFromY(double y) const { return getContainingIndex(y, ySize); }
+int VoxelVolume::getNearestKFromZ(double z) const { return getContainingIndex(z, zSize); }
 
 int VoxelVolume::getVoxelAtPosition(double x, double y, double z) const {
     if (x < -1 || x > 1 || y < -1 || y > 1 || z < -1 || z > 1) return 0;

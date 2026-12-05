@@ -1,3 +1,4 @@
+#include <cmath>
 #include "java/util/ArrayList.txx"
 #include "vsdk/toolkit/common/linealAlgebra/Matrix4x4d.h"
 #include "vsdk/toolkit/environment/geometry/element/Triangle.h"
@@ -14,6 +15,14 @@ void TriangleMeshVoxelization::doVoxelization(
     double triangleMinmax[6];
     java::ArrayList<int>& triangleIndices = mesh.getTriangleIndexes();
     java::ArrayList<double>& vertexPositions = mesh.getVertexPositions();
+
+    // Not smaller than half the diagonal of a voxel, so no crossed voxel is
+    // missed. It is the side of the voxel when the 3 sizes are equal.
+    double voxelX = 2.0 / (double)vv.getXSize();
+    double voxelY = 2.0 / (double)vv.getYSize();
+    double voxelZ = 2.0 / (double)vv.getZSize();
+    double distanceTolerance = std::sqrt(
+        (voxelX*voxelX + voxelY*voxelY + voxelZ*voxelZ) / 3.0);
 
     for (int t = 0; t < mesh.getNumTriangles(); t++) {
         Vector3Dd p0Geom(vertexPositions.get(3*triangleIndices.get(3*t+0)+0), vertexPositions.get(3*triangleIndices.get(3*t+0)+1), vertexPositions.get(3*triangleIndices.get(3*t+0)+2));
@@ -32,7 +41,6 @@ void TriangleMeshVoxelization::doVoxelization(
         int maxJ = vv.getNearestJFromY(triangleMinmax[4]);
         int maxK = vv.getNearestKFromZ(triangleMinmax[5]);
 
-        double distanceTolerance = 2.0 / (double)vv.getXSize();
         for (int i = minI; i <= maxI; i++) {
             for (int j = minJ; j <= maxJ; j++) {
                 for (int k = minK; k <= maxK; k++) {

@@ -110,8 +110,7 @@ void Camera::setFocusedPositionMaintainingOrthogonality(const Vector3Dd& focused
     focalDistance = front.length();
     front = front.normalized();
 
-    left = up.crossProduct(front);
-    left = left.normalized();
+    left = orthogonalLeft(up);
 
     up = front.crossProduct(left);
     up = up.normalized();
@@ -151,8 +150,7 @@ void Camera::setLeftDirect(const Vector3Dd& newLeft) {
 void Camera::setUpMaintainingOrthogonality(const Vector3Dd& newUp) {
     Vector3Dd normalizedUp = newUp.normalized();
 
-    left = normalizedUp.crossProduct(front);
-    left = left.normalized();
+    left = orthogonalLeft(normalizedUp);
 
     up = front.crossProduct(left);
     up = up.normalized();
@@ -211,12 +209,35 @@ void Camera::updateViewportResize(int dx, int dy) {
     markModified();
 }
 
+/**
+@return the unit vector orthogonal to `referenceUp` and `front`. If they are
+parallel, current `left` is kept, made orthogonal to `front`.
+*/
+Vector3Dd Camera::orthogonalLeft(const Vector3Dd& referenceUp) const {
+    Vector3Dd candidate = referenceUp.crossProduct(front);
+    if ( candidate.length() < VSDK::EPSILON ) {
+        candidate = left.subtract(front.multiply(left.dotProduct(front)));
+    }
+    if ( candidate.length() < VSDK::EPSILON ) {
+        Vector3Dd axis = std::abs(front.x()) < 0.5 ? Vector3Dd(1, 0, 0) : Vector3Dd(0, 1, 0);
+        candidate = axis.crossProduct(front);
+    }
+    return candidate.normalized();
+}
+
 void Camera::updateVectors() {
     up = up.normalized();
     left = left.normalized();
     front = front.normalized();
+    if ( std::abs(up.crossProduct(front).dotProduct(left)) < VSDK::EPSILON ) {
+        // The vectors are not a base: two of them are parallel
+        left = orthogonalLeft(up);
+        up = front.crossProduct(left).normalized();
+    }
 
-    double fovFactor = viewportXSize / viewportYSize;
+    // An empty viewport (i.e. a minimized window) is taken as one pixel
+    double fovFactor = (viewportXSize < 1.0 ? 1.0 : viewportXSize) /
+        (viewportYSize < 1.0 ? 1.0 : viewportYSize);
     frontWithScale = front.multiply(0.5);
     upWithScale = up.multiply(std::tan(degreesToRadians(fov / 2.0)));
     rightWithScale = left.multiply(-fovFactor * std::tan(degreesToRadians(fov / 2.0)));
@@ -241,8 +262,15 @@ void Camera::updateVectors() {
     S1 = S1.scale(ddx, ddy, 1);
     S1 = S1.invert();
 
-    Matrix4x4d S2 = Matrix4x4d();
-    Matrix4x4d T3 = Matrix4x4d();
+    // Proportional scaling such that the near clipping plane is at distance 1
+    // from the center of projection
+    double ddz = nearPlaneDistance > 0.0 ? 1.0/nearPlaneDistance : 1.0;
+    Matrix4x4d S2 = Matrix4x4d().scale(ddz, ddz, ddz);
+
+    // Translate the center of projection to <0, 0, 1>, where
+    // `Matrix4x4d::canonicalPerspectiveProjection` expects it, and the near
+    // clipping plane to z = 0
+    Matrix4x4d T3 = Matrix4x4d().translation(0, 0, 1);
 
     normalizingTransformation = T3.multiply(S2.multiply(S1.multiply(T2.multiply(RTOTAL.multiply(T1)))));
 }
@@ -482,8 +510,6 @@ bool Camera::projectPointUsingRayMethod(const Vector3Dd& inPoint,
     center = front;
     p = getPosition();
     center = center.normalized();
-    // Note: as in the Java version, the near plane distance is not applied
-    // (the result of center.multiply(nearPlaneDistance) was discarded)
     center = center.add(p);
     InfinitePlane viewPlane(front.multiply(-1), center);
 
@@ -515,11 +541,6 @@ bool Camera::projectPointUsingRayMethod(const Vector3Dd& inPoint,
         }
         projected = hit->getOrigin().add(hit->getDirection().multiply(hit->getT())).subtract(center);
         delete hit;
-        // 3.4. Clip projected point in viewport
-        if ( projected.x() < -1 || projected.x() > 1 ||
-             projected.y() < -1 || projected.y() > 1 ) {
-            return false;
-        }
     }
 
     // 4. Scale point to viewport

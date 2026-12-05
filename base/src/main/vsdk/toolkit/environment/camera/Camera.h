@@ -83,8 +83,9 @@ public:
     @param inPoint point to project, in world coordinates
     @param outProjected the projected point in viewport pixel coordinates
     (z is 0), when the projection is valid
-    @return false if the point can not be projected or lies outside the
-    viewport (the Java version returns null)
+    @return false if the point can not be projected, because it is not in
+    front of the camera (the Java version returns null). The projection of a
+    visible point is inside the viewport, other points are projected outside it.
     */
     bool projectPointUsingRayMethod(const Vector3Dd& inPoint,
                                     Vector3Dd* outProjected);
@@ -118,6 +119,7 @@ private:
     mutable long modificationVersion;
 
     void markModified();
+    Vector3Dd orthogonalLeft(const Vector3Dd& referenceUp) const;
 };
 
 

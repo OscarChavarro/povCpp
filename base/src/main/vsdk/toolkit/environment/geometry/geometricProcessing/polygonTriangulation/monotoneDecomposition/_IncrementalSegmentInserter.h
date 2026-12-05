@@ -3,6 +3,9 @@
 
 #include "vsdk/toolkit/common/linealAlgebra/Vector2Dd.h"
 #include "vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/monotoneDecomposition/_TriangulationSegment.h"
+/**
+Step 3.1.1 of [SEID1991].3: adds a segment to T(S) and Q(S).
+*/
 class _IncrementalSegmentInserter {
   public:
     static int addSegment(int segmentIndex);
@@ -17,7 +20,6 @@ class _IncrementalSegmentInserter {
                                                bool useFirstEndpoint,
                                                bool endpointAlreadyInserted,
                                                bool &wasEndpointInserted);
-    static bool isLeftOf(int segmentIndex, Vector2Dd *queryPoint);
     static bool inserted(int segmentIndex, int whichPoint);
     static int mergeTrapezoids(int segmentIndex, int tfirst, int tlast,
                                int side);

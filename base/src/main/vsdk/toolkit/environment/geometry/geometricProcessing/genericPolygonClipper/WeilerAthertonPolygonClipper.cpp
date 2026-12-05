@@ -3,8 +3,7 @@
 #include "java/util/ArrayList.txx"
 #include "vsdk/toolkit/environment/geometry/geometricProcessing/genericPolygonClipper/WeilerAthertonPolygonClipper.h"
 WeilerAthertonPolygonClipper::WeilerAthertonPolygonClipper()
-    : clipPolyWA(0), subjectPolyWA(0), firstIntersection(false), previousOut(false),
-      lastClipAbandoned(false)
+    : clipPolyWA(0), subjectPolyWA(0), lastClipAbandoned(false)
 {
     coincidentPoints[0] = coincidentPoints[1] = coincidentPoints[2] = coincidentPoints[3] = false;
 }
@@ -66,13 +65,11 @@ void WeilerAthertonPolygonClipper::clipPolygons(Polygon2D* clipPoly, Polygon2D* 
                 _DoubleLinkedListNode<_VertexNode2D>* dllnVertNodePrevC = dllnVertNodeC->previous;
                 _VertexNode2D nodeC = dllnVertNodeC->data;
                 _VertexNode2D nodePrevC = dllnVertNodePrevC->data;
-                previousOut = false;
 
                 for (long int j = 0; j < subjectPolyWA->loops.size(); ++j) {
                     _Polygon2DContourWA* p2DContSubj = subjectPolyWA->loops.get(j);
                     _DoubleLinkedListNode<_VertexNode2D>* dllnVertNodeS = p2DContSubj->vertices.getHead();
                     if (p2DContSubj->vertices.size() > 1) {
-                        firstIntersection = true;
                         long int guardS = 0;
                         do {
                             if (++guardS > 5000) {
@@ -207,11 +204,19 @@ void WeilerAthertonPolygonClipper::clipPolygons(Polygon2D* clipPoly, Polygon2D* 
             for (long int j = 0; j < clipPolyWA->loops.size(); ++j) {
                 _Polygon2DContourWA* p2DContClip = clipPolyWA->loops.get(j);
                 bool pointInPolygon = false;
+                bool allOnContour = true;
                 _DoubleLinkedListNode<_VertexNode2D>* dllnNode = head;
                 do {
                     if (isPointInPolygon2D(dllnNode->data, p2DContClip->vertices) == 1) { pointInPolygon = true; break; }
+                    if (!isPointNearContour(dllnNode->data, p2DContClip->vertices)) allOnContour = false;
                     dllnNode = dllnNode->next;
                 } while (dllnNode != head);
+                if (!pointInPolygon && allOnContour) {
+                    // The vertices do not tell the side: i.e. a rectangle with
+                    // three of its edges on the other contour.
+                    pointInPolygon = isPointInPolygon2D(
+                        findInteriorPoint(p2DContSubj->vertices), p2DContClip->vertices) == 1;
+                }
                 if (pointInPolygon) insideAContourNotAHole = !insideAContourNotAHole;
             }
 
@@ -247,17 +252,14 @@ void WeilerAthertonPolygonClipper::makeCut(
     _VertexNode2D nodeS;
     _VertexNode2D nodePrevS;
     double dotProd;
-    bool firstCutOutOfSubject;
+    bool cutOutOfSubject;
 
     if (!coincidentPoints[0] && !coincidentPoints[2]) {
-        firstCutOutOfSubject = false;
-        if (firstIntersection) {
-            firstCutOutOfSubject = (crossProduct2D(
-                dllnVertNodePrevS->data, dllnVertNodeS->data, dllnVertNodePrevC->data, dllnVertNodeC->data) < 0);
-        }
+        cutOutOfSubject = (crossProduct2D(
+            dllnVertNodePrevS->data, dllnVertNodeS->data, dllnVertNodePrevC->data, dllnVertNodeC->data) < 0);
         updatePolygonsAndListsWithCuts(
             p2DContClip, p2DContSubj, dllnVertNodePrevC, dllnVertNodeC, dllnVertNodePrevS, dllnVertNodeS, nodeIntersecS,
-            firstCutOutOfSubject, intersecVertListOut, intersecVertListIn, true);
+            cutOutOfSubject, intersecVertListOut, intersecVertListIn, true);
         return;
     }
     nodePrevC = dllnVertNodePrevC->data;
@@ -300,62 +302,120 @@ void WeilerAthertonPolygonClipper::makeCut(
 
         if (are3VectorsOrderedCounterclockwise2D(
             vecParallel, vecAwayParallelLines1C, vecAwayParallelLines1S) == 1) {
-            firstCutOutOfSubject = true;
+            cutOutOfSubject = true;
             updatePolygonsAndListsWithCuts(p2DContClip, p2DContSubj,
                 dllnVertNodePrevC, dllnVertNodeC, dllnVertNodePrevS, dllnVertNodeS,
                 nodeIntersecS, true, intersecVertListOut, intersecVertListIn, true);
         }
         if (are3VectorsOrderedCounterclockwise2D(
             negVecParallel, vecAwayParallelLines2S, vecAwayParallelLines2C) == 1) {
-            firstCutOutOfSubject = false;
+            cutOutOfSubject = false;
             updatePolygonsAndListsWithCuts(p2DContClip, p2DContSubj,
                 dllnVertNodePrevC, dllnVertNodeC, dllnVertNodePrevS, dllnVertNodeS,
                 nodeIntersecS, false, intersecVertListOut, intersecVertListIn, false);
         }
     }
-    else if (std::fabs(dotProd) < 0.9999) {
-        _VertexNode2D vecAC;
-        _VertexNode2D vecBC;
-        _VertexNode2D vecAS;
-        _VertexNode2D vecBS;
-        bool thereAreCut;
-        signed char orderVecAC, orderVecBC;
+    else {
+        // Each first point is a contact by itself, unless it is the second
+        // point of the other edge (then it is processed with the edge which
+        // starts there).
+        bool contactC = coincidentPoints[0] && !areCoincident(nodePrevC, nodeS);
+        bool contactS = coincidentPoints[2] && !areCoincident(nodePrevS, nodeC);
 
-        vecAC.x = dllnVertNodeC->data.x - dllnVertNodePrevC->data.x;
-        vecAC.y = dllnVertNodeC->data.y - dllnVertNodePrevC->data.y;
-        if (coincidentPoints[0]) {
-            vecBC.x = dllnVertNodePrevC->previous->data.x - dllnVertNodePrevC->data.x;
-            vecBC.y = dllnVertNodePrevC->previous->data.y - dllnVertNodePrevC->data.y;
+        if (areCoincident(nodePrevC, nodePrevS)) {
+            cutAtFirstPoints(
+                p2DContClip, p2DContSubj, dllnVertNodePrevC, dllnVertNodeC, dllnVertNodePrevS, dllnVertNodeS,
+                nodeIntersecS, intersecVertListOut, intersecVertListIn);
+            return;
         }
-        else {
-            vecBC.x = -vecAC.x;
-            vecBC.y = -vecAC.y;
+        if (contactC) {
+            coincidentPoints[0] = true;
+            coincidentPoints[2] = false;
+            cutAtFirstPoints(
+                p2DContClip, p2DContSubj, dllnVertNodePrevC, dllnVertNodeC, dllnVertNodePrevS, dllnVertNodeS,
+                nodeIntersecS, intersecVertListOut, intersecVertListIn);
         }
-        vecAS.x = dllnVertNodeS->data.x - dllnVertNodePrevS->data.x;
-        vecAS.y = dllnVertNodeS->data.y - dllnVertNodePrevS->data.y;
-        if (coincidentPoints[2]) {
-            vecBS.x = dllnVertNodePrevS->previous->data.x - dllnVertNodePrevS->data.x;
-            vecBS.y = dllnVertNodePrevS->previous->data.y - dllnVertNodePrevS->data.y;
+        if (contactS) {
+            coincidentPoints[0] = false;
+            coincidentPoints[2] = true;
+            cutAtFirstPoints(
+                p2DContClip, p2DContSubj, dllnVertNodePrevC, dllnVertNodeC, dllnVertNodePrevS, dllnVertNodeS,
+                nodeIntersecS, intersecVertListOut, intersecVertListIn);
         }
-        else {
-            vecBS.x = -vecAS.x;
-            vecBS.y = -vecAS.y;
+    }
+}
+
+bool WeilerAthertonPolygonClipper::areCoincident(const _VertexNode2D& a, const _VertexNode2D& b)
+{
+    double dx = a.x - b.x;
+    double dy = a.y - b.y;
+    return dx*dx + dy*dy < 0.0001*0.0001;
+}
+
+bool WeilerAthertonPolygonClipper::haveSameDirection(const _VertexNode2D& a, const _VertexNode2D& b)
+{
+    return dotProduct2D(a, b) > 0.9999 * std::sqrt(dotProduct2D(a, a) * dotProduct2D(b, b));
+}
+
+/**
+Cuts the contours at the first point of one or both edges, when the clip
+contour crosses the subject contour there.
+
+An edge of the clip contour over an edge of the subject contour in the
+opposite direction is outside the subject polygon.
+*/
+void WeilerAthertonPolygonClipper::cutAtFirstPoints(
+    _Polygon2DContourWA* p2DContClip, _Polygon2DContourWA* p2DContSubj,
+    _DoubleLinkedListNode<_VertexNode2D>* dllnVertNodePrevC, _DoubleLinkedListNode<_VertexNode2D>* dllnVertNodeC,
+    _DoubleLinkedListNode<_VertexNode2D>* dllnVertNodePrevS, _DoubleLinkedListNode<_VertexNode2D>* dllnVertNodeS,
+    _VertexNode2D& nodeIntersecS,
+    java::ArrayList<_DoubleLinkedListNode<_VertexNode2D>*>& intersecVertListOut,
+    java::ArrayList<_DoubleLinkedListNode<_VertexNode2D>*>& intersecVertListIn)
+{
+    _VertexNode2D vecAC;
+    _VertexNode2D vecBC;
+    _VertexNode2D vecAS;
+    _VertexNode2D vecBS;
+    bool thereAreCut;
+    bool cutOutOfSubject;
+    signed char orderVecAC, orderVecBC;
+
+    vecAC.x = dllnVertNodeC->data.x - dllnVertNodePrevC->data.x;
+    vecAC.y = dllnVertNodeC->data.y - dllnVertNodePrevC->data.y;
+    if (coincidentPoints[0]) {
+        vecBC.x = dllnVertNodePrevC->previous->data.x - dllnVertNodePrevC->data.x;
+        vecBC.y = dllnVertNodePrevC->previous->data.y - dllnVertNodePrevC->data.y;
+    }
+    else {
+        vecBC.x = -vecAC.x;
+        vecBC.y = -vecAC.y;
+    }
+    vecAS.x = dllnVertNodeS->data.x - dllnVertNodePrevS->data.x;
+    vecAS.y = dllnVertNodeS->data.y - dllnVertNodePrevS->data.y;
+    if (coincidentPoints[2]) {
+        vecBS.x = dllnVertNodePrevS->previous->data.x - dllnVertNodePrevS->data.x;
+        vecBS.y = dllnVertNodePrevS->previous->data.y - dllnVertNodePrevS->data.y;
+    }
+    else {
+        vecBS.x = -vecAS.x;
+        vecBS.y = -vecAS.y;
+    }
+    orderVecAC = haveSameDirection(vecAC, vecBS) ?
+        -1 : are3VectorsOrderedCounterclockwise2D(vecAS, vecAC, vecBS);
+    orderVecBC = haveSameDirection(vecBC, vecAS) ?
+        -1 : are3VectorsOrderedCounterclockwise2D(vecAS, vecBC, vecBS);
+    thereAreCut = false;
+    cutOutOfSubject = false;
+    if (orderVecAC != 0 && orderVecBC != 0) {
+        if ((orderVecAC == 1) != (orderVecBC == 1)) {
+            thereAreCut = true;
+            cutOutOfSubject = (orderVecAC == -1);
         }
-        orderVecAC = are3VectorsOrderedCounterclockwise2D(vecAS, vecAC, vecBS);
-        orderVecBC = are3VectorsOrderedCounterclockwise2D(vecAS, vecBC, vecBS);
-        thereAreCut = false;
-        firstCutOutOfSubject = false;
-        if (orderVecAC != 0 && orderVecBC != 0) {
-            if ((orderVecAC == 1) != (orderVecBC == 1)) {
-                thereAreCut = true;
-                firstCutOutOfSubject = (orderVecAC == -1);
-            }
-        }
-        if (thereAreCut) {
-            updatePolygonsAndListsWithCuts(
-                p2DContClip, p2DContSubj, dllnVertNodePrevC, dllnVertNodeC, dllnVertNodePrevS, dllnVertNodeS, nodeIntersecS,
-                firstCutOutOfSubject, intersecVertListOut, intersecVertListIn, true);
-        }
+    }
+    if (thereAreCut) {
+        updatePolygonsAndListsWithCuts(
+            p2DContClip, p2DContSubj, dllnVertNodePrevC, dllnVertNodeC, dllnVertNodePrevS, dllnVertNodeS, nodeIntersecS,
+            cutOutOfSubject, intersecVertListOut, intersecVertListIn, true);
     }
 }
 
@@ -363,7 +423,7 @@ void WeilerAthertonPolygonClipper::updatePolygonsAndListsWithCuts(
     _Polygon2DContourWA* p2DContClip, _Polygon2DContourWA* p2DContSubj,
     _DoubleLinkedListNode<_VertexNode2D>* dllnVertNodePrevC, _DoubleLinkedListNode<_VertexNode2D>* dllnVertNodeC,
     _DoubleLinkedListNode<_VertexNode2D>* dllnVertNodePrevS, _DoubleLinkedListNode<_VertexNode2D>* dllnVertNodeS,
-    _VertexNode2D& nodeIntersecS, bool firstCutOutOfSubject,
+    _VertexNode2D& nodeIntersecS, bool cutOutOfSubject,
     java::ArrayList<_DoubleLinkedListNode<_VertexNode2D>*>& intersecVertListOut,
     java::ArrayList<_DoubleLinkedListNode<_VertexNode2D>*>& intersecVertListIn,
     bool operateOnFirstPointsOfLines)
@@ -437,18 +497,10 @@ void WeilerAthertonPolygonClipper::updatePolygonsAndListsWithCuts(
         }
     }
 
-    if (firstIntersection) {
-        p2DContSubj->isClipped = true;
-        p2DContClip->isClipped = true;
-        if (firstCutOutOfSubject) { intersecVertListOut.add(dllnVertNodeCutS); previousOut = true; }
-        else { intersecVertListIn.add(dllnVertNodeCutS); previousOut = false; }
-        firstIntersection = false;
-    }
-    else {
-        if (previousOut) intersecVertListIn.add(dllnVertNodeCutS);
-        else intersecVertListOut.add(dllnVertNodeCutS);
-        previousOut = !previousOut;
-    }
+    p2DContSubj->isClipped = true;
+    p2DContClip->isClipped = true;
+    if (cutOutOfSubject) intersecVertListOut.add(dllnVertNodeCutS);
+    else intersecVertListIn.add(dllnVertNodeCutS);
 }
 
 void WeilerAthertonPolygonClipper::classifyHolesAndContours(_Polygon2DWA* polygon)
@@ -520,6 +572,82 @@ signed char WeilerAthertonPolygonClipper::isPointInPolygon2D(const _VertexNode2D
     return isInside ? 1 : -1;
 }
 
+bool WeilerAthertonPolygonClipper::isPointNearSegment(const _VertexNode2D& point, const _VertexNode2D& a, const _VertexNode2D& b)
+{
+    double dx = b.x - a.x;
+    double dy = b.y - a.y;
+    double length2 = dx*dx + dy*dy;
+    double t = 0;
+
+    if (length2 > 0) {
+        t = ((point.x - a.x)*dx + (point.y - a.y)*dy) / length2;
+        if (t < 0) t = 0;
+        if (t > 1) t = 1;
+    }
+    dx = a.x + t*dx - point.x;
+    dy = a.y + t*dy - point.y;
+    return dx*dx + dy*dy < 0.0001*0.0001;
+}
+
+/**
+Tells if a point is on the boundary of a contour, at less than the distance
+used to consider two points as coincident.
+*/
+bool WeilerAthertonPolygonClipper::isPointNearContour(const _VertexNode2D& point, _CircularDoubleLinkedList<_VertexNode2D>& polygon)
+{
+    _DoubleLinkedListNode<_VertexNode2D>* dllnNode = polygon.getHead();
+    if (!dllnNode) return false;
+    do {
+        if (isPointNearSegment(point, dllnNode->data, dllnNode->next->data)) return true;
+        dllnNode = dllnNode->next;
+    } while (dllnNode != polygon.getHead());
+    return false;
+}
+
+/**
+Returns a point in the interior of a contour without self-intersections: the
+middle of the first span of the horizontal line which passes between its
+lowest vertex and the next one in height.
+*/
+_VertexNode2D WeilerAthertonPolygonClipper::findInteriorPoint(_CircularDoubleLinkedList<_VertexNode2D>& polygon)
+{
+    _DoubleLinkedListNode<_VertexNode2D>* head = polygon.getHead();
+    _DoubleLinkedListNode<_VertexNode2D>* dllnNode = head;
+    const double UNDEFINED = 1.0e300;
+    double lowest = UNDEFINED;
+    double next = UNDEFINED;
+    double firstX = UNDEFINED;
+    double secondX = UNDEFINED;
+
+    do {
+        if (dllnNode->data.y < lowest) lowest = dllnNode->data.y;
+        dllnNode = dllnNode->next;
+    } while (dllnNode != head);
+    do {
+        if (dllnNode->data.y > lowest + 0.0001 && dllnNode->data.y < next) next = dllnNode->data.y;
+        dllnNode = dllnNode->next;
+    } while (dllnNode != head);
+    if (next == UNDEFINED) return head->data; // Contour without area.
+    const double y = (lowest + next) / 2;
+    do {
+        const _VertexNode2D& a = dllnNode->data;
+        const _VertexNode2D& b = dllnNode->next->data;
+        if ((y < a.y) != (y < b.y)) {
+            const double x = a.x + (b.x - a.x) * (y - a.y) / (b.y - a.y);
+            if (x < firstX) {
+                secondX = firstX;
+                firstX = x;
+            }
+            else if (x < secondX) secondX = x;
+        }
+        dllnNode = dllnNode->next;
+    } while (dllnNode != head);
+    _VertexNode2D interior;
+    interior.x = (firstX + secondX) / 2;
+    interior.y = y;
+    return interior;
+}
+
 double WeilerAthertonPolygonClipper::crossProduct2D(const _VertexNode2D& a1, const _VertexNode2D& a2, const _VertexNode2D& b1, const _VertexNode2D& b2)
 { return (a2.x-a1.x)*(b2.y-b1.y) - (a2.y-a1.y)*(b2.x-b1.x); }
 
@@ -555,175 +683,37 @@ _DoubleLinkedListNode<_VertexNode2D>* WeilerAthertonPolygonClipper::insertOrdere
     return linkedList.insertBefore(nodeIntersec, dllnNode);
 }
 
+/**
+Computes the intersection between two 2D line segments.
+
+A point of a segment at less than the tolerance of the other segment is a
+contact, and it is the same for any other segment which has the point. Only
+the contacts of `inP0` and `inP2` are considered a clipping event by this
+implementation: the ones of the other points are found with the next edge of
+their contour.
+*/
 bool WeilerAthertonPolygonClipper::intersecLineLine2D(
     const _VertexNode2D& inP0, const _VertexNode2D& inP1, const _VertexNode2D& inP2, const _VertexNode2D& inP3,
     _VertexNode2D& outPIntersec, bool outCoincidentPoints[4])
 {
-    double temp1, temp2;
-    bool vertical1, vertical2;
-    double m1, b1, m2, b2;
-    bool intersec1, intersec2;
-    bool pointToPointCoincidence;
-    bool point0ToPoint2Coincidence;
-    bool point0ToPoint3Coincidence;
-    bool point2ToPoint1Coincidence;
-
-    outCoincidentPoints[0] = false;
-    outCoincidentPoints[1] = false;
-    outCoincidentPoints[2] = false;
-    outCoincidentPoints[3] = false;
-    pointToPointCoincidence = false;
-    point0ToPoint2Coincidence = false;
-    point0ToPoint3Coincidence = false;
-    point2ToPoint1Coincidence = false;
-    if (std::fabs(inP0.x - inP2.x) < 0.0001 && std::fabs(inP0.y - inP2.y) < 0.0001) {
-        outCoincidentPoints[0] = true;
-        outCoincidentPoints[2] = true;
-        point0ToPoint2Coincidence = true;
-        pointToPointCoincidence = true;
+    outCoincidentPoints[0] = isPointNearSegment(inP0, inP2, inP3);
+    outCoincidentPoints[1] = isPointNearSegment(inP1, inP2, inP3);
+    outCoincidentPoints[2] = isPointNearSegment(inP2, inP0, inP1);
+    outCoincidentPoints[3] = isPointNearSegment(inP3, inP0, inP1);
+    if (outCoincidentPoints[0] || outCoincidentPoints[1] ||
+        outCoincidentPoints[2] || outCoincidentPoints[3]) {
+        return (outCoincidentPoints[0] && !areCoincident(inP0, inP3)) ||
+            (outCoincidentPoints[2] && !areCoincident(inP2, inP1));
     }
-    if (std::fabs(inP0.x - inP3.x) < 0.0001 && std::fabs(inP0.y - inP3.y) < 0.0001) {
-        outCoincidentPoints[0] = true;
-        outCoincidentPoints[3] = true;
-        point0ToPoint3Coincidence = true;
-        pointToPointCoincidence = true;
-    }
-    if (std::fabs(inP1.x - inP2.x) < 0.0001 && std::fabs(inP1.y - inP2.y) < 0.0001) {
-        outCoincidentPoints[1] = true;
-        outCoincidentPoints[2] = true;
-        point2ToPoint1Coincidence = true;
-        pointToPointCoincidence = true;
-    }
-    if (std::fabs(inP1.x - inP3.x) < 0.0001 && std::fabs(inP1.y - inP3.y) < 0.0001) {
-        outCoincidentPoints[1] = true;
-        outCoincidentPoints[3] = true;
-        pointToPointCoincidence = true;
-    }
-    vertical1 = false;
-    vertical2 = false;
-    temp1 = inP1.x - inP0.x;
-    temp2 = inP3.x - inP2.x;
-    if (temp1 > -0.00001 && temp1 < 0.00001) vertical1 = true;
-    if (temp2 > -0.00001 && temp2 < 0.00001) vertical2 = true;
-    if (vertical1 && vertical2) {
-        if (std::fabs(inP0.x - inP2.x) < 0.0001) {
-            if ((inP3.y - inP0.y) * (inP0.y - inP2.y) > 0) outCoincidentPoints[0] = true;
-            if ((inP1.y - inP2.y) * (inP2.y - inP0.y) > 0) outCoincidentPoints[2] = true;
-            if ((inP3.y - inP1.y) * (inP1.y - inP2.y) > 0) outCoincidentPoints[1] = true;
-            if ((inP1.y - inP3.y) * (inP3.y - inP0.y) > 0) outCoincidentPoints[3] = true;
-            if (pointToPointCoincidence) {
-                if (point0ToPoint2Coincidence) return true;
-                return (outCoincidentPoints[0] && !point0ToPoint3Coincidence) || (outCoincidentPoints[2] && !point2ToPoint1Coincidence);
-            }
-            return outCoincidentPoints[0] || outCoincidentPoints[2];
-        }
-        return point0ToPoint2Coincidence;
-    }
-    m1 = 0; b1 = 0; m2 = 0; b2 = 0;
-    if (!vertical1) { m1 = (inP1.y - inP0.y) / (inP1.x - inP0.x); b1 = inP0.y - m1 * inP0.x; }
-    if (!vertical2) { m2 = (inP3.y - inP2.y) / (inP3.x - inP2.x); b2 = inP2.y - m2 * inP2.x; }
-    if (vertical1) {
-        if ((inP1.y - inP3.y) * (inP3.y - inP0.y) > 0 && std::fabs(inP0.x - inP3.x) < 0.0001) outCoincidentPoints[3] = true;
-        if ((inP1.y - inP2.y) * (inP2.y - inP0.y) > 0 && std::fabs(inP0.x - inP2.x) < 0.0001) {
-            outCoincidentPoints[2] = true;
-            if (pointToPointCoincidence) return point0ToPoint2Coincidence;
-            return true;
-        }
-        outPIntersec.x = inP0.x;
-        outPIntersec.y = m2 * outPIntersec.x + b2;
-        if ((inP3.x - outPIntersec.x) * (outPIntersec.x - inP2.x) > 0) {
-            if (std::fabs(inP1.y - outPIntersec.y) < 0.0001) outCoincidentPoints[1] = true;
-            if (std::fabs(inP0.y - outPIntersec.y) < 0.0001) {
-                outCoincidentPoints[0] = true;
-                if (pointToPointCoincidence) return point0ToPoint2Coincidence;
-                return true;
-            }
-            if ((inP1.y - outPIntersec.y) * (outPIntersec.y - inP0.y) > 0) {
-                if (pointToPointCoincidence) return point0ToPoint2Coincidence;
-                return true;
-            }
-        }
-        return point0ToPoint2Coincidence;
-    }
-    if (vertical2) {
-        if ((inP3.y - inP1.y) * (inP1.y - inP2.y) > 0 && std::fabs(inP2.x - inP1.x) < 0.0001) outCoincidentPoints[1] = true;
-        if ((inP3.y - inP0.y) * (inP0.y - inP2.y) > 0 && std::fabs(inP2.x - inP0.x) < 0.0001) {
-            outCoincidentPoints[0] = true;
-            if (pointToPointCoincidence) return point0ToPoint2Coincidence;
-            return true;
-        }
-        outPIntersec.x = inP2.x;
-        outPIntersec.y = m1 * outPIntersec.x + b1;
-        if ((inP1.x - outPIntersec.x) * (outPIntersec.x - inP0.x) > 0) {
-            if (std::fabs(inP3.y - outPIntersec.y) < 0.0001) outCoincidentPoints[3] = true;
-            if (std::fabs(inP2.y - outPIntersec.y) < 0.0001) {
-                outCoincidentPoints[2] = true;
-                if (pointToPointCoincidence) return point0ToPoint2Coincidence;
-                return true;
-            }
-            if ((inP3.y - outPIntersec.y) * (outPIntersec.y - inP2.y) > 0) {
-                if (pointToPointCoincidence) return point0ToPoint2Coincidence;
-                return true;
-            }
-        }
-        return point0ToPoint2Coincidence;
-    }
-    if (std::fabs(m2 - m1) < 0.00001) {
-        if (std::fabs(b1 - b2) < 0.0001) {
-            if ((inP3.x - inP0.x) * (inP0.x - inP2.x) >= 0) outCoincidentPoints[0] = true;
-            if ((inP3.x - inP1.x) * (inP1.x - inP2.x) >= 0) outCoincidentPoints[1] = true;
-            if ((inP1.x - inP2.x) * (inP2.x - inP0.x) >= 0) outCoincidentPoints[2] = true;
-            if ((inP1.x - inP3.x) * (inP3.x - inP0.x) >= 0) outCoincidentPoints[3] = true;
-            if (pointToPointCoincidence) {
-                if (point0ToPoint2Coincidence) return true;
-                return (outCoincidentPoints[0] && !point0ToPoint3Coincidence) || (outCoincidentPoints[2] && !point2ToPoint1Coincidence);
-            }
-            return outCoincidentPoints[0] || outCoincidentPoints[2];
-        }
-        return point0ToPoint2Coincidence;
-    }
-
-    intersec1 = false;
-    intersec2 = false;
-    if (m1 < 1) {
-        outPIntersec.x = (b1 - b2) / (m2 - m1);
-        outPIntersec.y = m1 * outPIntersec.x + b1;
-        if ((inP1.x - outPIntersec.x) * (outPIntersec.x - inP0.x) >= 0) intersec1 = true;
-    }
-    else {
-        outPIntersec.y = (b1 * m2 - b2 * m1) / (m2 - m1);
-        outPIntersec.x = (outPIntersec.y - b1) / m1;
-        if ((inP1.y - outPIntersec.y) * (outPIntersec.y - inP0.y) >= 0) intersec1 = true;
-    }
-    if (m2 < 1) {
-        if ((inP3.x - outPIntersec.x) * (outPIntersec.x - inP2.x) >= 0) intersec2 = true;
-    }
-    else {
-        if ((inP3.y - outPIntersec.y) * (outPIntersec.y - inP2.y) >= 0) intersec2 = true;
-    }
-    if (intersec1 && intersec2) {
-        if (std::fabs(inP0.x - outPIntersec.x) < 0.0001 && std::fabs(inP0.y - outPIntersec.y) < 0.0001) {
-            outCoincidentPoints[0] = true;
-            if (pointToPointCoincidence) return point0ToPoint2Coincidence;
-            return true;
-        }
-        if (std::fabs(inP1.x - outPIntersec.x) < 0.0001 && std::fabs(inP1.y - outPIntersec.y) < 0.0001) {
-            outCoincidentPoints[1] = true;
-            return point0ToPoint2Coincidence;
-        }
-        if (std::fabs(inP2.x - outPIntersec.x) < 0.0001 && std::fabs(inP2.y - outPIntersec.y) < 0.0001) {
-            outCoincidentPoints[2] = true;
-            if (pointToPointCoincidence) return point0ToPoint2Coincidence;
-            return true;
-        }
-        if (std::fabs(inP3.x - outPIntersec.x) < 0.0001 && std::fabs(inP3.y - outPIntersec.y) < 0.0001) {
-            outCoincidentPoints[3] = true;
-            return point0ToPoint2Coincidence;
-        }
-        if (pointToPointCoincidence) return point0ToPoint2Coincidence;
-        return true;
-    }
-    return point0ToPoint2Coincidence;
+    const double side0 = crossProduct2D(inP2, inP3, inP2, inP0);
+    const double side1 = crossProduct2D(inP2, inP3, inP2, inP1);
+    const double side2 = crossProduct2D(inP0, inP1, inP0, inP2);
+    const double side3 = crossProduct2D(inP0, inP1, inP0, inP3);
+    if ((side0 < 0) == (side1 < 0) || (side2 < 0) == (side3 < 0)) return false;
+    const double t = side0 / (side0 - side1);
+    outPIntersec.x = inP0.x + t * (inP1.x - inP0.x);
+    outPIntersec.y = inP0.y + t * (inP1.y - inP0.y);
+    return true;
 }
 
 bool WeilerAthertonPolygonClipper::isLastClipAbandoned() const

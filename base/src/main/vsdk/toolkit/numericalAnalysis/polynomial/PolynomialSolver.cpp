@@ -33,32 +33,15 @@ PolynomialSolver::polynomialRemainder(
         remainder->coefficients[dividendIndex] = 0.0;
     }
 
-    if (divisor.coefficients[divisor.order] < 0.0) {
-        for (quotientIndex = order - divisor.order - 1; quotientIndex >= 0;
-            quotientIndex -= 2) {
-            remainder->coefficients[quotientIndex] = -remainder->coefficients[quotientIndex];
-        }
-        for (quotientIndex = order - divisor.order; quotientIndex >= 0;
-            quotientIndex--) {
-            for (coefficientIndex = divisor.order + quotientIndex - 1;
-                coefficientIndex >= quotientIndex;
-                coefficientIndex--) {
-                remainder->coefficients[coefficientIndex] =
-                    -remainder->coefficients[coefficientIndex] -
-                    remainder->coefficients[divisor.order + quotientIndex] *
-                        divisor.coefficients[coefficientIndex - quotientIndex];
-            }
-        }
-    } else {
-        for (quotientIndex = order - divisor.order; quotientIndex >= 0;
-            quotientIndex--) {
-            for (coefficientIndex = divisor.order + quotientIndex - 1;
-                coefficientIndex >= quotientIndex;
-                coefficientIndex--) {
-                remainder->coefficients[coefficientIndex] -=
-                    remainder->coefficients[divisor.order + quotientIndex] *
-                    divisor.coefficients[coefficientIndex - quotientIndex];
-            }
+    double quotientSign = divisor.coefficients[divisor.order] < 0.0 ? -1.0 : 1.0;
+    for (quotientIndex = order - divisor.order; quotientIndex >= 0;
+        quotientIndex--) {
+        double quotient = quotientSign * remainder->coefficients[divisor.order + quotientIndex];
+        for (coefficientIndex = divisor.order + quotientIndex - 1;
+            coefficientIndex >= quotientIndex;
+            coefficientIndex--) {
+            remainder->coefficients[coefficientIndex] -=
+                quotient * divisor.coefficients[coefficientIndex - quotientIndex];
         }
     }
 
@@ -213,7 +196,8 @@ PolynomialSolver::bisectRoots(
             } else if (java::Math::abs(maximumValue - minimumValue) < epsilon) {
                 roots[0] = midpoint;
                 return;
-            } else if ((changesAtMinimum - changesAtMidpoint) == 0) {
+            }
+            if ((changesAtMinimum - changesAtMidpoint) == 0) {
                 minimumValue = midpoint;
             } else {
                 maximumValue = midpoint;
@@ -353,7 +337,7 @@ PolynomialSolver::solve(double *roots, double minValue, double epsilon) const
 
     rootCount = countVisibleRoots(
         sequenceLength, sturmSequence, &changesAtMinimum, &changesAtMaximum);
-    if (rootCount == 0) {
+    if (rootCount <= 0) {
         return 0;
     }
 
@@ -362,7 +346,7 @@ PolynomialSolver::solve(double *roots, double minValue, double epsilon) const
     changesAtMinimum = countSignChanges(sequenceLength, sturmSequence, minValue);
     changesAtMaximum = countSignChanges(sequenceLength, sturmSequence, maximumValue);
     rootCount = changesAtMinimum - changesAtMaximum;
-    if (rootCount == 0) {
+    if (rootCount <= 0) {
         return 0;
     }
 

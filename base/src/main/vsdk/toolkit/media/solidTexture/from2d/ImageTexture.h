@@ -9,6 +9,7 @@ class ImageTexture {
   private:
     void noInterpolation(const ControlledRGBAImageHDRUncompressed *image, double xCoordinate, double yCoordinate,
         ColorRgba *color, int *index) const;
+    void cubicSpline(const ControlledRGBAImageHDRUncompressed *image, double xCoordinate, double yCoordinate, ColorRgba *color) const;
     double biLinear(const double *corners, double x, double y) const;
     double normDist(const double *corners, double x, double y) const;
     void interp(const ControlledRGBAImageHDRUncompressed *image, double xCoordinate, double yCoordinate,

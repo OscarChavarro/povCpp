@@ -160,7 +160,8 @@ static MicrofacetConfig loadFromCsv(const java::String& csvFileName, const java:
 
         d.name = rowName;
         if ( iRoughness >= 0 && iRoughness < (int)cols.size() ) d.roughness = clamp01(parseDoubleOr(cols.get((long int)iRoughness), d.roughness));
-        if ( iAlpha >= 0 && iAlpha < (int)cols.size() ) d.alpha = clamp01(parseDoubleOr(cols.get((long int)iAlpha), d.roughness * d.roughness));
+        d.alpha = d.roughness * d.roughness;
+        if ( iAlpha >= 0 && iAlpha < (int)cols.size() ) d.alpha = clamp01(parseDoubleOr(cols.get((long int)iAlpha), d.alpha));
         if ( iKd >= 0 && iKd < (int)cols.size() ) d.kd = clamp01(parseDoubleOr(cols.get((long int)iKd), d.kd));
         if ( iKs >= 0 && iKs < (int)cols.size() ) d.ks = clamp01(parseDoubleOr(cols.get((long int)iKs), d.ks));
         d.diffuse = ColorRgb(
@@ -258,6 +259,8 @@ MicroFacetedMaterial::MicroFacetedMaterial(const java::String& csvFileName, cons
     ndfModel = c.ndfModel;
     geometryModel = c.geometryModel;
 }
+
+Material *MicroFacetedMaterial::copy() const { return new MicroFacetedMaterial(*this); }
 
 double MicroFacetedMaterial::getRoughness() const { return roughness; }
 double MicroFacetedMaterial::getAlpha() const { return alpha; }

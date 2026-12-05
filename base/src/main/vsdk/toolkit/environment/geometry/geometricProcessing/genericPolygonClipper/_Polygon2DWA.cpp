@@ -52,18 +52,19 @@ _Polygon2DWA::~_Polygon2DWA()
     for (long int i = 0; i < loops.size(); ++i) delete loops.get(i);
 }
 
+/**
+Tells if a vertex is between two others and on the line through them. The test
+is a distance and not an angle: in a contour with many small edges, as a
+circle, the angles are small but the vertices are needed.
+*/
 bool _Polygon2DWA::areCollinearAndOposite2DVectors(const Vertex2D& vEndA, const Vertex2D& vStartAB, const Vertex2D& vEndB)
 {
-    Vertex2D a(vEndA.x - vStartAB.x, vEndA.y - vStartAB.y);
-    Vertex2D b(vEndB.x - vStartAB.x, vEndB.y - vStartAB.y);
-    double t = std::sqrt(a.x*a.x + a.y*a.y);
-    if (t < 1e-12) return false;
-    a.x /= t; a.y /= t;
-    t = std::sqrt(b.x*b.x + b.y*b.y);
-    if (t < 1e-12) return false;
-    b.x /= t; b.y /= t;
-    t = a.x*b.x + a.y*b.y;
-    return (t > -1.0001 && t < -0.9999);
+    double ax = vEndA.x - vStartAB.x;
+    double ay = vEndA.y - vStartAB.y;
+    double bx = vEndB.x - vStartAB.x;
+    double by = vEndB.y - vStartAB.y;
+    double length = std::sqrt((bx - ax)*(bx - ax) + (by - ay)*(by - ay));
+    return ax*bx + ay*by < 0 && std::fabs(ax*by - ay*bx) <= 0.000001*length;
 }
 
 void _Polygon2DWA::addVertex(double x, double y, double r, double g, double b) { currentLoop->addVertex(x,y,r,g,b); }

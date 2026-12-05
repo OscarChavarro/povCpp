@@ -25,6 +25,7 @@ int RendererConfiguration::compareTo(const RendererConfiguration& other) const
     if ( normals ) valThis += 0x0080;
     if ( trianglesNormals ) valThis += 0x0100;
     if ( withShadows ) valThis += 0x0200;
+    if ( useVertexColors ) valThis += 0x0400;
     valThis += shadingType * 0x1000;
     valThis += std::lround(vertexNormalSmoothingThresholdDegrees) * 0x100000;
 
@@ -39,6 +40,7 @@ int RendererConfiguration::compareTo(const RendererConfiguration& other) const
     if ( other.normals ) valOther += 0x0080;
     if ( other.trianglesNormals ) valOther += 0x0100;
     if ( other.withShadows ) valOther += 0x0200;
+    if ( other.useVertexColors ) valOther += 0x0400;
     valOther += other.shadingType * 0x1000;
     valOther += std::lround(other.vertexNormalSmoothingThresholdDegrees) * 0x100000;
 

@@ -47,6 +47,9 @@ public:
     double getVariableValue(const java::String& name) const;
 
     /**
+    Changes the expression. The binary operators are, from higher to lower
+    precedence, `^` (right associative), `*` and `/`, `+` and `-` (left
+    associative). The sign `-` of an operand goes after `^`, so `-2^2` is -4.
     @param regexp text of the expression
     @throws AlgebraicExpressionException if the expression can not be parsed
     */

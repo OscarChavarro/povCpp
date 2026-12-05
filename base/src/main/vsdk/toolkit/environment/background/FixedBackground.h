@@ -23,10 +23,14 @@ public:
     RGBAImageUncompressed* getImage() const;
 
     /**
-    BUG: not working math! (as in the Java version, a black color is
-    returned instead of the null color of Java).
+    The image covers the viewport of the camera: the projector ray of the pixel
+    (x, y) gives the texel at the same relative position of the image.
+
+    PRE: updateVectors() must be called on the camera after changing it.
     @param d viewing direction
-    @return color as viewed in given direction
+    @return color as viewed in given direction from the camera, black if that
+    direction does not cross the viewport. All the projectors of an orthogonal
+    camera have the same direction, which gives the center of the image.
     */
     virtual ColorRgb colorInDireccion(const Vector3Dd& d) override;
 

@@ -1,6 +1,8 @@
-#include <cmath>
+#include <cstdio>
 
 #include "java/util/ArrayList.txx"
+#include "vsdk/toolkit/common/VSDKFatalException.h"
+#include "vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/basicTriangulationRoutines/planar/_PlanarPredicates.h"
 #include "vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/monotoneDecomposition/_Construct.h"
 #include "vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/monotoneDecomposition/_IncrementalSegmentInserter.h"
 #include "vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/monotoneDecomposition/_InsertionBatchSchedule.h"
@@ -34,6 +36,10 @@ void _Construct::prepareStorage(int nseg) {
     const int trapCapacity = 16 * nseg + 16;
     const int queryCapacity = 32 * nseg + 32;
 
+    // The ones of the previous polygon
+    resetTrapezoids();
+    resetTrapezoidQueryNodes();
+
     if (segments.size() != segCapacity) {
         segments.clear();
         segments.ensureCapacity(segCapacity);
@@ -48,10 +54,6 @@ void _Construct::prepareStorage(int nseg) {
         for (int i = 0; i < trapCapacity; ++i) {
             trapezoids.add(nullptr);
         }
-    } else {
-        for (long i = 0; i < trapezoids.size(); ++i) {
-            trapezoids.get(i) = nullptr;
-        }
     }
 
     if (queryNodes.size() != queryCapacity) {
@@ -60,94 +62,50 @@ void _Construct::prepareStorage(int nseg) {
         for (int i = 0; i < queryCapacity; ++i) {
             queryNodes.add(nullptr);
         }
-    } else {
-        for (long i = 0; i < queryNodes.size(); ++i) {
-            queryNodes.get(i) = nullptr;
-        }
     }
 }
 
-/* Return the maximum of the two points into the splitPoint structure */
-int _Construct::max(Vector2Dd *yvalPoint, Vector2Dd *firstPoint,
-                    Vector2Dd *secondPoint) {
-    if (firstPoint->y > secondPoint->y + TRIANGULATOR_EPSILON)
-        *yvalPoint = *firstPoint;
-    else if (fpEqual(firstPoint->y, secondPoint->y)) {
-        if (firstPoint->x > secondPoint->x + TRIANGULATOR_EPSILON)
-            *yvalPoint = *firstPoint;
-        else
-            *yvalPoint = *secondPoint;
-    } else
-        *yvalPoint = *secondPoint;
-
-    return 0;
-}
-
-/* Return the minimum of the two points into the splitPoint structure */
-int _Construct::min(Vector2Dd *yvalPoint, Vector2Dd *firstPoint,
-                    Vector2Dd *secondPoint) {
-    if (firstPoint->y < secondPoint->y - TRIANGULATOR_EPSILON)
-        *yvalPoint = *firstPoint;
-    else if (fpEqual(firstPoint->y, secondPoint->y)) {
-        if (firstPoint->x < secondPoint->x)
-            *yvalPoint = *firstPoint;
-        else
-            *yvalPoint = *secondPoint;
-    } else
-        *yvalPoint = *secondPoint;
-
-    return 0;
-}
-
 bool _Construct::greaterThan(Vector2Dd *firstPoint, Vector2Dd *secondPoint) {
-    if (firstPoint->y > secondPoint->y + TRIANGULATOR_EPSILON)
-        return true;
-    else if (firstPoint->y < secondPoint->y - TRIANGULATOR_EPSILON)
-        return false;
-    else
-        return (firstPoint->x > secondPoint->x);
+    return firstPoint->y > secondPoint->y ||
+           (firstPoint->y == secondPoint->y && firstPoint->x > secondPoint->x);
 }
 
-bool _Construct::equalTo(Vector2Dd *firstPoint, Vector2Dd *secondPoint) {
-    return (fpEqual(firstPoint->y, secondPoint->y) &&
-            fpEqual(firstPoint->x, secondPoint->x));
+bool _Construct::lessThan(Vector2Dd *firstPoint, Vector2Dd *secondPoint) {
+    return greaterThan(secondPoint, firstPoint);
 }
 
 bool _Construct::greaterThanEqualTo(Vector2Dd *firstPoint,
                                     Vector2Dd *secondPoint) {
-    if (firstPoint->y > secondPoint->y + TRIANGULATOR_EPSILON)
-        return true;
-    else if (firstPoint->y < secondPoint->y - TRIANGULATOR_EPSILON)
-        return false;
-    else
-        return (firstPoint->x >= secondPoint->x);
+    return !greaterThan(secondPoint, firstPoint);
 }
 
-bool _Construct::lessThan(Vector2Dd *firstPoint, Vector2Dd *secondPoint) {
-    if (firstPoint->y < secondPoint->y - TRIANGULATOR_EPSILON)
-        return true;
-    else if (firstPoint->y > secondPoint->y + TRIANGULATOR_EPSILON)
-        return false;
-    else
-        return (firstPoint->x < secondPoint->x);
+bool _Construct::equalTo(Vector2Dd *firstPoint, Vector2Dd *secondPoint) {
+    return firstPoint->x == secondPoint->x && firstPoint->y == secondPoint->y;
 }
 
-double _Construct::cross(const Vector2Dd &v0, const Vector2Dd &v1,
-                         const Vector2Dd &v2) {
-    return ((v1.x - v0.x) * (v2.y - v0.y) - (v1.y - v0.y) * (v2.x - v0.x));
+bool _Construct::isLeftOf(int segmentIndex, Vector2Dd *point) {
+    _TriangulationSegment *s = &segments.get(segmentIndex);
+    return isLeftOf(&s->startPoint, &s->endPoint, point);
 }
 
-double _Construct::dot(const Vector2Dd &v0, const Vector2Dd &v1) {
-    return (v0.x * v1.x + v0.y * v1.y);
-}
-
-bool _Construct::fpEqual(double firstValue, double secondValue) {
-    return (fabs(firstValue - secondValue) <= TRIANGULATOR_EPSILON);
+bool _Construct::isLeftOf(Vector2Dd *a, Vector2Dd *b, Vector2Dd *point) {
+    if (greaterThan(b, a))
+        return _PlanarPredicates::orientation(*a, *b, *point) > 0;
+    return _PlanarPredicates::orientation(*b, *a, *point) > 0;
 }
 
 _TriangulationSegment &_Construct::segmentAt(int index) { return segments.get(index); }
 
-_TriangulationTrapezoid *_Construct::trapezoidAt(int index) { return trapezoids.get(index); }
+_TriangulationTrapezoid *_Construct::trapezoidAt(int index) {
+    if (index <= 0 || index >= trapezoids.size() || trapezoids.get(index) == nullptr) {
+        rejectContours();
+    }
+    return trapezoids.get(index);
+}
+
+void _Construct::rejectContours() {
+    throw VSDKFatalException("The polygon has contours that cross, overlap or touch");
+}
 
 void _Construct::setTrapezoidAt(int index, _TriangulationTrapezoid *trapezoid) {
     trapezoids.get(index) = trapezoid;
@@ -182,7 +140,7 @@ int _Construct::allocateTrapezoidIndex() {
  *                3
  */
 _TriangulationTrapezoidQueryNode *_Construct::initQueryStructure(int segmentIndex) {
-    // [SEID1991].3 Bootstrap of T(S) and query DAG for the first insertion.
+    // Step 2 of [SEID1991].3: T(S) and Q(S) for only one segment.
     _TriangulationTrapezoidQueryNode *i1;
     _TriangulationTrapezoidQueryNode *i2;
     _TriangulationTrapezoidQueryNode *i3;
@@ -201,68 +159,35 @@ _TriangulationTrapezoidQueryNode *_Construct::initQueryStructure(int segmentInde
     resetTrapezoids();
     resetTrapezoidQueryNodes();
 
-    i1 = (nextQueryNodeIndex < QSIZE
-              ? (queryNodes.get(nextQueryNodeIndex) = new _TriangulationTrapezoidQueryNode(), queryNodes.get(nextQueryNodeIndex++))
-              : (fprintf(stderr,
-                         "new TrapezoidQueryNode: Query-table overflow\n"),
-                 (_TriangulationTrapezoidQueryNode *)nullptr));
+    bool isUpward = greaterThan(&s->endPoint, &s->startPoint);
+    i1 = allocateQueryNode();
     i1->queryNodeType = T_Y;
-    max(&i1->splitPoint, &s->startPoint, &s->endPoint); /* root */
+    i1->splitPoint = isUpward ? s->endPoint : s->startPoint; /* root */
     root = i1;
 
-    i1->rightChild = i2 =
-        (nextQueryNodeIndex < QSIZE
-             ? (queryNodes.get(nextQueryNodeIndex) = new _TriangulationTrapezoidQueryNode(), queryNodes.get(nextQueryNodeIndex++))
-             : (fprintf(stderr,
-                        "new TrapezoidQueryNode: Query-table overflow\n"),
-                (_TriangulationTrapezoidQueryNode *)nullptr));
+    i1->rightChild = i2 = allocateQueryNode();
     i2->queryNodeType = T_SINK;
     i2->parent = i1;
 
-    i1->leftChild = i3 =
-        (nextQueryNodeIndex < QSIZE
-             ? (queryNodes.get(nextQueryNodeIndex) = new _TriangulationTrapezoidQueryNode(), queryNodes.get(nextQueryNodeIndex++))
-             : (fprintf(stderr,
-                        "new TrapezoidQueryNode: Query-table overflow\n"),
-                (_TriangulationTrapezoidQueryNode *)nullptr));
+    i1->leftChild = i3 = allocateQueryNode();
     i3->queryNodeType = T_Y;
-    min(&i3->splitPoint, &s->startPoint, &s->endPoint); /* root */
+    i3->splitPoint = isUpward ? s->startPoint : s->endPoint;
     i3->parent = i1;
 
-    i3->leftChild = i4 =
-        (nextQueryNodeIndex < QSIZE
-             ? (queryNodes.get(nextQueryNodeIndex) = new _TriangulationTrapezoidQueryNode(), queryNodes.get(nextQueryNodeIndex++))
-             : (fprintf(stderr,
-                        "new TrapezoidQueryNode: Query-table overflow\n"),
-                (_TriangulationTrapezoidQueryNode *)nullptr));
+    i3->leftChild = i4 = allocateQueryNode();
     i4->queryNodeType = T_SINK;
     i4->parent = i3;
 
-    i3->rightChild = i5 =
-        (nextQueryNodeIndex < QSIZE
-             ? (queryNodes.get(nextQueryNodeIndex) = new _TriangulationTrapezoidQueryNode(), queryNodes.get(nextQueryNodeIndex++))
-             : (fprintf(stderr,
-                        "new TrapezoidQueryNode: Query-table overflow\n"),
-                (_TriangulationTrapezoidQueryNode *)nullptr));
+    i3->rightChild = i5 = allocateQueryNode();
     i5->queryNodeType = T_X;
     i5->segmentIndex = segmentIndex;
     i5->parent = i3;
 
-    i5->leftChild = i6 =
-        (nextQueryNodeIndex < QSIZE
-             ? (queryNodes.get(nextQueryNodeIndex) = new _TriangulationTrapezoidQueryNode(), queryNodes.get(nextQueryNodeIndex++))
-             : (fprintf(stderr,
-                        "new TrapezoidQueryNode: Query-table overflow\n"),
-                (_TriangulationTrapezoidQueryNode *)nullptr));
+    i5->leftChild = i6 = allocateQueryNode();
     i6->queryNodeType = T_SINK;
     i6->parent = i5;
 
-    i5->rightChild = i7 =
-        (nextQueryNodeIndex < QSIZE
-             ? (queryNodes.get(nextQueryNodeIndex) = new _TriangulationTrapezoidQueryNode(), queryNodes.get(nextQueryNodeIndex++))
-             : (fprintf(stderr,
-                        "new TrapezoidQueryNode: Query-table overflow\n"),
-                (_TriangulationTrapezoidQueryNode *)nullptr));
+    i5->rightChild = i7 = allocateQueryNode();
     i7->queryNodeType = T_SINK;
     i7->parent = i5;
 
@@ -312,54 +237,90 @@ _TriangulationTrapezoidQueryNode *_Construct::initQueryStructure(int segmentInde
     return root;
 }
 
-int _Construct::findNewRoots(int segmentIndex) {
-    // [SEID1991].3 Endpoint root maintenance in the query DAG.
-    _TriangulationSegment *s = &segments.get(segmentIndex);
-    int trapezoidIndex;
+/* Returns the trapezoid that contains the end of the segment, next to the */
+/* segment. As the segment does not cross the ones of S, it only leaves each */
+/* trapezoid through its lower side, or through its upper one if the segment */
+/* goes up. */
+int _Construct::traceSegment(_TriangulationSegment *s, int trapezoidIndex) {
+    bool isUpward = greaterThan(&s->endPoint, &s->startPoint);
+    int current = trapezoidIndex;
 
-    if (s->hasBeenInserted)
-        return 0;
-
-    trapezoidIndex = s->startPointQueryNode->locateEndpoint(&s->startPoint, &s->endPoint);
-    s->startPointQueryNode = trapezoids.get(trapezoidIndex)->sinkNode;
-
-    trapezoidIndex = s->endPointQueryNode->locateEndpoint(&s->endPoint, &s->startPoint);
-    s->endPointQueryNode = trapezoids.get(trapezoidIndex)->sinkNode;
+    for (long steps = 0; steps < trapezoids.size(); steps++) {
+        _TriangulationTrapezoid *t = trapezoidAt(current);
+        Vector2Dd *side = isUpward ? &t->upperPoint : &t->lowerPoint;
+        bool isBeyond = isUpward ? greaterThan(&s->endPoint, side)
+                                 : greaterThan(side, &s->endPoint);
+        if (!isBeyond) {
+            return current;
+        }
+        int left = isUpward ? t->upperLeftTrapezoidIndex : t->lowerLeftTrapezoidIndex;
+        int right = isUpward ? t->upperRightTrapezoidIndex : t->lowerRightTrapezoidIndex;
+        if (left > 0 && right > 0) {
+            /* The two neighbours meet at the vertex of this side */
+            current = isLeftOf(&s->startPoint, &s->endPoint, side) ? right : left;
+        } else {
+            current = (left > 0) ? left : right;
+        }
+    }
+    rejectContours();
     return 0;
 }
 
-/* Main routine to perform trapezoidation */
-int _Construct::constructTrapezoids(int nseg) {
-    // [SEID1991].3 Randomized incremental construction with staged insertion.
+/* Step 3.2 of [SEID1991].3: traces the contours through T(S), to find the */
+/* trapezoids of the endpoints of the segments that are not inserted yet. The */
+/* query structure is only used where a trace starts: at a vertex of T(S), */
+/* from the trapezoid that the previous trace found for it, or at the first */
+/* vertex of a contour, as in the theorem 3. */
+void _Construct::traceContours(int nseg) {
+    int last;
+    int first;
     int i;
-    _TriangulationTrapezoidQueryNode *root;
+
+    for (first = 1; first <= nseg; first = last + 1) {
+        last = segments.get(first).previousSegmentIndex;
+        int current = 0;
+        for (i = first; i <= last; i++) {
+            _TriangulationSegment *s = &segments.get(i);
+            if (s->hasBeenInserted) {
+                current = 0;
+                continue;
+            }
+            if (current == 0) {
+                current = s->startPointQueryNode->locateEndpoint(&s->startPoint, &s->endPoint);
+            }
+            s->startPointQueryNode = trapezoidAt(current)->sinkNode;
+            current = traceSegment(s, current);
+            s->endPointQueryNode = trapezoidAt(current)->sinkNode;
+        }
+    }
+}
+
+int _Construct::constructTrapezoids(int nseg) {
+    int i;
     int h;
+    int logStar;
+    _TriangulationTrapezoidQueryNode *root;
 
     prepareStorage(nseg);
-
-    /* Add the first segment and get the query structure and trapezoid */
-    /* list initialised */
 
     root = initQueryStructure(_RandomSegmentOrder::chooseSegment());
 
     for (i = 1; i <= nseg; i++)
         segments.get(i).startPointQueryNode = segments.get(i).endPointQueryNode = root;
 
-    for (h = 1; h <= _InsertionBatchSchedule::mathLogStarN(nseg); h++) {
+    /* Step 3 */
+    logStar = _InsertionBatchSchedule::mathLogStarN(nseg);
+    for (h = 1; h <= logStar; h++) {
+        /* Step 3.1 */
         for (i = _InsertionBatchSchedule::mathN(nseg, h - 1) + 1;
              i <= _InsertionBatchSchedule::mathN(nseg, h); i++)
             _IncrementalSegmentInserter::addSegment(
                     _RandomSegmentOrder::chooseSegment());
-
-        /* Find a new root for each of the segment endpoints */
-        for (i = 1; i <= nseg; i++)
-            findNewRoots(i);
+        traceContours(nseg);
     }
 
-    for (i = _InsertionBatchSchedule::mathN(
-            nseg, _InsertionBatchSchedule::mathLogStarN(nseg)) +
-             1;
-         i <= nseg; i++)
+    /* Step 4 */
+    for (i = _InsertionBatchSchedule::mathN(nseg, logStar) + 1; i <= nseg; i++)
         _IncrementalSegmentInserter::addSegment(
                 _RandomSegmentOrder::chooseSegment());
 

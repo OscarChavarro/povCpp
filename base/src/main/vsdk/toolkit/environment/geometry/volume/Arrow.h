@@ -24,8 +24,6 @@ private:
     Cone* headCone;
 
     bool doIntersectionDistanceOnly(const Ray& inRay, RayHit* outHit) const;
-    static void closeTopFaceToApex(
-        PolyhedralBoundedSolid* solid, int nsides, double apexZ);
     PolyhedralBoundedSolid* buildPolyhedralBoundedSolid(
         int nsides, int heightDivisions);
 

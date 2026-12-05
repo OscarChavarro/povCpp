@@ -113,8 +113,9 @@ void ImageProcessing::resize(Image* input, Image* output)
         output->init(xSizeOut, ySizeOut);
         double xf = (((double)xSizeIn) / ((double)xSizeOut));
         double yf = (((double)ySizeIn) / ((double)ySizeOut));
-        int xfi = (int)xf;
-        int yfi = (int)yf;
+        // A dimension that grows takes one input pixel
+        int xfi = xf < 1.0 ? 1 : (int)xf;
+        int yfi = yf < 1.0 ? 1 : (int)yf;
         double w = (xfi * yfi);
         double acumr;
         double acumg;
@@ -137,19 +138,15 @@ void ImageProcessing::resize(Image* input, Image* output)
                     y1 = y0 + yfi;
                     for ( y = y0; y < y1 && y < ySizeIn; y++ ) {
                         input->getPixelRgb(x, y, &target);
-                        acumr += ((double)unsignedValue(target.r)) / w;
-                        acumg += ((double)unsignedValue(target.g)) / w;
-                        acumb += ((double)unsignedValue(target.b)) / w;
+                        acumr += unsignedValue(target.r);
+                        acumg += unsignedValue(target.g);
+                        acumb += unsignedValue(target.b);
                     }
                 }
 
-                if ( acumr >= 255.0 ) acumr = 255.0;
-                if ( acumg >= 255.0 ) acumg = 255.0;
-                if ( acumb >= 255.0 ) acumb = 255.0;
-
-                acum.r = signedByte((int)(acumr));
-                acum.g = signedByte((int)(acumg));
-                acum.b = signedByte((int)(acumb));
+                acum.r = signedByte((int)(acumr / w));
+                acum.g = signedByte((int)(acumg / w));
+                acum.b = signedByte((int)(acumb / w));
 
                 output->putPixelRgb(xx, yy, &acum);
             }

@@ -1,6 +1,5 @@
 #include <cmath>
 
-#include "vsdk/toolkit/common/VSDK.h"
 #include "vsdk/toolkit/common/linealAlgebra/exceptions/MatrixExceptions.h"
 #include "vsdk/toolkit/common/linealAlgebra/processing/LinearAlgebraEngine.h"
 static void requireSquare(const MatrixNxM& matrix)
@@ -36,6 +35,53 @@ static double** toArraySquare(const MatrixNxM& matrix)
         }
     }
     return a;
+}
+
+/**
+Largest magnitude of each column, the reference to decide if a pivot of that
+column is zero regardless of the scale of the matrix.
+*/
+static double* columnScales(double** a, int n)
+{
+    double* scales = new double[n];
+    for ( int j = 0; j < n; ++j ) {
+        scales[j] = 0.0;
+        for ( int i = 0; i < n; ++i ) {
+            double v = std::abs(a[i][j]);
+            if ( v > scales[j] ) scales[j] = v;
+        }
+    }
+    return scales;
+}
+
+static bool isNullPivot(double pivot, double columnScale)
+{
+    const double SINGULARITY_TOLERANCE = 1e-14;
+    return !(std::abs(pivot) > SINGULARITY_TOLERANCE * columnScale);
+}
+
+/**
+The determinant is compared with its Hadamard bounds (the product of the
+lengths of the rows, and the one of the columns), so the scale of the matrix
+does not matter.
+*/
+static bool isSingular(double** a, int n, double determinant)
+{
+    const double SINGULARITY_TOLERANCE = 1e-15;
+    double rowBound = 1.0;
+    double columnBound = 1.0;
+    for ( int i = 0; i < n; ++i ) {
+        double rowSum = 0.0;
+        double columnSum = 0.0;
+        for ( int j = 0; j < n; ++j ) {
+            rowSum += a[i][j] * a[i][j];
+            columnSum += a[j][i] * a[j][i];
+        }
+        rowBound *= std::sqrt(rowSum);
+        columnBound *= std::sqrt(columnSum);
+    }
+    double bound = rowBound < columnBound ? rowBound : columnBound;
+    return !(std::abs(determinant) > SINGULARITY_TOLERANCE * bound);
 }
 
 static double determinantRecursive(double** matrix, int n)
@@ -77,12 +123,16 @@ MatrixNxM NaiveCofactorCpuStrategy::inverse(const MatrixNxM& matrix) const
     int n = matrix.getNumRows();
     double** source = toArraySquare(matrix);
     double det = determinantRecursive(source, n);
-    if ( std::abs(det) < VSDK::EPSILON ) {
+    if ( isSingular(source, n, det) ) {
         freeSquare(source, n);
         throw MatrixSingularException("Trying to invert a matrix with zero determinant");
     }
 
     MatrixNxM out(n, n);
+    if ( n == 1 ) {
+        freeSquare(source, n);
+        return out.withVal(0, 0, 1.0 / det);
+    }
     for ( int row = 0; row < n; ++row ) {
         for ( int col = 0; col < n; ++col ) {
             double** minor = allocSquare(n - 1);
@@ -112,6 +162,7 @@ double LuCpuStrategy::determinant(const MatrixNxM& matrix) const
     requireSquare(matrix);
     int n = matrix.getNumRows();
     double** lu = toArraySquare(matrix);
+    double* scales = columnScales(lu, n);
     int pivSign = 1;
 
     for ( int k = 0; k < n; ++k ) {
@@ -121,9 +172,10 @@ double LuCpuStrategy::determinant(const MatrixNxM& matrix) const
             double v = std::abs(lu[i][k]);
             if ( v > max ) { max = v; p = i; }
         }
-        if ( std::abs(max) < VSDK::EPSILON ) {
+        if ( isNullPivot(max, scales[k]) ) {
             freeSquare(lu, n);
-            throw MatrixSingularException("Matrix is singular during LU decomposition");
+            delete[] scales;
+            return 0.0;
         }
         if ( p != k ) {
             double* tmp = lu[p];
@@ -141,6 +193,7 @@ double LuCpuStrategy::determinant(const MatrixNxM& matrix) const
     double det = pivSign;
     for ( int i = 0; i < n; ++i ) det *= lu[i][i];
     freeSquare(lu, n);
+    delete[] scales;
     return det;
 }
 
@@ -157,6 +210,7 @@ double GaussCpuStrategy::determinant(const MatrixNxM& matrix) const
     requireSquare(matrix);
     int n = matrix.getNumRows();
     double** a = toArraySquare(matrix);
+    double* scales = columnScales(a, n);
     int sign = 1;
 
     for ( int k = 0; k < n; ++k ) {
@@ -166,8 +220,9 @@ double GaussCpuStrategy::determinant(const MatrixNxM& matrix) const
             double candidate = std::abs(a[i][k]);
             if ( candidate > max ) { max = candidate; pivot = i; }
         }
-        if ( std::abs(max) < VSDK::EPSILON ) {
+        if ( isNullPivot(max, scales[k]) ) {
             freeSquare(a, n);
+            delete[] scales;
             return 0.0;
         }
 
@@ -188,6 +243,7 @@ double GaussCpuStrategy::determinant(const MatrixNxM& matrix) const
     double det = sign;
     for ( int i = 0; i < n; ++i ) det *= a[i][i];
     freeSquare(a, n);
+    delete[] scales;
     return det;
 }
 
@@ -196,6 +252,7 @@ MatrixNxM GaussCpuStrategy::inverse(const MatrixNxM& matrix) const
     requireSquare(matrix);
     int n = matrix.getNumRows();
     double** a = toArraySquare(matrix);
+    double* scales = columnScales(a, n);
     double** inv = allocSquare(n);
     for ( int i = 0; i < n; ++i ) inv[i][i] = 1.0;
 
@@ -207,8 +264,9 @@ MatrixNxM GaussCpuStrategy::inverse(const MatrixNxM& matrix) const
             if ( candidate > max ) { max = candidate; pivot = i; }
         }
 
-        if ( std::abs(max) < VSDK::EPSILON ) {
+        if ( isNullPivot(max, scales[col]) ) {
             freeSquare(a, n);
+            delete[] scales;
             freeSquare(inv, n);
             throw MatrixSingularException("Matrix is singular during Gauss-Jordan elimination");
         }
@@ -242,6 +300,7 @@ MatrixNxM GaussCpuStrategy::inverse(const MatrixNxM& matrix) const
     }
 
     freeSquare(a, n);
+    delete[] scales;
     freeSquare(inv, n);
     return out;
 }

@@ -215,7 +215,7 @@ bool ParametricCurve::evaluateQuadratic(int nseg, double t, Vector3Dd& outPoint)
     Vector3Dd p1 = qp0.add(qp1.subtract(qp0).multiply(2.0 / 3.0));
     result = result.add(p1.multiply(matrixTerm(BEZIER_MATRIX, 1, t)));
 
-    Vector3Dd p2 = qp1.add(qp2.subtract(qp0).multiply(1.0 / 3.0));
+    Vector3Dd p2 = qp1.add(qp2.subtract(qp1).multiply(1.0 / 3.0));
     result = result.add(p2.multiply(matrixTerm(BEZIER_MATRIX, 2, t)));
     result = result.add(qp2.multiply(matrixTerm(BEZIER_MATRIX, 3, t)));
 
@@ -271,7 +271,7 @@ bool ParametricCurve::evaluateBspline(int nseg, double t, Vector3Dd& outPoint) c
 
     Vector3Dd result(0.0, 0.0, 0.0);
     for ( int np = 0; np < 4; ++np ) {
-        int idx = nseg - np;
+        int idx = nseg - 3 + np;
         if ( idx < 0 || idx >= (int)points.size() || points.get(idx).size() == 0 ) {
             return false;
         }
@@ -288,7 +288,8 @@ int ParametricCurve::calculatePointPosition(int pin) const
     int pout = 0;
     for ( int i = 0; i < (int)types.size() && i < pin; ++i ) {
         if ( types.get(i) == BREAK ) {
-            pout = -1;
+            // The next point is the first one of a new piece
+            pout = 0;
         }
         else {
             pout++;
@@ -308,13 +309,11 @@ java::ArrayList<Vector3Dd> ParametricCurve::calculatePoints(int endingPointForSe
     int relativePoint = calculatePointPosition(endingPointForSegment);
     int t = types.get(endingPointForSegment);
 
-    if ( ((relativePoint <= 2) && t == UNRBSPLINE) || relativePoint < 0 ) {
+    if ( ((relativePoint <= 2) && t == UNRBSPLINE) || relativePoint <= 0 ) {
         return pol;
     }
 
-    if ( ((t == CORNER) && !withBrokenRects) ||
-         relativePoint <= 0 ||
-         (t == UNRBSPLINE && relativePoint < 3) ) {
+    if ( t == CORNER && !withBrokenRects ) {
         if ( points.get(endingPointForSegment - 1).size() != 0 ) pol.add(points.get(endingPointForSegment - 1).get(0));
         if ( points.get(endingPointForSegment).size() != 0 ) pol.add(points.get(endingPointForSegment).get(0));
         return pol;
@@ -357,6 +356,21 @@ double* ParametricCurve::getMinMax() const
     return minmax;
 }
 
+// Distance from point `p` to the segment from `p0` to `p1`, which can be a
+// single point
+static double distanceToSegment(const Vector3Dd& p0, const Vector3Dd& p1, const Vector3Dd& p)
+{
+    Vector3Dd d = p1.subtract(p0);
+    double squaredLength = d.dotProduct(d);
+    double t = 0.0;
+
+    if ( squaredLength > 0.0 ) {
+        t = p.subtract(p0).dotProduct(d) / squaredLength;
+        t = t < 0.0 ? 0.0 : (t > 1.0 ? 1.0 : t);
+    }
+    return p0.add(d.multiply(t)).subtract(p).length();
+}
+
 int ParametricCurve::doContainmentTest(const Vector3Dd& p, double distanceTolerance)
 {
     for ( int i = 1; i < (int)types.size(); ++i ) {
@@ -366,8 +380,8 @@ int ParametricCurve::doContainmentTest(const Vector3Dd& p, double distanceTolera
         }
 
         java::ArrayList<Vector3Dd> polyline = calculatePoints(i, false);
-        for ( long int j = 0; j < polyline.size(); ++j ) {
-            if ( polyline.get((long int)j).subtract(p).length() < distanceTolerance ) {
+        for ( long int j = 0; j + 1 < polyline.size(); ++j ) {
+            if ( distanceToSegment(polyline.get(j), polyline.get(j + 1), p) < distanceTolerance ) {
                 return LIMIT;
             }
         }

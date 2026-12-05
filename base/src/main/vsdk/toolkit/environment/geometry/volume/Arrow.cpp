@@ -6,10 +6,10 @@
 #include "vsdk/toolkit/environment/geometry/element/Ray.h"
 #include "vsdk/toolkit/environment/geometry/element/RayHit.h"
 #include "vsdk/toolkit/environment/geometry/volume/Arrow.h"
+#include "vsdk/toolkit/environment/geometry/volume/Tube.h"
 #include "vsdk/toolkit/environment/geometry/volume/Cone.h"
 #include "vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/PolyhedralBoundedSolid.h"
 #include "vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/PolyhedralBoundedSolidEulerConstructions.h"
-#include "vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/PolyhedralBoundedSolidEulerOperators.h"
 const double Arrow::NO_HIT = 1e308;
 
 Arrow::Arrow(double bl, double hl, double br, double hr)
@@ -161,24 +161,6 @@ PolyhedralBoundedSolid* Arrow::exportToPolyhedralBoundedSolid(
         normalizedCircumferenceDivisions, normalizedHeightDivisions);
 }
 
-void Arrow::closeTopFaceToApex(
-    PolyhedralBoundedSolid* solid, int nsides, double apexZ)
-{
-    int base1 = 2 * nsides + 1;
-    int base2 = 3 * nsides + 1;
-    Vector3Dd apex(0, 0, apexZ);
-    PolyhedralBoundedSolidEulerOperators::smev(solid, 1, base1, base2, apex);
-
-    int i = 0;
-    for ( i = 0; i < nsides - 2; ++i ) {
-        PolyhedralBoundedSolidEulerOperators::mef(
-            solid, 1, 1, base2, base1 + i, base1 + i + 1, base1 + i + 2, base2 + i + 1);
-    }
-
-    PolyhedralBoundedSolidEulerOperators::mef(
-        solid, 1, 1, base2, base1 + i, base1 + i + 1, base1, base2 + i + 1);
-}
-
 PolyhedralBoundedSolid* Arrow::buildPolyhedralBoundedSolid(
     int nsides, int heightDivisions)
 {
@@ -192,10 +174,13 @@ PolyhedralBoundedSolid* Arrow::buildPolyhedralBoundedSolid(
         PolyhedralBoundedSolidEulerConstructions::translationalSweepExtrudeFacePlanar(solid, solid->findFace(1), transform);
     }
 
-    double scaleFactor = headRadius / baseRadius;
     Matrix4x4d scaleTransform;
-    scaleTransform = scaleTransform.scale(scaleFactor, scaleFactor, 1.0);
-    PolyhedralBoundedSolidEulerConstructions::translationalSweepExtrudeFacePlanar(solid, solid->findFace(1), scaleTransform);
+    if ( std::abs(headRadius - baseRadius) > VSDK::EPSILON ) {
+        // Ring between the cylinder and the base of the head
+        double scaleFactor = headRadius / baseRadius;
+        scaleTransform = scaleTransform.scale(scaleFactor, scaleFactor, 1.0);
+        PolyhedralBoundedSolidEulerConstructions::translationalSweepExtrudeFacePlanar(solid, solid->findFace(1), scaleTransform);
+    }
 
     double prevRadius = headRadius;
     double coneZStep = headLength / static_cast<double>(heightDivisions);
@@ -211,7 +196,8 @@ PolyhedralBoundedSolid* Arrow::buildPolyhedralBoundedSolid(
         prevRadius = nextRadius;
     }
 
-    closeTopFaceToApex(solid, nsides, baseLength + headLength);
+    Tube::splitFaceIntoFan(solid, 1,
+        Vector3Dd(0.0, 0.0, baseLength + headLength));
 
     return solid;
 }

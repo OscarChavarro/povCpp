@@ -7,6 +7,9 @@ class _MonotoneChainNode {
     int nextNodeIndex;
     int previousNodeIndex;
     bool isMarked;
+
+    _MonotoneChainNode() : vertexIndex(0), nextNodeIndex(0),
+        previousNodeIndex(0), isMarked(false) {}
 };
 
 #endif
