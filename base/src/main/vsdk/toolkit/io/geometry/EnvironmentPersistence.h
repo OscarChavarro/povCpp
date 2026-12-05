@@ -3,10 +3,10 @@
 
 #include "java/io/File.h"
 #include "java/io/OutputStream.h"
-#include "vsdk/toolkit/io/PersistenceElement.h"
+#include "vsdk/toolkit/io/FilePersistenceElement.h"
 class SimpleScene;
 
-class EnvironmentPersistence : public PersistenceElement {
+class EnvironmentPersistence : public FilePersistenceElement {
 public:
     static void importEnvironment(const java::File& sceneFile, SimpleScene* scene);
     static void exportEnvironmentObj(java::OutputStream& outputStream, SimpleScene* scene);

@@ -3,6 +3,7 @@
 #include "vsdk/toolkit/environment/background/FixedBackground.h"
 #include "vsdk/toolkit/environment/camera/Camera.h"
 #include "vsdk/toolkit/media/RGBAImageUncompressed.h"
+#include "vsdk/toolkit/environment/camera/CameraRaySampler.h"
 
 static const int WIDTH = 60;
 static const int HEIGHT = 40;
@@ -42,7 +43,7 @@ TEST(FixedBackgroundTest, GivesThePixelOfEachProjector) {
 
     for ( int i = 0; i < 6; i++ ) {
         const Vector3Dd direction =
-            camera.generateRay(pixels[i][0], pixels[i][1]).getDirection().multiply(3);
+            CameraRaySampler(camera).generateRay(pixels[i][0], pixels[i][1]).getDirection().multiply(3);
 
         // Action
         const ColorRgb color = background.colorInDireccion(direction);
@@ -63,7 +64,7 @@ TEST(FixedBackgroundTest, StretchesASmallerImage) {
     FixedBackground background(&camera, &image);
 
     // Action
-    const ColorRgb color = background.colorInDireccion(camera.generateRay(20, 16).getDirection());
+    const ColorRgb color = background.colorInDireccion(CameraRaySampler(camera).generateRay(20, 16).getDirection());
 
     // Assert
     EXPECT_NEAR(10.0, color.r()*255/4, 1.0e-6);
@@ -82,7 +83,7 @@ TEST(FixedBackgroundTest, IsBlackOutsideTheViewport) {
     for ( int i = 0; i < 4; i++ ) {
         // Action
         const ColorRgb color = background.colorInDireccion(
-            camera.generateRay(pixels[i][0], pixels[i][1]).getDirection());
+            CameraRaySampler(camera).generateRay(pixels[i][0], pixels[i][1]).getDirection());
 
         // Assert
         expectBlack(color);

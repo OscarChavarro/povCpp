@@ -5,6 +5,7 @@
 #include "vsdk/toolkit/gui/gizmo/InputGizmo.h"
 #include "vsdk/toolkit/gui/gizmo/ScaleGizmo.h"
 #include "vsdk/toolkit/gui/gizmo/ScaleGizmoInteractionTechnique.h"
+#include "vsdk/toolkit/environment/camera/CameraRaySampler.h"
 
 namespace {
 /// Below this distance (in pixels) from the projected origin, the drag
@@ -183,7 +184,7 @@ int ScaleGizmoInteractionTechnique::calculateSelection(int x, int y)
     }
     camera->updateVectors();
 
-    Ray ray = camera->generateRay(x, y);
+    Ray ray = CameraRaySampler(*camera).generateRay(x, y);
     int selection = gizmo->pickElement(ray);
 
     active = selection != ScaleGizmo::NULL_GROUP;

@@ -242,7 +242,7 @@ void PolyhedralBoundedSolidModeler::rotationalSweepExtrudeWireAroundXAxis(
 
     double axisTolerance = VSDK::EPSILON * 100.0;
     Vector3Dd firstEndpointPosition(first->next()->startingVertex->position);
-    Vector3Dd lastEndpointPosition(last->startingVertex->position);
+    Vector3Dd lastEndpointPosition(last->next()->startingVertex->position);
     bool firstEndpointOnAxis = isOnXAxis(firstEndpointPosition,
         axisTolerance);
     bool lastEndpointOnAxis = isOnXAxis(lastEndpointPosition,
@@ -288,12 +288,14 @@ void PolyhedralBoundedSolidModeler::rotationalSweepExtrudeWireAroundXAxis(
 
     // [MANT1988] 12.2: if a profile endpoint lies on the rotation axis,
     // cap vertices collapse to a single pole instead of leaving a
-    // degenerate ring of coincident points.
+    // degenerate ring of coincident points. The face of the wire becomes
+    // the cap of its last endpoint, and the face that closes the sweep
+    // the one of the first.
     if ( firstEndpointOnAxis ) {
-        collapseFaceToAxisVertex(headf, firstEndpointPosition.x());
+        collapseFaceToAxisVertex(tailf, firstEndpointPosition.x());
     }
     if ( lastEndpointOnAxis ) {
-        collapseFaceToAxisVertex(tailf, lastEndpointPosition.x());
+        collapseFaceToAxisVertex(headf, lastEndpointPosition.x());
     }
     if ( firstEndpointOnAxis || lastEndpointOnAxis ) {
         PolyhedralBoundedSolidTopologyEditing::maximizeFaces(solid);

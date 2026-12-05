@@ -10,6 +10,7 @@ const Vector3Dd TangibleInterfaceEvent2InfinitePlaneGizmoMapper::MARKER_INTO_SCE
 const Vector3Dd TangibleInterfaceEvent2InfinitePlaneGizmoMapper::MARKER_PLANE_NORMAL = Vector3Dd(0, 0, 1);
 const double TangibleInterfaceEvent2InfinitePlaneGizmoMapper::DISTANCE_FACTOR = 4;
 const double TangibleInterfaceEvent2InfinitePlaneGizmoMapper::MAX_GIZMO_DEPTH_FACTOR = 2.5;
+const double TangibleInterfaceEvent2InfinitePlaneGizmoMapper::GIZMO_DEPTH_OFFSET = 14;
 
 TangibleInterfaceEvent2InfinitePlaneGizmoMapper::TangibleInterfaceEvent2InfinitePlaneGizmoMapper(Camera* camera)
     : camera(camera)
@@ -41,7 +42,7 @@ void TangibleInterfaceEvent2InfinitePlaneGizmoMapper::map(const TangibleInterfac
 
     double safeNetZ = java::Math::max(netPosition.z(), 0.05);
     double gizmoZ = java::Math::min(depthScale * MAX_GIZMO_DEPTH_FACTOR,
-        java::Math::max(nearPlane * 1.5, depthScale * netZRef * netZRef / safeNetZ)) - 14;
+        java::Math::max(nearPlane * 1.5, depthScale * netZRef * netZRef / safeNetZ)) - GIZMO_DEPTH_OFFSET;
 
     Vector3Dd worldPosition =
         camPos

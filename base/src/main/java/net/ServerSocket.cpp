@@ -27,6 +27,11 @@ ServerSocket::ServerSocket(int port) : listenFd_(-1), port_(port) {
         std::perror("ServerSocket: bind");
         ::close(listenFd_); listenFd_ = -1; return;
     }
+    // As Java, the port 0 is a free port chosen by the system
+    socklen_t length = sizeof(addr);
+    if (::getsockname(listenFd_, reinterpret_cast<struct sockaddr*>(&addr), &length) == 0) {
+        port_ = ntohs(addr.sin_port);
+    }
     if (::listen(listenFd_, 8) < 0) {
         std::perror("ServerSocket: listen");
         ::close(listenFd_); listenFd_ = -1;

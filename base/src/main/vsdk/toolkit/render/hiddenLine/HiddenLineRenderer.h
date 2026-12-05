@@ -3,6 +3,7 @@
 
 #include "java/lang/String.h"
 #include "java/util/ArrayList.h"
+#include "java/util/ArrayList.txx"
 #include "vsdk/toolkit/common/linealAlgebra/Vector3Dd.h"
 #include "vsdk/toolkit/render/RenderingElement.h"
 class Camera;
@@ -11,6 +12,8 @@ class Calligraphic3DBuffer;
 class SimpleBody;
 class PolyhedralBoundedSolid;
 class _PolyhedralBoundedSolidFace;
+class _AppelRenderGeneration;
+class _AppelEdgeOutput;
 
 class HiddenLineQuerySolid {
 public:
@@ -26,6 +29,16 @@ public:
 
 /**
 This class implements the Appel's algorithm for hidden line rendering. :)
+
+Its methods run on the calling thread; `ParallelHiddenLineRenderer` does the
+same work with several threads, with the same results. Both prepare a
+"render generation" (`prepareGeneration`) and process its edges with the
+same code (`processEdgeRange`).
+
+While a rendering runs, the visibility-query caches of its solids are in use
+(see `PolyhedralBoundedSolid::beginVisibilityQueries`): renderings that share
+a solid wait for each other, and the solids must not be edited until they
+end (see `isQueryingSolid`).
 */
 class HiddenLineRenderer : public RenderingElement {
 public:
@@ -138,6 +151,79 @@ public:
         AppelAlgorithmDump& outDump);
 
     static java::String edgeTypeName(int edgeType);
+
+    /**
+    @param solid a boundary representation
+    @return true while a rendering (serial or parallel) is querying the
+    solid, whose visibility-query caches are then in use: the solid must not
+    be edited until it ends
+    */
+    static bool isQueryingSolid(const PolyhedralBoundedSolid* solid);
+
+    // The steps of a rendering, shared with `ParallelHiddenLineRenderer`
+    // (Java package methods)
+
+    /**
+    Prepares a rendering: builds the edge cache and the contour cache of the
+    given bodies as seen by the given camera, and the projection of the
+    camera.
+    @param inSimpleBodyArray bodies to draw; those whose geometry is not a
+    volume exported to a boundary representation are left out
+    @param inCamera camera of the view; the generation keeps it, so it must
+    stay unchanged while the generation is used
+    @param collectDiagnostics true to collect the dump of each edge
+    @param outGeneration the generation to prepare (a new one)
+    */
+    static void prepareGeneration(
+        java::ArrayList<SimpleBody*>& inSimpleBodyArray,
+        const Camera* inCamera,
+        bool collectDiagnostics,
+        _AppelRenderGeneration& outGeneration);
+
+    /**
+    Snapshots each solid's face planes and tolerance once (a solid shared by
+    several bodies is prepared once), waiting while another rendering
+    queries any of them.
+    @param generation prepared rendering
+    @param owner the rendering that takes the caches
+    @param outQuerySolids the solids whose caches were begun, for
+    `endVisibilityQueries`
+    */
+    static void beginVisibilityQueries(
+        _AppelRenderGeneration& generation,
+        const void* owner,
+        java::ArrayList<PolyhedralBoundedSolid*>& outQuerySolids);
+
+    /**
+    Releases the caches taken by `beginVisibilityQueries`; nobody may be
+    querying the solids any more.
+    */
+    static void endVisibilityQueries(
+        java::ArrayList<PolyhedralBoundedSolid*>& querySolids,
+        const void* owner);
+
+    /**
+    Processes the edges of a prepared rendering whose ordinals are in
+    [`firstEdge`, `endEdge`), in order, reporting their segments (and
+    diagnostics) in `output`. It only reads the generation and the solids,
+    so disjoint ranges can be processed at the same time by several threads,
+    each one with its own output.
+    */
+    static void processEdgeRange(
+        _AppelRenderGeneration& generation,
+        int firstEdge,
+        int endEdge,
+        _AppelEdgeOutput& output);
+
+    /**
+    Processes the free lines (see `executeAppelAlgorithm`) of a prepared
+    rendering, on the calling thread.
+    */
+    static void processFreeLineSets(
+        _AppelRenderGeneration& generation,
+        const java::ArrayList<Calligraphic3DBuffer*>& inFreeLineSets,
+        java::ArrayList<Calligraphic2DBuffer*>& outVisibleFreeLineSets,
+        java::ArrayList<Calligraphic2DBuffer*>& outHiddenFreeLineSets);
 
 private:
     static void runAppelAlgorithm(

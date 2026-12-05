@@ -1,8 +1,8 @@
 #ifndef __DIALOG_PERSISTENCE__
 #define __DIALOG_PERSISTENCE__
 
+#include "java/io/InputStream.h"
 #include "java/lang/IllegalArgumentException.h"
-#include "java/lang/String.h"
 
 class Widget;
 
@@ -17,17 +17,18 @@ and element identifiers, known element kinds, and the bindings and actions
 each kind needs. Failures are `java::IllegalArgumentException` exceptions with the
 messages of the Java `IllegalArgumentException`s.
 
-C++ port note: it takes the JSON text instead of an `InputStream`, and
-reads it with its own small JSON reader (the C++ toolkit has no JSON
-library).
+C++ port note: the source is read with the emulation of Jackson's
+`ObjectMapper`, as in Java, but a source that is not JSON is a
+`java::IllegalArgumentException` too (Java lets Jackson's
+`JsonProcessingException` pass).
 */
 class DialogPersistence {
 public:
     /**
-    @param source JSON text of the dialog definitions
+    @param source stream with the JSON dialog definitions, read to its end
     @param widget GUI context receiving the dialogs (it owns them)
     */
-    static void importDialogs(const java::String& source, Widget* widget);
+    static void importDialogs(java::InputStream* source, Widget* widget);
 
 private:
     DialogPersistence();

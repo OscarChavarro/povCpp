@@ -39,7 +39,22 @@ public:
             TaskImpl(Callable<T>* callable, _FutureState<T>* state)
                 : callable_(callable), state_(state) { state_->retain(); }
 
-            virtual ~TaskImpl() { delete callable_; state_->release(); }
+            virtual ~TaskImpl()
+            {
+                // Deleted without running (`shutdownNow` drops the pending
+                // tasks): its future ends as Java's cancelled one does,
+                // instead of making `get` wait forever
+                pthread_mutex_lock(&state_->mutex);
+                if ( !state_->done ) {
+                    state_->failed = true;
+                    state_->errorMessage = "task was cancelled";
+                    state_->done = true;
+                    pthread_cond_broadcast(&state_->cond);
+                }
+                pthread_mutex_unlock(&state_->mutex);
+                delete callable_;
+                state_->release();
+            }
 
             virtual void run()
             {

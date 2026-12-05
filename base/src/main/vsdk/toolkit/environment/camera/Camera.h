@@ -41,6 +41,7 @@ public:
     void setFocusedPositionMaintainingOrthogonality(const Vector3Dd& focusedPosition);
 
     Vector3Dd getUp() const;
+    Vector3Dd getFrontWithScale() const;
     Vector3Dd getUpWithScale() const;
     Vector3Dd getRightWithScale() const;
     Vector3Dd getFront() const;
@@ -74,7 +75,6 @@ public:
     Matrix4x4d calculateViewVolumeMatrix() const;
     Matrix4x4d calculateTransformationMatrix() const;
     Matrix4x4d calculateProjectionMatrix() const;
-    Ray generateRay(int x, int y) const;
 
     /**
     Projects a point in world coordinates to the viewport of this camera,
@@ -87,6 +87,17 @@ public:
     front of the camera (the Java version returns null). The projection of a
     visible point is inside the viewport, other points are projected outside it.
     */
+    /**
+    PRE: updateVectors() must be called before this method if camera model
+    is new or recently changed.
+    @param worldPosition point to project, in world coordinates
+    @param outPixel the projected point in viewport pixel coordinates (z is
+    0), when it is projected
+    @return false if it lies outside the viewport or behind the camera (the
+    Java version returns null)
+    */
+    bool projectPoint(const Vector3Dd& worldPosition, Vector3Dd* outPixel);
+
     bool projectPointUsingRayMethod(const Vector3Dd& inPoint,
                                     Vector3Dd* outProjected);
 

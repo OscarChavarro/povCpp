@@ -11,6 +11,7 @@
 #include "vsdk/toolkit/gui/gizmo/TranslateGizmo.h"
 #include "vsdk/toolkit/gui/gizmo/TranslateGizmoInteractionTechnique.h"
 #include "vsdk/toolkit/gui/viewport/Viewport.h"
+#include "vsdk/toolkit/environment/camera/CameraRaySampler.h"
 
 namespace {
 const double KEY_MOVEMENT_STEP = 0.1;
@@ -365,7 +366,7 @@ int TranslateGizmoInteractionTechnique::calculateSelection(int x, int y)
     java::ArrayList<SimpleBody*>& elements = gizmo->getElements();
 
     camera->updateVectors();
-    Ray r = camera->generateRay(x, y);
+    Ray r = CameraRaySampler(*camera).generateRay(x, y);
     double nearestDistance = DBL_MAX;
     int nearestElement = -1;
     int index = 1;
@@ -470,7 +471,7 @@ bool TranslateGizmoInteractionTechnique::calculateInteractionPoint(
     camera->updateVectors();
 
     if ( technique == MOVE_OVER_PLANE ) {
-        Ray r = camera->generateRay(mouseX, mouseY);
+        Ray r = CameraRaySampler(*camera).generateRay(mouseX, mouseY);
 
         if ( r.getDirection().dotProduct(v) > 0 ) {
             v = v.multiply(-1);
@@ -491,7 +492,7 @@ bool TranslateGizmoInteractionTechnique::calculateInteractionPoint(
     // projector ray. It depends only on the cursor position (never on its
     // last movement), so it is continuous for perspective and orthogonal
     // cameras alike.
-    Ray r = camera->generateRay(mouseX, mouseY);
+    Ray r = CameraRaySampler(*camera).generateRay(mouseX, mouseY);
     Vector3Dd axis = v.normalized();
     Vector3Dd rayDirection = r.getDirection().normalized();
     Vector3Dd w0 = o.subtract(r.getOrigin());

@@ -24,10 +24,22 @@ private:
     static void* threadEntry(void* arg);
     void connectAndListen();
     void notifyListeners(const TangibleInterfaceEvent& event);
-    void processMessage(const java::String& message);
-    bool parseEvent(const java::String& groupJson, TangibleInterfaceEvent* outEvent);
+    /**
+    Notifies an event by marker group of the message.
+    @return false if a group has an invalid number, which ends the stream
+    */
+    bool processMessage(const java::String& message);
+    /**
+    @return 1 if the group is a pose, 0 if it is not, and -1 if it has an
+    invalid number
+    */
+    int parseEvent(const java::String& groupJson, TangibleInterfaceEvent* outEvent);
     static bool extractString(const java::String& text, const char* key, java::String* out);
-    static bool extractNumbers(const java::String& text, const char* key, double* values, int count);
+    /**
+    @return 1 if the list of the key has `count` numbers, 0 if it is
+    missing or has another count, and -1 if it has an invalid number
+    */
+    static int extractNumbers(const java::String& text, const char* key, double* values, int count);
 
 public:
     explicit TangibleInterfaceNetworkClient(const java::String& serviceUrl);

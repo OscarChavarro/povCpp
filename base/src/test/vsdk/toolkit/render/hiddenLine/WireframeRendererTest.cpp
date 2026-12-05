@@ -6,6 +6,7 @@
 #include "vsdk/toolkit/environment/scene/SimpleBody.h"
 #include "vsdk/toolkit/media/Calligraphic2DBuffer.h"
 #include "vsdk/toolkit/render/hiddenLine/WireframeRenderer.h"
+#include "vsdk/toolkit/environment/camera/CameraRaySampler.h"
 
 // A triangle whose vertices are in the projectors of three pixels
 static TriangleMesh *createMesh(const Camera &camera, const int pixels[3][2]) {
@@ -14,7 +15,7 @@ static TriangleMesh *createMesh(const Camera &camera, const int pixels[3][2]) {
     mesh->initVertexPositionsArray(3);
     mesh->initTriangleArrays(1);
     for ( int i = 0; i < 3; i++ ) {
-        const Ray ray = camera.generateRay(pixels[i][0], pixels[i][1]);
+        const Ray ray = CameraRaySampler(camera).generateRay(pixels[i][0], pixels[i][1]);
         const Vector3Dd p = ray.getOrigin().add(ray.getDirection().multiply(4 + 5*i));
 
         mesh->getVertexPositions().set(3*i, p.x());

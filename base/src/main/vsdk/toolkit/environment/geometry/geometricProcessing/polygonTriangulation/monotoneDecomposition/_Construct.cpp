@@ -107,10 +107,6 @@ void _Construct::rejectContours() {
     throw VSDKFatalException("The polygon has contours that cross, overlap or touch");
 }
 
-void _Construct::setTrapezoidAt(int index, _TriangulationTrapezoid *trapezoid) {
-    trapezoids.get(index) = trapezoid;
-}
-
 _TriangulationTrapezoidQueryNode *_Construct::allocateQueryNode() {
     if (nextQueryNodeIndex < queryNodes.size()) {
         queryNodes.get(nextQueryNodeIndex) = new _TriangulationTrapezoidQueryNode();

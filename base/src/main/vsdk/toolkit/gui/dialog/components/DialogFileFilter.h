@@ -14,6 +14,12 @@ private:
 
 public:
     /**
+    C++ port note: an empty filter (no suffix), only for `java::ArrayList`
+    storage (see `DialogFormLayout::collectFileFilters`).
+    */
+    DialogFileFilter();
+
+    /**
     @param suffix accepted suffix, without the dot (compared ignoring case)
     @param description text of the filter
     */

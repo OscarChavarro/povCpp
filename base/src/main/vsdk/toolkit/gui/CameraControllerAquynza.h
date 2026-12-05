@@ -4,6 +4,18 @@
 #include "vsdk/toolkit/gui/CameraController.h"
 class Camera;
 
+/**
+Flies the camera from its own point of view.
+
+Keys: the arrows turn it (yaw and pitch, by an angle that depends on the
+field of view), S and s roll it 5 degrees, x/X, y/Y and z/Z move it by the
+delta movement along the axes, the view volume keys of `CameraController`
+(A/a, N/n, F/f and p) change its view volume, and i prints it.
+
+Mouse: dragging with button 1 turns it, with button 2 moves it sideways
+and up or down, and with button 3 advances and rolls it; the wheel widens
+or narrows its view volume.
+*/
 class CameraControllerAquynza : public CameraController {
 public:
     explicit CameraControllerAquynza(Camera* camera);
@@ -23,7 +35,6 @@ public:
 
     Camera* getCamera() override;
     void setCamera(Camera* camera) override;
-    void tick(double inCurrentTime) override {}
 
 private:
     Camera* camera;
@@ -31,9 +42,8 @@ private:
     int oldMouseY;
     double deltaMovement;
 
-    double augmentLogarithmic(double val, double EPSILON);
-    double diminishLogarithmic(double val, double EPSILON);
+    void turn(double yawChange, double pitchChange, double rollChange);
+    void turnWithDrag(int deltaX, int deltaY);
 };
-
 
 #endif

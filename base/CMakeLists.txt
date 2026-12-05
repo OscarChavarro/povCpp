@@ -136,6 +136,7 @@ set(VITRAL_BASE_SOURCES
     src/main/vsdk/toolkit/render/dithering/ColorCube.cpp
     src/main/vsdk/toolkit/render/dithering/Dithering.cpp
     src/main/vsdk/toolkit/animation/AnimationEventGenerator.cpp
+    src/main/vsdk/toolkit/animation/Md2AnimationListener.cpp
     src/main/vsdk/toolkit/common/VSDK.cpp
     src/main/vsdk/toolkit/common/SystemProperties.cpp
     src/main/vsdk/toolkit/common/Entity.cpp
@@ -223,12 +224,20 @@ set(VITRAL_BASE_SOURCES
     src/main/vsdk/toolkit/gui/tangibleInterfaces/TangibleInterfaceEvent2RayGizmoMapper.cpp
     src/main/vsdk/toolkit/gui/tangibleInterfaces/TangibleInterfaceNetworkClient.cpp
     src/main/vsdk/toolkit/gui/RendererConfigurationController.cpp
+    src/main/vsdk/toolkit/gui/HudIcon.cpp
+    src/main/vsdk/toolkit/gui/TextVisualConfiguration.cpp
+    src/main/vsdk/toolkit/gui/ViewportWindow.cpp
+    src/main/vsdk/toolkit/gui/ViewportWindowSetManager.cpp
+    src/main/vsdk/toolkit/gui/visualAnalytics/PercentageWheelWidget.cpp
+    src/main/vsdk/toolkit/gui/visualAnalytics/PercentageWheelWidgetController.cpp
+    src/main/vsdk/toolkit/gui/visualAnalytics/VisualVariableSet.cpp
     src/main/vsdk/toolkit/gui/feedback/ProgressMonitorConsole.cpp
     src/main/vsdk/toolkit/gui/feedback/ProgressMonitorConsoleLongFormat.cpp
     src/main/vsdk/toolkit/gui/feedback/ProgressMonitorInRam.cpp
     src/main/vsdk/toolkit/gui/feedback/parallel/ParallelProgressMonitorProducer.cpp
     src/main/vsdk/toolkit/gui/feedback/parallel/ParallelProgressMonitorConsumer.cpp
     src/main/vsdk/toolkit/environment/camera/Camera.cpp
+    src/main/vsdk/toolkit/environment/camera/CameraRaySampler.cpp
     src/main/vsdk/toolkit/environment/background/SimpleBackground.cpp
     src/main/vsdk/toolkit/environment/light/Light.cpp
     src/main/vsdk/toolkit/environment/light/AmbientLight.cpp
@@ -349,13 +358,28 @@ set(VITRAL_BASE_SOURCES
     src/main/vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/nodes/_PolyhedralBoundedSolidLoop.cpp
     src/main/vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/nodes/_PolyhedralBoundedSolidFace.cpp
     src/main/vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/nodes/_PolyhedralBoundedSolidNodesToString.cpp
+    src/main/vsdk/toolkit/gui/CameraController.cpp
     src/main/vsdk/toolkit/gui/CameraControllerAquynza.cpp
     src/main/vsdk/toolkit/gui/CameraControllerOrbiter.cpp
     src/main/vsdk/toolkit/gui/CameraControllerBlender.cpp
     src/main/vsdk/toolkit/gui/CameraControllerGoogleEarth.cpp
+    src/main/vsdk/toolkit/gui/controllers/GuiViewerController.cpp
+    src/main/vsdk/toolkit/gui/controllers/GuiViewerCommand.cpp
+    src/main/vsdk/toolkit/gui/controllers/GuiViewerCommandQueue.cpp
+    src/main/vsdk/toolkit/gui/controllers/GuiViewerCommandFilePoller.cpp
+    src/main/vsdk/toolkit/gui/viewer/md2/Md2ViewerCornerLabel.cpp
+    src/main/vsdk/toolkit/gui/viewer/md2/Md2ViewerElementPath.cpp
+    src/main/vsdk/toolkit/gui/viewer/md2/Md2ViewerSelection.cpp
+    src/main/vsdk/toolkit/gui/viewer/md2/Md2ViewerSelectionGeometry.cpp
     src/main/vsdk/toolkit/render/TraceWorkspace.cpp
     src/main/vsdk/toolkit/render/SpherePolyhedralCache.cpp
+    src/main/vsdk/toolkit/render/ClipSpaceLineProjector.cpp
+    src/main/vsdk/toolkit/render/CurvedArrowOverPlaneBuilder.cpp
+    src/main/vsdk/toolkit/render/HomogeneousClipper.cpp
+    src/main/vsdk/toolkit/render/LabelImageCache.cpp
+    src/main/vsdk/toolkit/render/LabelImageComposer.cpp
     src/main/vsdk/toolkit/render/SelectionCorners.cpp
+    src/main/vsdk/toolkit/render/ThickLineTessellator.cpp
     src/main/vsdk/toolkit/render/raytracing/DepthBufferEncoder.cpp
     src/main/vsdk/toolkit/render/raytracing/ParallelRaytracer.cpp
     src/main/vsdk/toolkit/render/raytracing/RasterTileArea.cpp
@@ -364,6 +388,8 @@ set(VITRAL_BASE_SOURCES
     src/main/vsdk/toolkit/render/raytracing/SnellRefraction.cpp
     src/main/vsdk/toolkit/render/AutoStereogramGenerator.cpp
     src/main/vsdk/toolkit/render/hiddenLine/HiddenLineRenderer.cpp
+    src/main/vsdk/toolkit/render/hiddenLine/ParallelHiddenLineRenderer.cpp
+    src/main/vsdk/toolkit/render/hiddenLine/ParallelHiddenLineTimings.cpp
     src/main/vsdk/toolkit/render/raster/Rasterizer2D.cpp
     src/main/vsdk/toolkit/render/hiddenLine/WireframeRenderer.cpp
     src/main/vsdk/toolkit/render/hiddenSurface/HiddenSurfaceRenderer.cpp
@@ -377,7 +403,14 @@ set(VITRAL_BASE_SOURCES
     src/main/vsdk/toolkit/render/shaders/ConstantTextureShader.cpp
     src/main/vsdk/toolkit/render/shaders/CookTorranceShader.cpp
     src/main/vsdk/toolkit/render/shaders/ShaderSelector.cpp
+    src/main/vsdk/toolkit/io/FilePersistenceElement.cpp
     src/main/vsdk/toolkit/io/PersistenceElement.cpp
+    src/main/vsdk/toolkit/io/PersistenceLabel.cpp
+    src/main/vsdk/toolkit/io/PersistenceEvent.cpp
+    src/main/vsdk/toolkit/io/PersistenceEventSink.cpp
+    src/main/vsdk/toolkit/io/MonitoredPersistenceElement.cpp
+    src/main/vsdk/toolkit/io/ConcurrentPersistenceEventQueue.cpp
+    src/main/vsdk/toolkit/io/SocketGuiViewerCommandReceiver.cpp
     src/main/vsdk/toolkit/io/FileLocator.cpp
     src/main/vsdk/toolkit/io/network/WebSocketClient.cpp
     src/main/vsdk/toolkit/io/wrapper/FileUncompressWrapper.cpp
@@ -386,13 +419,26 @@ set(VITRAL_BASE_SOURCES
     src/main/vsdk/toolkit/io/wrapper/Matrix2x2Printer.cpp
     src/main/vsdk/toolkit/io/wrapper/Vector3DPrinter.cpp
     src/main/vsdk/toolkit/io/gui/DialogPersistence.cpp
+    src/main/vsdk/toolkit/io/gui/GuiPersistence.cpp
     src/main/vsdk/toolkit/io/geometry/EnvironmentPersistence.cpp
+    src/main/vsdk/toolkit/io/geometry/Md2Persistence.cpp
+    src/main/vsdk/toolkit/io/geometry/Reader3ds.cpp
+    src/main/vsdk/toolkit/io/geometry/_Reader3dsChunk.cpp
+    src/main/vsdk/toolkit/io/geometry/_Reader3dsMaterialLibrary.cpp
+    src/main/vsdk/toolkit/io/geometry/_Reader3dsMaterialMapping.cpp
+    src/main/vsdk/toolkit/io/geometry/_Reader3dsMeshBuilder.cpp
     src/main/vsdk/toolkit/io/geometry/WriterObj.cpp
     src/main/vsdk/toolkit/io/geometry/WriterGts.cpp
     src/main/vsdk/toolkit/io/geometry/WriterVtk.cpp
     src/main/vsdk/toolkit/io/geometry/ReaderObj.cpp
     src/main/vsdk/toolkit/io/geometry/ReaderPly.cpp
     src/main/vsdk/toolkit/io/geometry/ReaderPlyResult.cpp
+    src/main/vsdk/toolkit/io/geometry/_ReaderObjLines.cpp
+    src/main/vsdk/toolkit/io/geometry/_ReaderObjMaterialLibrary.cpp
+    src/main/vsdk/toolkit/io/geometry/_ReaderObjMeshBuilder.cpp
+    src/main/vsdk/toolkit/io/geometry/_ReaderObjVertex.cpp
+    src/main/vsdk/toolkit/io/geometry/_ReaderPlyHeader.cpp
+    src/main/vsdk/toolkit/io/geometry/_ReaderPlyRecords.cpp
     src/main/vsdk/toolkit/io/geometry/ReaderAltimetry.cpp
     src/main/vsdk/toolkit/io/geometry/ReaderMitScene.cpp
     src/main/vsdk/toolkit/io/geometry/ReaderMitTriangleGroup.cpp
@@ -406,6 +452,7 @@ set(VITRAL_BASE_SOURCES
     src/main/vsdk/toolkit/io/geometry/stl/_StlSolidValidator.cpp
     src/main/vsdk/toolkit/io/image/ImagePersistence.cpp
     src/main/vsdk/toolkit/io/image/ImagePersistenceRgbe.cpp
+    src/main/vsdk/toolkit/io/image/ImagePersistenceTarga.cpp
     src/main/java/io/BufferedOutputStream.cpp
     src/main/vsdk/toolkit/media/MediaEntity.h
     src/main/vsdk/toolkit/media/solidTexture/TextureUtils.cpp
@@ -459,19 +506,19 @@ set(VITRAL_BASE_SOURCES
     src/main/vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/booleans/classification/_PolyhedralBoundedSolidInteriorOverlap.cpp
     src/main/vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/fallbacks/_PolyhedralBoundedSolidIdNamespace.cpp
     src/main/vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/slicing/_PolyhedralBoundedSolidSplitter.cpp
+    src/main/vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/booleans/_SetOperationContext.cpp
     src/main/vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/booleans/_SetOperationTrace.cpp
-    src/main/vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/booleans/topology/_PolyhedralBoundedSolidSetOperatorNullEdge.cpp
+    src/main/vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/booleans/topology/_PolyhedralBoundedSolidFaceTriangulator.cpp
     src/main/vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/booleans/topology/_PolyhedralBoundedSolidSetNullEdgesConnector.cpp
     src/main/vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/booleans/topology/_PolyhedralBoundedSolidSetFinisher.cpp
-    src/main/vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/booleans/intersection/_PolyhedralBoundedSolidSetIntersectionCurveBuilder.cpp
     src/main/vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/booleans/intersection/_PolyhedralBoundedSolidSetIntersector.cpp
     src/main/vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/booleans/_PolyhedralBoundedSolidSetOperator.cpp
-    src/main/vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/booleans/intersection/_PolyhedralBoundedSolidSetGeometricPredicateProcessor.cpp
-    src/main/vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/booleans/classification/_PolyhedralBoundedSolidSetOperatorSectorClassification.cpp
-    src/main/vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/booleans/classification/_PolyhedralBoundedSolidSetVertexFaceClassifier.cpp
-    src/main/vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/booleans/classification/_PolyhedralBoundedSolidSetVertexVertexClassifier.cpp
-    src/main/vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/booleans/classification/_PolyhedralBoundedSolidSetClassifier.cpp
+    src/main/vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/booleans/classification/_PolyhedralBoundedSolidSetNeighborhoodClassifier.cpp
     src/main/vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/booleans/classification/_PolyhedralBoundedSolidSetNonIntersectingClassifier.cpp
+    src/main/vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/booleans/classification/_PolyhedralBoundedSolidSetOperatorVertexFace.cpp
+    src/main/vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/booleans/classification/_PolyhedralBoundedSolidSetOperatorVertexVertex.cpp
+    src/main/vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/booleans/classification/_SetOperationCurveRay.cpp
+    src/main/vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/booleans/classification/_SetOperationNeighborhood.cpp
     src/main/vsdk/toolkit/common/statistics/PolyhedralBoundedSolidStatistics.cpp
     src/main/vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/fixtures/SimpleTestGeometryLibrary.cpp
     src/main/vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/fixtures/CsgKurlanderBowlFixture.cpp
@@ -489,18 +536,50 @@ set(VITRAL_BASE_SOURCES
     src/main/vsdk/toolkit/gui/widget/WidgetDialogElement.cpp
     src/main/vsdk/toolkit/gui/dialog/components/DialogFileFilter.cpp
     src/main/vsdk/toolkit/gui/dialog/components/DialogTreeNode.cpp
+    src/main/vsdk/toolkit/gui/dialog/components/DialogTreeRows.cpp
+    src/main/vsdk/toolkit/gui/dialog/runtime/DialogFormLayout.cpp
     src/main/vsdk/toolkit/gui/dialog/runtime/DialogSession.cpp
     src/main/jackson/databind/JsonNode.cpp
     src/main/jackson/databind/ObjectMapper.cpp
     src/main/vsdk/toolkit/gui/framebuffer/Framebuffer.cpp
     src/main/vsdk/toolkit/render/framebuffer/FramebufferGizmo2DDrawListRenderer.cpp
+    src/main/vsdk/toolkit/render/gizmo/CameraControlGizmo3DPainter.cpp
     src/main/vsdk/toolkit/render/gizmo/Gizmo2DDrawList.cpp
     src/main/vsdk/toolkit/render/gizmo/Gizmo2DProjector.cpp
+    src/main/vsdk/toolkit/render/gizmo/Gizmo3DDrawList.cpp
+    src/main/vsdk/toolkit/render/gizmo/InfinitePlaneGizmo3DPainter.cpp
+    src/main/vsdk/toolkit/render/gizmo/ReferenceFrameGizmo2DPainter.cpp
+    src/main/vsdk/toolkit/render/gizmo/ReferenceFrameGizmo3DPainter.cpp
+    src/main/vsdk/toolkit/render/gizmo/RotateGizmo3DPainter.cpp
+    src/main/vsdk/toolkit/render/gizmo/ScaleGizmo3DPainter.cpp
+    src/main/vsdk/toolkit/render/gizmo/TranslateGizmo3DPainter.cpp
     src/main/vsdk/toolkit/render/gizmo/InputGizmo2DPainter.cpp
     src/main/vsdk/toolkit/render/gizmo/RotateGizmo2DPainter.cpp
     src/main/vsdk/toolkit/render/gizmo/CameraControlGizmo2DPainter.cpp
     src/main/vsdk/toolkit/render/gizmo/ScaleGizmo2DPainter.cpp
     src/main/vsdk/toolkit/render/gizmo/TranslateGizmo2DPainter.cpp
+    src/main/vsdk/toolkit/render/viewport/ViewportDecorationPainter.cpp
+    src/main/vsdk/toolkit/render/feedback/ProgressMonitorPainter.cpp
+    src/main/vsdk/toolkit/render/TriangleArrayBuilder.cpp
+    src/main/vsdk/toolkit/render/CameraVolumePainter.cpp
+    src/main/vsdk/toolkit/render/gizmo/LightGizmo3DPainter.cpp
+    src/main/vsdk/toolkit/render/BoundingBoxPainter.cpp
+    src/main/vsdk/toolkit/render/MatrixAxesPainter.cpp
+    src/main/vsdk/toolkit/render/visualAnalytics/PercentageWheelWidgetPainter.cpp
+    src/main/vsdk/toolkit/render/PolyhedralBoundedSolidDebugHUDPainter.cpp
+    src/main/vsdk/toolkit/render/PolyhedralBoundedSolidDebugPainter.cpp
+    src/main/vsdk/toolkit/render/Polygon2DPainter.cpp
+    src/main/vsdk/toolkit/fixtures/SimpleCorridorSample.cpp
+    src/main/vsdk/toolkit/render/Md2FrameBuilder.cpp
+    src/main/vsdk/toolkit/render/GeometryTessellator.cpp
+    src/main/vsdk/toolkit/render/MeshNormalLines.cpp
+    src/main/vsdk/toolkit/render/TorusPainter.cpp
+    src/main/vsdk/toolkit/render/stereo/AutoStereogramParameters.cpp
+    src/main/vsdk/toolkit/render/stereo/StereoAnaglyphModel.cpp
+    src/main/vsdk/toolkit/render/stereo/StereoChannel.cpp
+    src/main/vsdk/toolkit/render/stereo/StereoWiggleSchedule.cpp
+    src/main/vsdk/toolkit/render/ParametricCurvePainter.cpp
+    src/main/vsdk/toolkit/render/PolyhedralBoundedSolidShading.cpp
     src/main/vsdk/toolkit/gui/framebuffer/FramebufferMenuBar.cpp
     src/main/vsdk/toolkit/gui/framebuffer/FramebufferMenuReader.cpp
     src/main/vsdk/toolkit/gui/framebuffer/FramebufferPainter.cpp
@@ -580,9 +659,12 @@ if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
     PROPERTIES COMPILE_OPTIONS "-fno-fast-math;-ffp-contract=off")
   # Without semantic interposition, PlanarFace's ray kernel (rayHit and the
   # functions it calls) is inlined inside the file instead of called through
-  # the PLT of the shared library; this changes no arithmetic
-  set_property(SOURCE src/main/vsdk/toolkit/environment/geometry/element/PlanarFace.cpp
-    APPEND PROPERTY COMPILE_OPTIONS "-fno-semantic-interposition")
+  # the PLT of the shared library; this changes no arithmetic. Mach-O (macOS)
+  # has no interposition of this kind, and clang ignores the flag there
+  if(NOT APPLE)
+    set_property(SOURCE src/main/vsdk/toolkit/environment/geometry/element/PlanarFace.cpp
+      APPEND PROPERTY COMPILE_OPTIONS "-fno-semantic-interposition")
+  endif()
 endif()
 add_library(vitral_base SHARED ${VITRAL_BASE_SOURCES})
 
@@ -634,9 +716,9 @@ if(WITH_POSIX_THREADS)
     target_link_libraries(vitral_base PUBLIC pthread)
 endif()
 
-# Coverage build (GCC or Clang), see cpp/scripts/coverage.sh. PUBLIC, so that
-# the inline code of the headers is also counted where the tests use it
-option(VITRAL_COVERAGE "Instrument the base library and its tests for gcov" OFF)
+# Coverage build (GCC or Clang), see cpp/scripts/coverage.sh. PUBLIC, so
+# adapters linked to base and inline code used by tests are counted too.
+option(VITRAL_COVERAGE "Instrument base and its linked adapters/tests for gcov" OFF)
 if(VITRAL_COVERAGE)
     target_compile_options(vitral_base PUBLIC --coverage -O0)
     target_link_libraries(vitral_base PUBLIC --coverage)
@@ -668,8 +750,10 @@ if(VITRAL_BUILD_TESTS)
   # and the slow test executables
   set(VITRAL_BASE_TEST_SUPPORT_SOURCES
     src/test/vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/BooleanCompositeOracleFuzz.cpp
+    src/test/vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/BooleanContactPairs.cpp
     src/test/vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/BooleanOracleFuzz.cpp
     src/test/vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/BooleanVolumeIdentityFuzz.cpp
+    src/test/vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/CellSolid.cpp
     src/test/vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/CompositeShapeOracle.cpp
     src/test/vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/CsgSampleCorpusFixtures.cpp
     src/test/vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/NearDegenerateBooleanFuzz.cpp
@@ -678,6 +762,8 @@ if(VITRAL_BUILD_TESTS)
     src/test/vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/PrismFixtures.cpp
   )
   add_executable(vitral_base_tests
+    src/test/vsdk/toolkit/common/linealAlgebra/ComplexTest.cpp
+    src/test/vsdk/toolkit/environment/background/CubemapBackgroundTest.cpp
     src/test/java/io/BufferedReaderTest.cpp
     src/test/java/io/ByteArrayStreamsTest.cpp
     src/test/java/io/PrintWriterTest.cpp
@@ -723,6 +809,7 @@ if(VITRAL_BUILD_TESTS)
     src/test/vsdk/toolkit/common/symbolicAlgebra/AlgebraicExpressionTest.cpp
     src/test/vsdk/toolkit/environment/background/FixedBackgroundTest.cpp
     src/test/vsdk/toolkit/environment/camera/CameraProjectionTest.cpp
+    src/test/vsdk/toolkit/environment/camera/CameraRaySamplerTest.cpp
     src/test/vsdk/toolkit/environment/camera/CameraTest.cpp
     src/test/vsdk/toolkit/environment/geometry/curve/ParametricCurveTest.cpp
     src/test/vsdk/toolkit/environment/geometry/geometricProcessing/genericPolygonClipper/WeilerAthertonPolygonClipperTest.cpp
@@ -753,7 +840,9 @@ if(VITRAL_BUILD_TESTS)
     src/test/vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/PolygonTriangulatorTest.cpp
     src/test/vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/basicTriangulationRoutines/planar/PlanarGeometryTest.cpp
     src/test/vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/delaunayRefinement/TreapTest.cpp
+    src/test/vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/BooleanCellSolidsTest.cpp
     src/test/vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/BooleanCompositeOracleFuzzGateTest.cpp
+    src/test/vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/BooleanContactPairsOracleTest.cpp
     src/test/vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/BooleanVolumeIdentityFuzzGateTest.cpp
     src/test/vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/BooleanVolumeOracleTest.cpp
     src/test/vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/BooleansFromReferenceObjectPairsTest.cpp
@@ -761,19 +850,24 @@ if(VITRAL_BUILD_TESTS)
     src/test/vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/CsgKurlanderBowlFirstStarRegressionTest.cpp
     src/test/vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/LaminaPolicyTest.cpp
     src/test/vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/NearDegenerateBooleanFuzzGateTest.cpp
+    src/test/vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/PolyhedralBoundedSolidModelerTest.cpp
     src/test/vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/SetOpContractTest.cpp
     src/test/vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/SetOpDeterminismTest.cpp
     src/test/vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/SetOpReentrancyTest.cpp
     src/test/vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/SetOpResultPathTest.cpp
     src/test/vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/SetOpWholeShellTest.cpp
     src/test/vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/booleans/PolyhedralBoundedSolidSetOperandAlignerTest.cpp
+    src/test/vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/booleans/SetOperationTraceTest.cpp
+    src/test/vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/booleans/classification/NeighborhoodClassifierCoplanarContactTest.cpp
     src/test/vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/booleans/classification/PolyhedralBoundedSolidInteriorOverlapTest.cpp
     src/test/vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/booleans/classification/PolyhedralBoundedSolidSetNonIntersectingClassifierTest.cpp
-    src/test/vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/booleans/intersection/PolyhedralBoundedSolidSetIntersectorTest.cpp
+    src/test/vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/booleans/intersection/SetIntersectorContactsTest.cpp
+    src/test/vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/booleans/topology/FaceTriangulatorTest.cpp
     src/test/vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/booleans/topology/PolyhedralBoundedSolidSetConnectFinishTest.cpp
     src/test/vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/booleans/topology/SetOpConnectNoLooseInvariantTest.cpp
     src/test/vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/booleans/topology/SetOpConnectRingInvariantTest.cpp
     src/test/vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/booleans/topology/SetOpFinishInvariantsTest.cpp
+    src/test/vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/fallbacks/PolyhedralBoundedSolidIdNamespaceTest.cpp
     src/test/vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/slicing/PolyhedralBoundedSolidSplitterDegeneratePlaneTest.cpp
     src/test/vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/slicing/PolyhedralBoundedSolidSplitterMantylaRegressionTest.cpp
     src/test/vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/slicing/SplitterGeneralPlaneOracleFuzzTest.cpp
@@ -815,6 +909,7 @@ if(VITRAL_BUILD_TESTS)
     src/test/vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/PolyhedralBoundedSolidEulerOperatorsTest.cpp
     src/test/vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/PolyhedralBoundedSolidFaceGeometryTest.cpp
     src/test/vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/PolyhedralBoundedSolidPredicatesTest.cpp
+    src/test/vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/PolyhedralBoundedSolidStrictContactsTest.cpp
     src/test/vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/PolyhedralBoundedSolidStructuralCopyTest.cpp
     src/test/vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/PolyhedralBoundedSolidTopologyEditingTest.cpp
     src/test/vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/ValidationDoesNotModifyTest.cpp
@@ -827,6 +922,7 @@ if(VITRAL_BUILD_TESTS)
     src/test/vsdk/toolkit/environment/material/TextureTest.cpp
     src/test/vsdk/toolkit/environment/scene/AffinePlacementTest.cpp
     src/test/vsdk/toolkit/environment/scene/AffineToleranceMapTest.cpp
+    src/test/vsdk/toolkit/environment/scene/SimpleBodyGroupTest.cpp
     src/test/vsdk/toolkit/environment/scene/csg/CertifiedContainmentTest.cpp
     src/test/vsdk/toolkit/environment/scene/csg/ConservativeBoundsTest.cpp
     src/test/vsdk/toolkit/environment/scene/csg/CsgBodyOperandTest.cpp
@@ -857,25 +953,76 @@ if(VITRAL_BUILD_TESTS)
     src/test/vsdk/toolkit/environment/scene/csg/CsgTreeTest.cpp
     src/test/vsdk/toolkit/environment/scene/csg/CsgVersionStampTest.cpp
     src/test/vsdk/toolkit/environment/scene/csg/UncertifiedTestBody.cpp
+    src/test/vsdk/toolkit/gui/CameraControllerAquynzaTest.cpp
+    src/test/vsdk/toolkit/gui/CameraControllerBlenderTest.cpp
+    src/test/vsdk/toolkit/gui/CameraControllerGoogleEarthTest.cpp
+    src/test/vsdk/toolkit/gui/CameraControllerInteractionTest.cpp
+    src/test/vsdk/toolkit/gui/CameraControllerOrbiterTest.cpp
+    src/test/vsdk/toolkit/gui/controllers/GuiViewerCommandFilePollerTest.cpp
+    src/test/vsdk/toolkit/gui/controllers/GuiViewerCommandQueueTest.cpp
+    src/test/vsdk/toolkit/gui/controllers/GuiViewerCommandTest.cpp
+    src/test/vsdk/toolkit/gui/controllers/GuiViewerControllerTest.cpp
+    src/test/vsdk/toolkit/gui/viewer/md2/Md2ViewerElementPathTest.cpp
+    src/test/vsdk/toolkit/gui/viewer/md2/Md2ViewerSelectionGeometryTest.cpp
+    src/test/vsdk/toolkit/gui/KeyEventTest.cpp
+    src/test/vsdk/toolkit/gui/HudIconTest.cpp
+    src/test/vsdk/toolkit/gui/TextVisualConfigurationTest.cpp
+    src/test/vsdk/toolkit/gui/ViewportWindowTest.cpp
+    src/test/vsdk/toolkit/gui/ViewportWindowSetManagerTest.cpp
+    src/test/vsdk/toolkit/gui/visualAnalytics/PercentageWheelWidgetTest.cpp
+    src/test/vsdk/toolkit/gui/visualAnalytics/PercentageWheelWidgetControllerTest.cpp
+    src/test/vsdk/toolkit/gui/visualAnalytics/VisualDoubleVariableTest.cpp
+    src/test/vsdk/toolkit/gui/visualAnalytics/VisualVariableSetTest.cpp
+    src/test/vsdk/toolkit/gui/RendererConfigurationControllerTest.cpp
     src/test/vsdk/toolkit/gui/dialog/components/DialogFileFilterTest.cpp
     src/test/vsdk/toolkit/gui/dialog/components/DialogTreeNodeTest.cpp
+    src/test/vsdk/toolkit/gui/dialog/components/DialogTreeRowsTest.cpp
+    src/test/vsdk/toolkit/gui/dialog/runtime/DialogFormLayoutTest.cpp
     src/test/vsdk/toolkit/gui/dialog/runtime/DialogSessionTest.cpp
     src/test/vsdk/toolkit/gui/editor/GenericEditorTest.cpp
     src/test/vsdk/toolkit/gui/gizmo/CameraControlGizmoTest.cpp
+    src/test/vsdk/toolkit/gui/gizmo/RayGizmoPresentationTest.cpp
+    src/test/vsdk/toolkit/gui/gizmo/RayGizmoRollIndicatorTest.cpp
+    src/test/vsdk/toolkit/gui/gizmo/RayGizmoViewThicknessTest.cpp
+    src/test/vsdk/toolkit/gui/tangibleInterfaces/TangibleInterfaceEventTest.cpp
+    src/test/vsdk/toolkit/gui/tangibleInterfaces/TangibleInterfaceGizmoMapperTest.cpp
+    src/test/vsdk/toolkit/gui/tangibleInterfaces/TangibleInterfaceNetworkClientTest.cpp
+    src/test/vsdk/toolkit/gui/widget/WidgetCommandTest.cpp
+    src/test/vsdk/toolkit/gui/widget/WidgetDialogTest.cpp
+    src/test/vsdk/toolkit/gui/widget/WidgetMenuTest.cpp
+    src/test/vsdk/toolkit/gui/widget/WidgetTest.cpp
+    src/test/vsdk/toolkit/gui/widget/variable/WidgetVariableTest.cpp
     src/test/vsdk/toolkit/gui/viewport/ViewportSetRenderModesTest.cpp
-    src/test/vsdk/toolkit/io/PersistenceElementTest.cpp
+    src/test/vsdk/toolkit/io/FileLocatorTest.cpp
+    src/test/vsdk/toolkit/io/FilePersistenceElementTest.cpp
+    src/test/vsdk/toolkit/io/PersistenceElementContractTest.cpp
+    src/test/vsdk/toolkit/io/MonitoredPersistenceElementTest.cpp
+    src/test/vsdk/toolkit/io/geometry/Md2PersistenceTest.cpp
+    src/test/vsdk/toolkit/io/geometry/Reader3dsTest.cpp
+    src/test/vsdk/toolkit/io/geometry/EnvironmentPersistenceTest.cpp
     src/test/vsdk/toolkit/io/geometry/Freetype2FontReaderTest.cpp
     src/test/vsdk/toolkit/io/geometry/ReaderAltimetryTest.cpp
     src/test/vsdk/toolkit/io/geometry/ReaderMitSceneTest.cpp
+    src/test/vsdk/toolkit/io/geometry/ReaderObjTest.cpp
+    src/test/vsdk/toolkit/io/geometry/WriterObjTest.cpp
+    src/test/vsdk/toolkit/io/geometry/ParametricCurvePersistenceTest.cpp
+    src/test/vsdk/toolkit/io/geometry/ParametricBiCubicPatchPersistenceTest.cpp
+    src/test/vsdk/toolkit/io/geometry/ReaderPlyTest.cpp
+    src/test/vsdk/toolkit/io/geometry/stepCad/reader/_StepTokenizerTest.cpp
+    src/test/vsdk/toolkit/io/geometry/stl/StlWriterTest.cpp
     src/test/vsdk/toolkit/io/gui/DialogPersistenceTest.cpp
+    src/test/vsdk/toolkit/io/gui/GuiPersistenceTest.cpp
     src/test/vsdk/toolkit/io/image/ImagePersistenceRgbeTest.cpp
     src/test/vsdk/toolkit/io/image/ImagePersistenceTest.cpp
+    src/test/vsdk/toolkit/io/image/RGBColorPalettePersistenceTest.cpp
     src/test/vsdk/toolkit/io/wrapper/Matrix2x2PrinterTest.cpp
+    src/test/vsdk/toolkit/io/wrapper/FileUncompressWrapperTest.cpp
     src/test/vsdk/toolkit/media/GrayScalePaletteTest.cpp
     src/test/vsdk/toolkit/media/ImageTest.cpp
     src/test/vsdk/toolkit/media/IndexedColorImageUncompressedTest.cpp
     src/test/vsdk/toolkit/media/NormalMapTest.cpp
     src/test/vsdk/toolkit/media/NormalMapTextureTest.cpp
+    src/test/vsdk/toolkit/media/RGBAImageCompressedTest.cpp
     src/test/vsdk/toolkit/media/RGBColorPaletteTest.cpp
     src/test/vsdk/toolkit/media/RGBImageFloatUncompressedTest.cpp
     src/test/vsdk/toolkit/media/ZBufferTest.cpp
@@ -891,9 +1038,46 @@ if(VITRAL_BUILD_TESTS)
     src/test/vsdk/toolkit/processing/ImageProcessingTest.cpp
     src/test/vsdk/toolkit/processing/SolidBoundaryTessellatorTest.cpp
     src/test/vsdk/toolkit/processing/TessellationMeshCheck.cpp
+    src/test/vsdk/toolkit/render/hiddenLine/ParallelHiddenLineRendererTest.cpp
     src/test/vsdk/toolkit/render/hiddenLine/WireframeRendererTest.cpp
+    src/test/vsdk/toolkit/render/ClipSpaceLineProjectorTest.cpp
+    src/test/vsdk/toolkit/render/CurvedArrowOverPlaneBuilderTest.cpp
+    src/test/vsdk/toolkit/render/HomogeneousClipperTest.cpp
+    src/test/vsdk/toolkit/render/LabelImageCacheTest.cpp
+    src/test/vsdk/toolkit/render/LabelImageComposerTest.cpp
     src/test/vsdk/toolkit/render/SpherePolyhedralCacheTest.cpp
+    src/test/vsdk/toolkit/render/ThickLineTessellatorTest.cpp
     src/test/vsdk/toolkit/render/gizmo/CameraControlGizmo2DPainterTest.cpp
+    src/test/vsdk/toolkit/render/gizmo/CameraControlGizmo3DPainterTest.cpp
+    src/test/vsdk/toolkit/render/gizmo/Gizmo3DDrawListTest.cpp
+    src/test/vsdk/toolkit/render/gizmo/InfinitePlaneGizmo3DPainterTest.cpp
+    src/test/vsdk/toolkit/render/gizmo/ReferenceFrameGizmo2DPainterTest.cpp
+    src/test/vsdk/toolkit/render/gizmo/RotateGizmo3DPainterTest.cpp
+    src/test/vsdk/toolkit/render/gizmo/ScaleGizmo3DPainterTest.cpp
+    src/test/vsdk/toolkit/render/gizmo/TranslateGizmo3DPainterTest.cpp
+    src/test/vsdk/toolkit/render/viewport/ViewportDecorationPainterTest.cpp
+    src/test/vsdk/toolkit/render/feedback/ProgressMonitorPainterTest.cpp
+    src/test/vsdk/toolkit/render/TriangleArrayBuilderTest.cpp
+    src/test/vsdk/toolkit/render/CameraVolumePainterTest.cpp
+    src/test/vsdk/toolkit/render/gizmo/LightGizmo3DPainterTest.cpp
+    src/test/vsdk/toolkit/render/BoundingBoxPainterTest.cpp
+    src/test/vsdk/toolkit/render/MatrixAxesPainterTest.cpp
+    src/test/vsdk/toolkit/render/SelectionCornersTest.cpp
+    src/test/vsdk/toolkit/render/visualAnalytics/PercentageWheelWidgetPainterTest.cpp
+    src/test/vsdk/toolkit/render/PolyhedralBoundedSolidDebugHUDPainterTest.cpp
+    src/test/vsdk/toolkit/render/PolyhedralBoundedSolidDebugPainterTest.cpp
+    src/test/vsdk/toolkit/render/Polygon2DPainterTest.cpp
+    src/test/vsdk/toolkit/fixtures/SimpleCorridorSampleTest.cpp
+    src/test/vsdk/toolkit/render/Md2FrameBuilderTest.cpp
+    src/test/vsdk/toolkit/render/GeometryTessellatorTest.cpp
+    src/test/vsdk/toolkit/render/MeshNormalLinesTest.cpp
+    src/test/vsdk/toolkit/render/TorusPainterTest.cpp
+    src/test/vsdk/toolkit/render/stereo/AutoStereogramParametersTest.cpp
+    src/test/vsdk/toolkit/render/stereo/StereoAnaglyphModelTest.cpp
+    src/test/vsdk/toolkit/render/stereo/StereoChannelTest.cpp
+    src/test/vsdk/toolkit/render/stereo/StereoWiggleScheduleTest.cpp
+    src/test/vsdk/toolkit/render/ParametricCurvePainterTest.cpp
+    src/test/vsdk/toolkit/render/PolyhedralBoundedSolidShadingTest.cpp
     src/test/vsdk/toolkit/render/hiddenSurface/HiddenSurfaceRendererTest.cpp
     src/test/vsdk/toolkit/render/raytracing/ParallelRaytracerStressTest.cpp
     src/test/vsdk/toolkit/render/raytracing/ParallelRaytracerTest.cpp
@@ -913,6 +1097,10 @@ if(VITRAL_BUILD_TESTS)
   # Tests that read JPEG files (cubemap faces) need the optional decoder.
   if(WITH_JPEG)
     target_compile_definitions(vitral_base_tests PRIVATE VITRAL_WITH_JPEG)
+  endif()
+  # Tests that write PNG files fail, and are not skipped, when it is built in.
+  if(WITH_PNG)
+    target_compile_definitions(vitral_base_tests PRIVATE VITRAL_WITH_PNG)
   endif()
   include(GoogleTest)
   gtest_discover_tests(vitral_base_tests DISCOVERY_TIMEOUT 60)

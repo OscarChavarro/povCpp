@@ -30,10 +30,11 @@ const Quaterniond& TangibleInterfaceEvent::getRotation() const
 
 java::String TangibleInterfaceEvent::toString() const
 {
-    char buffer[512];
-    std::snprintf(buffer, sizeof(buffer),
-        "TangibleInterfaceEvent{id=%s, position=(%.6f, %.6f, %.6f), rotation=(%.6f, %.6f, %.6f, %.6f)}",
-        id.c_str(), position.x(), position.y(), position.z(),
-        rotation.magnitude(), rotation.direction().x(), rotation.direction().y(), rotation.direction().z());
-    return java::String(buffer);
+    java::String* positionText = position.toString();
+    java::String* rotationText = rotation.toString();
+    java::String text = java::String("TangibleInterfaceEvent{id=") + id + ", position=" +
+        *positionText + ", rotation=" + *rotationText + "}";
+    delete positionText;
+    delete rotationText;
+    return text;
 }

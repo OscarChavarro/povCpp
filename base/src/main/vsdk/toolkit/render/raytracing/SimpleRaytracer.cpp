@@ -17,6 +17,7 @@
 #include "vsdk/toolkit/render/raytracing/DepthBufferEncoder.h"
 #include "vsdk/toolkit/environment/material/RendererConfiguration.h"
 #include "vsdk/toolkit/environment/material/SimpleMaterial.h"
+#include "vsdk/toolkit/environment/camera/CameraRaySampler.h"
 #include "vsdk/toolkit/environment/geometry/element/Ray.h"
 #include "vsdk/toolkit/environment/geometry/element/RayHit.h"
 #include "vsdk/toolkit/environment/geometry/surface/TriangleMesh.h"
@@ -95,31 +96,6 @@ void SimpleRaytracer::assertSceneUnmodifiedDuringRender(java::ArrayList<long lon
             throw VSDKFatalException("SimpleBody modified while raytracing");
         }
     }
-}
-
-Ray SimpleRaytracer::generateRay(const CameraSnapshot* c, int x, int y)
-{
-    double viewportXSize = c->getViewportXSize();
-    double viewportYSize = c->getViewportYSize();
-    double pixelCenterX = (double)x + 0.5;
-    double pixelCenterY = (double)y + 0.5;
-    double u = (pixelCenterX - viewportXSize/2.0) / viewportXSize;
-    double v = ((viewportYSize - pixelCenterY) - viewportYSize/2.0) / viewportYSize;
-
-    if ( c->getProjectionMode() == Camera::PROJECTION_MODE_ORTHOGONAL ) {
-        Vector3Dd left = c->getLeft(); Vector3Dd up = c->getUp(); Vector3Dd front = c->getFront(); Vector3Dd eye = c->getEyePosition();
-        double fovFactor = viewportXSize/viewportYSize;
-        double duScale = (-fovFactor) * (2*u/c->getOrthogonalZoom());
-        double dvScale = 2*v/c->getOrthogonalZoom();
-        Vector3Dd origin(eye.x()+left.x()*duScale+up.x()*dvScale, eye.y()+left.y()*duScale+up.y()*dvScale, eye.z()+left.z()*duScale+up.z()*dvScale);
-        return Ray(origin, front);
-    }
-
-    Vector3Dd rw = c->getRightWithScale();
-    Vector3Dd uw = c->getUpWithScale();
-    Vector3Dd dir = c->getDir();
-    Vector3Dd direction(rw.x()*u + uw.x()*v + dir.x(), rw.y()*u + uw.y()*v + dir.y(), rw.z()*u + uw.z()*v + dir.z());
-    return Ray(c->getEyePosition(), direction);
 }
 
 void SimpleRaytracer::prepareSurfaceHit(SimpleBody* nearestObject, const SceneObjectRenderData& objectData, const Ray& hitRay, const RayHit& firstHit, RayHit* outHit)
@@ -334,6 +310,7 @@ void SimpleRaytracer::execute(RGBImageUncompressed* inoutViewport,const Renderer
     RasterTileGenerator tileGenerator(TILE_STRATEGY, inoutViewport, limx1, limy1, limx2 - limx1, limy2 - limy1, TILE_WORKERS_HINT);
     const java::ArrayList<RasterTileArea>& tiles = tileGenerator.getTiles();
     RGBPixel outputPixel;
+    const CameraRaySampler raySampler(*cameraSnapshot);
 
     if ( liveReport ) liveReport->begin();
     for ( long int ti=0; ti<tiles.size(); ti++ ) {
@@ -344,7 +321,8 @@ void SimpleRaytracer::execute(RGBImageUncompressed* inoutViewport,const Renderer
             if ( liveReport ) liveReport->update(0, inoutViewport->getYSize(), y);
             for ( int x = tile.getStartX(); x < tile.getEndX(); x++ ) {
                 workspace.rayQuery.getStatistics().recordPrimaryRay();
-                Ray ray = generateRay(cameraSnapshot, x, y);
+                // Through the pixel center
+                Ray ray = raySampler.generateRay(x + 0.5, y + 0.5);
                 ColorRgb color = followRayPath(ray, bodies, lights, bg, renderContext, cache);
                 if ( outDepthmap ) outDepthmap->setDepth(x, y, depthEncoder->encode(ray.getOrigin(), ray.getDirection(), workspace.nearestHit.getHitDistance()));
                 outputPixel.r = (char)(255 * color.r()); outputPixel.g = (char)(255 * color.g()); outputPixel.b = (char)(255 * color.b());

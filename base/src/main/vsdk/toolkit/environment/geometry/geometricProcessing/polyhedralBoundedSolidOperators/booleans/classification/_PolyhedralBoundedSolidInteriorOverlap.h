@@ -16,9 +16,8 @@ class _PolyhedralBoundedSolidFace;
 
 /**
 Decides whether the interiors of two solids overlap: whether some point is
-strictly inside both. The "no proper intersection" preflights of the set
-operator ([MANT1988] 15.4, problem 15.1) and the "this result cannot be
-empty" guard of `setOp` rest on this decision.
+strictly inside both. The "this result cannot be empty" guard of `setOp`
+rests on this decision ([MANT1988] 15.4, problem 15.1).
 
 The decision follows from the boundaries, with no sampling of space
 (plan-stage11 Phase D). If the interiors overlap in a region R, the

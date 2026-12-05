@@ -1,7 +1,3 @@
-#include <ctype.h>
-#include <stdlib.h>
-#include <string.h>
-
 #include "java/io/FileInputStream.h"
 #include "java/lang/String.h"
 #include "java/util/ArrayList.txx"
@@ -19,44 +15,8 @@
 #include "vsdk/toolkit/environment/scene/SimpleBody.h"
 #include "vsdk/toolkit/environment/scene/SimpleScene.h"
 #include "vsdk/toolkit/io/geometry/ReaderPly.h"
-
-enum ReaderPlyFormat {
-    READER_PLY_ASCII,
-    READER_PLY_BINARY_LITTLE_ENDIAN,
-    READER_PLY_BINARY_BIG_ENDIAN
-};
-
-struct ReaderPlyProperty {
-    bool isList;
-    java::String name;
-    java::String type;
-    java::String countType;
-    java::String valueType;
-
-    ReaderPlyProperty()
-        : isList(false), name(), type(), countType(), valueType()
-    {
-    }
-};
-
-struct ReaderPlyElement {
-    java::String name;
-    int count;
-    java::ArrayList<ReaderPlyProperty> properties;
-
-    ReaderPlyElement() : name(), count(0), properties()
-    {
-    }
-};
-
-struct ReaderPlyHeader {
-    ReaderPlyFormat format;
-    java::ArrayList<ReaderPlyElement> elements;
-
-    ReaderPlyHeader() : format(READER_PLY_ASCII), elements()
-    {
-    }
-};
+#include "vsdk/toolkit/io/geometry/_ReaderPlyHeader.h"
+#include "vsdk/toolkit/io/geometry/_ReaderPlyRecords.h"
 
 struct ReaderPlyTriangleIndices {
     int point0;
@@ -72,228 +32,7 @@ struct ReaderPlyTriangleIndices {
     }
 };
 
-static java::ArrayList<java::String> splitWhitespace(const java::String& line)
-{
-    java::ArrayList<java::String> tokens;
-    int i = 0;
-    const int n = line.length();
-
-    while ( i < n ) {
-        while ( i < n && isspace((unsigned char)line.charAt(i)) ) {
-            i++;
-        }
-        if ( i >= n ) {
-            break;
-        }
-        int start = i;
-        while ( i < n && !isspace((unsigned char)line.charAt(i)) ) {
-            i++;
-        }
-        tokens.add(line.substring(start, start + (i - start)));
-    }
-    return tokens;
-}
-
-static bool readPlyAsciiLine(java::InputStream& inputStream, java::String* outLine)
-{
-    if ( outLine == 0 ) {
-        return false;
-    }
-
-    char* rawLine = PersistenceElement::readAsciiLine(inputStream);
-    if ( rawLine == 0 ) {
-        return false;
-    }
-    *outLine = java::String(rawLine);
-    free(rawLine);
-    return true;
-}
-
-static bool readHeader(java::InputStream& inputStream, ReaderPlyHeader* header)
-{
-    if ( header == 0 ) {
-        return false;
-    }
-
-    java::String line;
-    if ( !readPlyAsciiLine(inputStream, &line) ) {
-        return false;
-    }
-    java::ArrayList<java::String> tokens = splitWhitespace(line);
-    if ( tokens.size() < 1 || !tokens.get(0).equals("ply") ) {
-        Logger::reportMessage("ReaderPly", Logger::ERROR, "readHeader", "input is not a PLY stream");
-        return false;
-    }
-
-    int currentElement = -1;
-    while ( readPlyAsciiLine(inputStream, &line) ) {
-        tokens = splitWhitespace(line);
-        if ( tokens.size() == 0 ) {
-            continue;
-        }
-
-        if ( tokens.get(0).equals("end_header") ) {
-            return true;
-        }
-        if ( tokens.get(0).equals("comment") || tokens.get(0).equals("obj_info") ) {
-            continue;
-        }
-        if ( tokens.get(0).equals("format") && tokens.size() >= 2 ) {
-            if ( tokens.get(1).equals("ascii") ) {
-                header->format = READER_PLY_ASCII;
-            }
-            else if ( tokens.get(1).equals("binary_little_endian") ) {
-                header->format = READER_PLY_BINARY_LITTLE_ENDIAN;
-            }
-            else if ( tokens.get(1).equals("binary_big_endian") ) {
-                header->format = READER_PLY_BINARY_BIG_ENDIAN;
-            }
-            else {
-                Logger::reportMessage("ReaderPly", Logger::ERROR, "readHeader", "unsupported PLY format");
-                return false;
-            }
-            continue;
-        }
-        if ( tokens.get(0).equals("element") && tokens.size() >= 3 ) {
-            ReaderPlyElement element;
-            element.name = tokens.get(1);
-            element.count = atoi(tokens.get(2).c_str());
-            header->elements.add(element);
-            currentElement = (int)header->elements.size() - 1;
-            continue;
-        }
-        if ( tokens.get(0).equals("property") && currentElement >= 0 ) {
-            ReaderPlyProperty property;
-            if ( tokens.size() >= 5 && tokens.get(1).equals("list") ) {
-                property.isList = true;
-                property.countType = tokens.get(2);
-                property.valueType = tokens.get(3);
-                property.name = tokens.get(4);
-            }
-            else if ( tokens.size() >= 3 ) {
-                property.isList = false;
-                property.type = tokens.get(1);
-                property.name = tokens.get(2);
-            }
-            header->elements.get(currentElement).properties.add(property);
-        }
-    }
-
-    Logger::reportMessage("ReaderPly", Logger::ERROR, "readHeader", "missing end_header");
-    return false;
-}
-
-static int plyTypeSize(const java::String& type)
-{
-    if ( type.equals("char") || type.equals("int8") || type.equals("uchar") || type.equals("uint8") ) {
-        return 1;
-    }
-    if ( type.equals("short") || type.equals("int16") || type.equals("ushort") || type.equals("uint16") ) {
-        return 2;
-    }
-    if ( type.equals("int") || type.equals("int32") || type.equals("uint") || type.equals("uint32") ||
-         type.equals("float") || type.equals("float32") ) {
-        return 4;
-    }
-    if ( type.equals("double") || type.equals("float64") ) {
-        return 8;
-    }
-    return 0;
-}
-
-static unsigned long long readUnsignedIntegerBytes(
-    java::InputStream& inputStream, int bytes, bool bigEndian)
-{
-    unsigned char buffer[8];
-    for ( int i = 0; i < 8; i++ ) {
-        buffer[i] = 0;
-    }
-
-    PersistenceElement::readBytes(inputStream, buffer, bytes);
-
-    unsigned long long value = 0;
-    if ( bigEndian ) {
-        for ( int i = 0; i < bytes; i++ ) {
-            value = (value << 8) | ((unsigned long long)buffer[i]);
-        }
-    }
-    else {
-        for ( int i = bytes - 1; i >= 0; i-- ) {
-            value = (value << 8) | ((unsigned long long)buffer[i]);
-        }
-    }
-    return value;
-}
-
-static long long unsignedToSigned(unsigned long long value, int bytes)
-{
-    if ( bytes == 1 && value >= 128ULL ) {
-        return (long long)value - 256LL;
-    }
-    if ( bytes == 2 && value >= 32768ULL ) {
-        return (long long)value - 65536LL;
-    }
-    if ( bytes == 4 && value >= 2147483648ULL ) {
-        return (long long)value - 4294967296LL;
-    }
-    return (long long)value;
-}
-
-static bool isSignedIntegerType(const java::String& type)
-{
-    return type.equals("char") || type.equals("int8") ||
-           type.equals("short") || type.equals("int16") ||
-           type.equals("int") || type.equals("int32");
-}
-
-static bool isFloatType(const java::String& type)
-{
-    return type.equals("float") || type.equals("float32") || type.equals("double") || type.equals("float64");
-}
-
-static double readBinaryScalarAsDouble(
-    java::InputStream& inputStream, const java::String& type, bool bigEndian)
-{
-    const int bytes = plyTypeSize(type);
-    if ( bytes <= 0 ) {
-        return 0.0;
-    }
-
-    unsigned long long raw = readUnsignedIntegerBytes(inputStream, bytes, bigEndian);
-    if ( isFloatType(type) ) {
-        if ( bytes == 4 ) {
-            unsigned int v = (unsigned int)raw;
-            float out = 0.0F;
-            memcpy(&out, &v, sizeof(float));
-            return (double)out;
-        }
-        unsigned long long v = raw;
-        double out = 0.0;
-        memcpy(&out, &v, sizeof(double));
-        return out;
-    }
-
-    if ( isSignedIntegerType(type) ) {
-        return (double)unsignedToSigned(raw, bytes);
-    }
-    return (double)raw;
-}
-
-static int readBinaryScalarAsInt(
-    java::InputStream& inputStream, const java::String& type, bool bigEndian)
-{
-    return (int)readBinaryScalarAsDouble(inputStream, type, bigEndian);
-}
-
-static void skipBinaryScalar(java::InputStream& inputStream, const java::String& type)
-{
-    const int bytes = plyTypeSize(type);
-    unsigned char buffer[8];
-    if ( bytes > 0 ) {
-        PersistenceElement::readBytes(inputStream, buffer, bytes);
-    }
-}
-
+/** The fan of triangles of a polygon: (0, i - 1, i) for each i. */
 static void addFaceTriangles(
     const java::ArrayList<int>& indices,
     java::ArrayList<ReaderPlyTriangleIndices>* triangles)
@@ -307,28 +46,23 @@ static void addFaceTriangles(
     }
 }
 
-static void readVertexAscii(
-    const ReaderPlyElement& element,
-    const java::String& line,
-    java::ArrayList<Vector3Dd>* vertices)
+/** The x, y and z of a vertex record; 0 for those it has not. */
+static Vector3Dd readVertex(const _ReaderPlyElement& element, _ReaderPlyRecords& records)
 {
-    java::ArrayList<java::String> tokens = splitWhitespace(line);
-    int tokenIndex = 0;
     double x = 0.0;
     double y = 0.0;
     double z = 0.0;
 
-    for ( long int i = 0; i < element.properties.size() && tokenIndex < tokens.size(); i++ ) {
-        const ReaderPlyProperty& property = element.properties.get(i);
-        if ( property.isList ) {
-            int count = atoi(tokens.get(tokenIndex).c_str());
-            tokenIndex++;
-            tokenIndex += count;
+    for ( long int i = 0; i < element.properties.size(); i++ ) {
+        const _ReaderPlyProperty& property = element.properties.get(i);
+        if ( !records.hasMore() ) {
+            break;
+        }
+        if ( property.list ) {
+            records.skipList(property);
             continue;
         }
-
-        double value = atof(tokens.get(tokenIndex).c_str());
-        tokenIndex++;
+        double value = records.readDouble(property.type);
         if ( property.name.equals("x") ) {
             x = value;
         }
@@ -339,122 +73,33 @@ static void readVertexAscii(
             z = value;
         }
     }
-
-    vertices->add(Vector3Dd(x, y, z));
+    return Vector3Dd(x, y, z);
 }
 
-static void readFaceAscii(
-    const ReaderPlyElement& element,
-    const java::String& line,
-    java::ArrayList<ReaderPlyTriangleIndices>* triangles)
-{
-    java::ArrayList<java::String> tokens = splitWhitespace(line);
-    int tokenIndex = 0;
-
-    for ( long int i = 0; i < element.properties.size() && tokenIndex < tokens.size(); i++ ) {
-        const ReaderPlyProperty& property = element.properties.get(i);
-        if ( property.isList ) {
-            int count = atoi(tokens.get(tokenIndex).c_str());
-            tokenIndex++;
-            java::ArrayList<int> indices;
-            for ( int j = 0; j < count && tokenIndex < tokens.size(); j++ ) {
-                int index = atoi(tokens.get(tokenIndex).c_str());
-                tokenIndex++;
-                if ( property.name.equals("vertex_indices") || property.name.equals("vertex_index") ) {
-                    indices.add(index);
-                }
-            }
-            if ( property.name.equals("vertex_indices") || property.name.equals("vertex_index") ) {
-                addFaceTriangles(indices, triangles);
-            }
-        }
-        else {
-            tokenIndex++;
-        }
-    }
-}
-
-static void skipAsciiElementRecord(const ReaderPlyElement&, const java::String&)
-{
-}
-
-static void readVertexBinary(
-    java::InputStream& inputStream,
-    const ReaderPlyElement& element,
-    bool bigEndian,
-    java::ArrayList<Vector3Dd>* vertices)
-{
-    double x = 0.0;
-    double y = 0.0;
-    double z = 0.0;
-
-    for ( long int i = 0; i < element.properties.size(); i++ ) {
-        const ReaderPlyProperty& property = element.properties.get(i);
-        if ( property.isList ) {
-            int count = readBinaryScalarAsInt(inputStream, property.countType, bigEndian);
-            for ( int j = 0; j < count; j++ ) {
-                skipBinaryScalar(inputStream, property.valueType);
-            }
-            continue;
-        }
-
-        double value = readBinaryScalarAsDouble(inputStream, property.type, bigEndian);
-        if ( property.name.equals("x") ) {
-            x = value;
-        }
-        else if ( property.name.equals("y") ) {
-            y = value;
-        }
-        else if ( property.name.equals("z") ) {
-            z = value;
-        }
-    }
-
-    vertices->add(Vector3Dd(x, y, z));
-}
-
-static void readFaceBinary(
-    java::InputStream& inputStream,
-    const ReaderPlyElement& element,
-    bool bigEndian,
+/** Adds the triangles of the vertex index lists of a face record. */
+static void readFace(
+    const _ReaderPlyElement& element,
+    _ReaderPlyRecords& records,
     java::ArrayList<ReaderPlyTriangleIndices>* triangles)
 {
     for ( long int i = 0; i < element.properties.size(); i++ ) {
-        const ReaderPlyProperty& property = element.properties.get(i);
-        if ( property.isList ) {
-            int count = readBinaryScalarAsInt(inputStream, property.countType, bigEndian);
+        const _ReaderPlyProperty& property = element.properties.get(i);
+        if ( !records.hasMore() ) {
+            break;
+        }
+        if ( property.isFaceIndexList() ) {
+            int count = records.readInt(property.countType);
             java::ArrayList<int> indices;
-            for ( int j = 0; j < count; j++ ) {
-                int index = readBinaryScalarAsInt(inputStream, property.valueType, bigEndian);
-                if ( property.name.equals("vertex_indices") || property.name.equals("vertex_index") ) {
-                    indices.add(index);
-                }
+            for ( int j = 0; j < count && records.hasMore(); j++ ) {
+                indices.add(records.readInt(property.type));
             }
-            if ( property.name.equals("vertex_indices") || property.name.equals("vertex_index") ) {
-                addFaceTriangles(indices, triangles);
-            }
+            addFaceTriangles(indices, triangles);
+        }
+        else if ( property.list ) {
+            records.skipList(property);
         }
         else {
-            skipBinaryScalar(inputStream, property.type);
-        }
-    }
-}
-
-static void skipBinaryElementRecord(
-    java::InputStream& inputStream,
-    const ReaderPlyElement& element,
-    bool bigEndian)
-{
-    for ( long int i = 0; i < element.properties.size(); i++ ) {
-        const ReaderPlyProperty& property = element.properties.get(i);
-        if ( property.isList ) {
-            int count = readBinaryScalarAsInt(inputStream, property.countType, bigEndian);
-            for ( int j = 0; j < count; j++ ) {
-                skipBinaryScalar(inputStream, property.valueType);
-            }
-        }
-        else {
-            skipBinaryScalar(inputStream, property.type);
+            records.skip(property.type);
         }
     }
 }
@@ -545,6 +190,12 @@ static TriangleMesh* buildTriangleMesh(
     executorService->shutdownNow();
     delete executorService;
 
+    if ( meshTriangles->size() == 0 ) {
+        delete meshVertices;
+        delete meshTriangles;
+        return 0;
+    }
+
     TriangleMesh* mesh = new TriangleMesh();
     mesh->setName("PLY mesh");
     mesh->setVertexes(*meshVertices, false, false, false, false);
@@ -588,49 +239,36 @@ ReaderPlyResult* ReaderPly::importGeometry(const java::File& sceneFile)
 
 ReaderPlyResult* ReaderPly::importGeometry(java::InputStream& inputStream)
 {
-    ReaderPlyHeader header;
-    if ( !readHeader(inputStream, &header) ) {
-        return new ReaderPlyResult();
-    }
-
+    _ReaderPlyHeader header = _ReaderPlyHeader::read(inputStream);
+    _ReaderPlyRecords* records = _ReaderPlyRecords::of(header, inputStream);
     java::ArrayList<Vector3Dd> vertices;
     java::ArrayList<ReaderPlyTriangleIndices> triangles;
-    const bool binary = header.format != READER_PLY_ASCII;
-    const bool bigEndian = header.format == READER_PLY_BINARY_BIG_ENDIAN;
 
-    for ( long int i = 0; i < header.elements.size(); i++ ) {
-        const ReaderPlyElement& element = header.elements.get(i);
-        if ( element.name.equals("vertex") ) {
-            vertices.ensureCapacity(element.count);
-        }
-
-        for ( int j = 0; j < element.count; j++ ) {
-            if ( binary ) {
-                if ( element.name.equals("vertex") ) {
-                    readVertexBinary(inputStream, element, bigEndian, &vertices);
-                }
-                else if ( element.name.equals("face") ) {
-                    readFaceBinary(inputStream, element, bigEndian, &triangles);
-                }
-                else {
-                    skipBinaryElementRecord(inputStream, element, bigEndian);
-                }
+    try {
+        for ( long int i = 0; i < header.elements.size(); i++ ) {
+            const _ReaderPlyElement& element = header.elements.get(i);
+            if ( element.name.equals("vertex") ) {
+                vertices.ensureCapacity(element.count);
             }
-            else {
-                java::String line;
-                readPlyAsciiLine(inputStream, &line);
+            for ( int j = 0; j < element.count; j++ ) {
+                records->begin();
                 if ( element.name.equals("vertex") ) {
-                    readVertexAscii(element, line, &vertices);
+                    vertices.add(readVertex(element, *records));
                 }
                 else if ( element.name.equals("face") ) {
-                    readFaceAscii(element, line, &triangles);
+                    readFace(element, *records, &triangles);
                 }
                 else {
-                    skipAsciiElementRecord(element, line);
+                    records->skipRest(element);
                 }
             }
         }
     }
+    catch ( ... ) {
+        delete records;
+        throw;
+    }
+    delete records;
 
     rotateLikeObj(vertices);
 
@@ -661,9 +299,12 @@ void ReaderPly::importEnvironment(const java::File& sceneFile, SimpleScene* scen
     }
 
     ReaderPlyResult* result = importGeometry(sceneFile);
-    if ( result == 0 ) {
+    TriangleMesh* mesh = result->detachTriangleMesh();
+    delete result;
+    if ( mesh == 0 ) {
+        Logger::reportMessage("ReaderPly", Logger::WARNING, "importEnvironment",
+                              "PLY file contains no triangle mesh");
         return;
     }
-    addMeshToScene(result->detachTriangleMesh(), scene->getSimpleBodies());
-    delete result;
+    addMeshToScene(mesh, scene->getSimpleBodies());
 }

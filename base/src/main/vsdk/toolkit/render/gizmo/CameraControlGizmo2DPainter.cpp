@@ -80,7 +80,15 @@ CameraControlGizmo2DPainter::paint(Gizmo2DDrawList* list,
     addLines(list, gizmo, visibleLines, lineColor, lineWidth);
     addLines(list, gizmo, contourLines, lineColor, 1.5 * lineWidth);
 
-    //- Labels --------------------------------------------------------
+    paintLabels(list, gizmo, scaler);
+}
+
+void CameraControlGizmo2DPainter::paintLabels(Gizmo2DDrawList* list,
+    const CameraControlGizmo* gizmo, const ViewportElementScaler* scaler)
+{
+    if ( list == nullptr || gizmo == nullptr || !gizmo->isVisible() ) {
+        return;
+    }
     int fontSize = scaler != nullptr ?
         scaler->scaleSize(BASE_LABEL_FONT_SIZE) : BASE_LABEL_FONT_SIZE;
     int faces[6];

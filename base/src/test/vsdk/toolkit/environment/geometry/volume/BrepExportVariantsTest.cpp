@@ -18,7 +18,7 @@
 
 /*
 Variants of the boundary representations exported by the primitives: a
-sphere made of quadrilaterals (besides the default triangles) and the open
+sphere made of quadrilaterals (triangles only at the poles) and the open
 lamina of the lateral surface of a cylinder, a frustum and a cone (besides
 the default closed solid), and a washer (or a disk) split into
 quadrilaterals (or triangles) instead of two faces with a hole.
@@ -87,7 +87,7 @@ void expectOpenLaminaSides(PolyhedralBoundedSolid* solid, int n,
 
 }
 
-TEST(BrepExportVariantsTest, given_sphere_when_exportedByDefault_then_bandsAreTriangles)
+TEST(BrepExportVariantsTest, given_sphere_when_exported_then_onlyTheFacesAtThePolesAreTriangles)
 {
     // 1. Arrange
     Sphere sphere(2.0);
@@ -97,18 +97,25 @@ TEST(BrepExportVariantsTest, given_sphere_when_exportedByDefault_then_bandsAreTr
 
     // Assert
     // 2 poles + 3 parallels of 8 vertices; 2 fans of 8 triangles and 2 bands
-    // of 8 quadrilaterals split into 16 triangles
-    expectTopology(solid, 26, 72, 48);
+    // of 8 quadrilaterals
+    expectTopology(solid, 26, 56, 32);
 
-    // Action / Assert
     for ( long i = 0; i < solid->getPolygonsList().size(); i++ ) {
-        EXPECT_EQ(loopSize(solid->getPolygonsList().get(i)
-            ->boundariesList.get(0)), 3);
+        // 1. Arrange
+        _PolyhedralBoundedSolidFace* face = solid->getPolygonsList().get(i);
+        double topZ = std::fabs(faceCentroid(face).z());
+
+        // Action
+        int size = loopSize(face->boundariesList.get(0));
+
+        // Assert
+        // The centroids of the fans are the farthest from the equator
+        EXPECT_EQ(size, topZ > 1.5 ? 3 : 4);
     }
     delete solid;
 }
 
-TEST(BrepExportVariantsTest, given_sphere_when_exportedWithQuadrilaterals_then_bandsArePlanarQuads)
+TEST(BrepExportVariantsTest, given_sphere_when_exported_then_bandsArePlanarQuads)
 {
     // 1. Arrange
     int meridians = 16;
@@ -122,7 +129,7 @@ TEST(BrepExportVariantsTest, given_sphere_when_exportedWithQuadrilaterals_then_b
 
     // Action
     PolyhedralBoundedSolid* solid = sphere.exportToPolyhedralBoundedSolid(
-        meridians, parallels, true);
+        meridians, parallels);
 
     // Assert
     expectTopology(solid, vertices, vertices + faces - 2, faces);

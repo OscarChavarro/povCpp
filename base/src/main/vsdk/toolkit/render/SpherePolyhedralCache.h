@@ -18,8 +18,9 @@ rasterizers, it can be used by other drawing algorithms that are not
 OpenGL based (hidden line removal, software renderers...), which a plain mesh
 does not allow.
 
-For the rasterizers, each entry also derives from the (triangular) faces of
-the solid the per vertex attributes a smooth, textured and bump mapped sphere
+For the rasterizers, each entry also derives from the faces of the solid
+(triangles at the poles, quadrilaterals split into two triangles elsewhere)
+the per vertex attributes a smooth, textured and bump mapped sphere
 needs, which the faceted solid does not carry: for each vertex, its spherical
 coordinates (theta, phi) are recovered from its position, and the normal,
 tangent and binormal are evaluated on the parametric surface

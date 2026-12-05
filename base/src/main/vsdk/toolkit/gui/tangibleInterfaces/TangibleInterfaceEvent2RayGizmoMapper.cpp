@@ -11,6 +11,7 @@
 const Vector3Dd TangibleInterfaceEvent2RayGizmoMapper::MARKER_INTO_SCENE = Vector3Dd(0, -1, 0);
 const double TangibleInterfaceEvent2RayGizmoMapper::DISTANCE_FACTOR = 4;
 const double TangibleInterfaceEvent2RayGizmoMapper::MAX_GIZMO_DEPTH_FACTOR = 2.5;
+const double TangibleInterfaceEvent2RayGizmoMapper::GIZMO_DEPTH_OFFSET = 14;
 
 TangibleInterfaceEvent2RayGizmoMapper::TangibleInterfaceEvent2RayGizmoMapper(Camera* camera)
     : camera(camera)
@@ -42,7 +43,7 @@ void TangibleInterfaceEvent2RayGizmoMapper::map(const TangibleInterfaceEvent& ev
 
     double safeNetZ = java::Math::max(netPosition.z(), 0.05);
     double gizmoZ = java::Math::min(depthScale * MAX_GIZMO_DEPTH_FACTOR,
-        java::Math::max(nearPlane * 1.5, depthScale * netZRef * netZRef / safeNetZ)) - 14;
+        java::Math::max(nearPlane * 1.5, depthScale * netZRef * netZRef / safeNetZ)) - GIZMO_DEPTH_OFFSET;
 
     Vector3Dd worldPosition =
         camPos

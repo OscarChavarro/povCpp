@@ -3,6 +3,7 @@
 
 #include "java/lang/Runnable.h"
 #include "java/util/ArrayList.h"
+#include "java/util/ArrayList.txx"
 #include "java/util/concurrent/atomic/AtomicLong.h"
 #include "vsdk/toolkit/animation/AnimationListener.h"
 

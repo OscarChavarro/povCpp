@@ -1,9 +1,6 @@
-#include <cstdlib>
-
+#include "java/util/ArrayList.txx"
 #include "org/w3c/dom/Document.h"
 #include "org/w3c/dom/Element.h"
-#include "org/w3c/dom/NamedNodeMap.h"
-#include "org/w3c/dom/NodeList.h"
 #include "vsdk/toolkit/environment/geometry/curve/ParametricCurve.h"
 #include "vsdk/toolkit/environment/geometry/surface/ParametricBiCubicPatch.h"
 #include "vsdk/toolkit/io/XmlException.h"
@@ -14,68 +11,89 @@ const char* const ParametricBiCubicPatchPersistence::rootName =
     "ParametricBiCubicPatch";
 
 namespace {
-const char* const patchAttributesNames[] = {
-    "type", "approximationSteps"};
+const char* const TYPE = "type";
+const char* const APPROXIMATION_STEPS = "approximationSteps";
+
+/**
+A Ferguson patch takes the position and the two tangents of the first four
+points of its contour.
+@throws XmlException if the contour has not them
+*/
+void checkFergusonContour(ParametricCurve* contour)
+{
+    if ( contour->getPointSize() < 4 ) {
+        throw XmlException(
+            "The contour of a Ferguson patch has less than 4 points");
+    }
+    for ( int i = 0; i < 4; i++ ) {
+        if ( contour->getPointVector(i).size() < 3 ) {
+            throw XmlException(java::String("The point ") +
+                java::String::valueOf(i) + " of the contour" +
+                " of a Ferguson patch has not 3 vectors");
+        }
+    }
+}
 }
 
 ParametricBiCubicPatch*
 ParametricBiCubicPatchPersistence::nodeToParametricBiCubicPatch(
     const org::w3c::dom::Node* nodeRoot)
 {
-    if ( nodeRoot == nullptr || !nodeRoot->getNodeName().equals(rootName) ) {
-        throw XmlException("The node no is a patch ");
+    if ( !ParametricCurvePersistence::isElement(nodeRoot, rootName) ) {
+        throw XmlException("The node is not a patch");
     }
-    ParametricBiCubicPatch* patch = nullptr;
-    const org::w3c::dom::NamedNodeMap* atts = nodeRoot->getAttributes();
-    if ( atts != nullptr ) {
-        org::w3c::dom::Node* atributo;
-        atributo = atts->getNamedItem(patchAttributesNames[0]);
-        if ( atributo != nullptr ) {
-            java::String type = atributo->getNodeValue();
-            if ( !type.equals("") ) {
-                patch = new ParametricBiCubicPatch();
-                patch->setType(std::atoi(type.c_str()));
-                atributo = atts->getNamedItem(patchAttributesNames[1]);
-                if ( atributo != nullptr ) {
-                    java::String approximationSteps = atributo->getNodeValue();
-                    if ( !approximationSteps.equals("") ) {
-                        patch->setApproximationSteps(
-                            std::atoi(approximationSteps.c_str()));
-                    }
-                }
+    const org::w3c::dom::Element* patchElement =
+        static_cast<const org::w3c::dom::Element*>(nodeRoot);
+    if ( !patchElement->hasAttribute(TYPE) ) {
+        throw XmlException("The patch has no type");
+    }
+    int type = ParametricCurvePersistence::integerAttribute(patchElement,
+                                                            TYPE);
+    java::ArrayList<org::w3c::dom::Element*> curves =
+        ParametricCurvePersistence::childElements(
+            patchElement, ParametricCurvePersistence::rootName);
+    if ( curves.size() == 0 ) {
+        throw XmlException("The patch has no contour curve");
+    }
+    ParametricCurve* contour =
+        ParametricCurvePersistence::nodeToParametricCurve(curves.get(0));
 
-                org::w3c::dom::NodeList nodeList = nodeRoot->getChildNodes();
-                // patch.contourCurve = the first curve node
-                for ( int i = 0; i < nodeList.getLength(); i++ ) {
-                    org::w3c::dom::Node* nodeCurve = nodeList.item(i);
-                    patch->contourCurve = ParametricCurvePersistence::
-                        nodeToParametricCurve(nodeCurve);
-                    if ( patch->contourCurve != nullptr ) {
-                        break;
-                    }
-                }
-            }
+    ParametricBiCubicPatch* patch = new ParametricBiCubicPatch();
+    try {
+        int approximationSteps = patch->getApproximationSteps();
+        if ( patchElement->hasAttribute(APPROXIMATION_STEPS) ) {
+            approximationSteps = ParametricCurvePersistence::integerAttribute(
+                patchElement, APPROXIMATION_STEPS);
         }
+        if ( type == ParametricBiCubicPatch::FERGUSON ) {
+            checkFergusonContour(contour);
+            patch->buildFergusonPatch(contour);
+        }
+        else {
+            patch->contourCurve = contour;
+            patch->setType(type);
+        }
+        patch->setApproximationSteps(approximationSteps);
     }
-
+    catch ( const XmlException& ) {
+        delete contour;
+        delete patch;
+        throw;
+    }
     return patch;
 }
 
 org::w3c::dom::Element* ParametricBiCubicPatchPersistence::toElement(
     ParametricBiCubicPatch* patch, org::w3c::dom::Document* document)
 {
-    org::w3c::dom::Element* nodeRoot = document->createElement(rootName);
-
-    nodeRoot->setAttribute(patchAttributesNames[1],
-        java::String::valueOf(patch->getApproximationSteps()));
-    nodeRoot->setAttribute(patchAttributesNames[0],
-        java::String::valueOf(patch->getType()));
-
-    if ( patch->contourCurve != nullptr ) {
-        org::w3c::dom::Element* eCurve;
-        eCurve = ParametricCurvePersistence::toElement(patch->contourCurve,
-                                                       document);
-        nodeRoot->appendChild(eCurve);
+    if ( patch->contourCurve == nullptr ) {
+        throw XmlException("The patch has no contour curve");
     }
-    return nodeRoot;
+    org::w3c::dom::Element* patchElement = document->createElement(rootName);
+    patchElement->setAttribute(APPROXIMATION_STEPS,
+        java::String::valueOf(patch->getApproximationSteps()));
+    patchElement->setAttribute(TYPE, java::String::valueOf(patch->getType()));
+    patchElement->appendChild(ParametricCurvePersistence::toElement(
+        patch->contourCurve, document));
+    return patchElement;
 }

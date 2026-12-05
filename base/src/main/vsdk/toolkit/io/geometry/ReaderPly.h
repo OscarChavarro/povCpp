@@ -4,10 +4,10 @@
 #include "java/io/File.h"
 #include "java/io/InputStream.h"
 #include "vsdk/toolkit/environment/scene/SimpleScene.h"
-#include "vsdk/toolkit/io/PersistenceElement.h"
+#include "vsdk/toolkit/io/FilePersistenceElement.h"
 #include "vsdk/toolkit/io/geometry/ReaderPlyResult.h"
 
-class ReaderPly : public PersistenceElement {
+class ReaderPly : public FilePersistenceElement {
   public:
     static ReaderPlyResult* importGeometry(const java::File& sceneFile);
     static ReaderPlyResult* importGeometry(java::InputStream& inputStream);

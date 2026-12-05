@@ -4,6 +4,70 @@
 #include "vsdk/toolkit/common/color/toneMapping/WardToneMap.h"
 #include "vsdk/toolkit/common/color/toneMapping/RevisedTumblinRushmeierToneMap.h"
 #include "vsdk/toolkit/common/color/toneMapping/FerwerdaToneMap.h"
+#include "vsdk/toolkit/common/color/toneMapping/LightnessToneMap.h"
+#include "vsdk/toolkit/common/color/toneMapping/TumblinRushmeierToneMap.h"
+
+TEST(ToneMapTest, LightnessMapsReferenceWhiteAndKeepsChannelRatios) {
+    ToneMappingContext context(1e-6);
+    context.referenceLuminance = context.getColorSpace().getLuminousEfficacy();
+    LightnessToneMap toneMap;
+    toneMap.init(context);
+    for (const ColorRgb& input : {ColorRgb(1, 0.5, 0.25), ColorRgb(0.25, 1, 0.5),
+                                  ColorRgb(0.5, 0.25, 1)}) {
+        ColorRgb result = toneMap.scaleForDisplay(input);
+        EXPECT_NEAR(input.r(), result.r(), 1e-12);
+        EXPECT_NEAR(input.g(), result.g(), 1e-12);
+        EXPECT_NEAR(input.b(), result.b(), 1e-12);
+    }
+}
+
+TEST(ToneMapTest, LightnessUsesLinearToeAndReadsUpdatedReferenceLuminance) {
+    ToneMappingContext context(1e-6);
+    const double efficacy = context.getColorSpace().getLuminousEfficacy();
+    context.referenceLuminance = efficacy;
+    LightnessToneMap toneMap;
+    toneMap.init(context);
+    ColorRgb dim = toneMap.scaleForDisplay(ColorRgb(0.001, 0.0005, 0));
+    EXPECT_NEAR(0.009033, dim.r(), 1e-12);
+    EXPECT_NEAR(0.0045165, dim.g(), 1e-12);
+    context.referenceLuminance = 2 * efficacy;
+    EXPECT_NEAR(0.0045165, toneMap.scaleForDisplay(ColorRgb(0.001, 0, 0)).r(), 1e-12);
+    context.referenceLuminance = 0;
+    EXPECT_DOUBLE_EQ(0.001, toneMap.scaleForDisplay(ColorRgb(0.001, 0, 0)).r());
+    EXPECT_DOUBLE_EQ(0, toneMap.scaleForDisplay(ColorRgb()).r());
+}
+
+TEST(ToneMapTest, TumblinRushmeierIsIdentityForEqualObserverAdaptation) {
+    ToneMappingContext context(1e-6);
+    context.maximumDisplayLuminance = 100;
+    context.maximumDisplayContrast = 100;
+    context.realWorldAdaptionLuminance = 10; // Lmax / sqrt(contrast).
+    TumblinRushmeierToneMap toneMap;
+    toneMap.init(context);
+    const ColorRgb input(0.1, 0.2, 0.4);
+    ColorRgb result = toneMap.scaleForComputations(input);
+    EXPECT_NEAR(input.r(), result.r(), 1e-12);
+    EXPECT_NEAR(input.g(), result.g(), 1e-12);
+    EXPECT_NEAR(input.b(), result.b(), 1e-12);
+    result = toneMap.scaleForDisplay(input);
+    ASSERT_GT(result.r(), 0);
+    EXPECT_NEAR(2, result.g() / result.r(), 1e-12);
+    EXPECT_NEAR(4, result.b() / result.r(), 1e-12);
+}
+
+TEST(ToneMapTest, TumblinRushmeierClampsBlackAndBelowDisplayThreshold) {
+    ToneMappingContext context(1e-6);
+    TumblinRushmeierToneMap toneMap;
+    toneMap.init(context);
+    for (double value : {0.0, -0.1}) {
+        ColorRgb result = toneMap.scaleForComputations(ColorRgb(value, value, value));
+        EXPECT_DOUBLE_EQ(0, result.r()); EXPECT_DOUBLE_EQ(0, result.g()); EXPECT_DOUBLE_EQ(0, result.b());
+        result = toneMap.scaleForDisplay(ColorRgb(value, value, value));
+        EXPECT_DOUBLE_EQ(0, result.r()); EXPECT_DOUBLE_EQ(0, result.g()); EXPECT_DOUBLE_EQ(0, result.b());
+    }
+    ColorRgb result = toneMap.scaleForDisplay(ColorRgb(1e-30, 1e-30, 1e-30));
+    EXPECT_DOUBLE_EQ(0, result.r()); EXPECT_DOUBLE_EQ(0, result.g()); EXPECT_DOUBLE_EQ(0, result.b());
+}
 
 namespace {
 

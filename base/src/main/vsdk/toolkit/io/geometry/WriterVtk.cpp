@@ -9,7 +9,7 @@ namespace {
 
 void line(java::OutputStream& os, const java::String& text)
 {
-    PersistenceElement::writeAsciiLine(os, text.c_str());
+    FilePersistenceElement::writeAsciiLine(os, text.c_str());
 }
 
 void exportMesh(java::OutputStream& os, TriangleMesh* mesh)
@@ -29,7 +29,7 @@ void exportMesh(java::OutputStream& os, TriangleMesh* mesh)
     float val;
     for ( i = 0; i < vLength; i++ ) {
         val = (float)(v.get(i)*1000.0);
-        PersistenceElement::writeFloatBE(os, val);
+        FilePersistenceElement::writeFloatBE(os, val);
     }
     line(os, "");
 
@@ -38,10 +38,10 @@ void exportMesh(java::OutputStream& os, TriangleMesh* mesh)
          " " + java::String::valueOf((tLength/3)*4));
     int p = 3;
     for ( i = 0; i < tLength/3; i++ ) {
-        PersistenceElement::writeLongBE(os, p);
-        PersistenceElement::writeLongBE(os, t.get(3*i+0));
-        PersistenceElement::writeLongBE(os, t.get(3*i+1));
-        PersistenceElement::writeLongBE(os, t.get(3*i+2));
+        FilePersistenceElement::writeLongBE(os, p);
+        FilePersistenceElement::writeLongBE(os, t.get(3*i+0));
+        FilePersistenceElement::writeLongBE(os, t.get(3*i+1));
+        FilePersistenceElement::writeLongBE(os, t.get(3*i+2));
     }
     line(os, "");
 
@@ -53,9 +53,9 @@ void exportMesh(java::OutputStream& os, TriangleMesh* mesh)
              java::String::valueOf(vLength/3));
         line(os, "NORMALS Normals float");
         for ( i = 0; i < vLength/3; i++ ) {
-            PersistenceElement::writeFloatBE(os, (float)(n.get(3*i+0)));
-            PersistenceElement::writeFloatBE(os, (float)(n.get(3*i+1)));
-            PersistenceElement::writeFloatBE(os, (float)(n.get(3*i+2)));
+            FilePersistenceElement::writeFloatBE(os, (float)(n.get(3*i+0)));
+            FilePersistenceElement::writeFloatBE(os, (float)(n.get(3*i+1)));
+            FilePersistenceElement::writeFloatBE(os, (float)(n.get(3*i+2)));
         }
         line(os, "");
     }

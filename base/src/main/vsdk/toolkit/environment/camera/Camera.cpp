@@ -121,6 +121,10 @@ Vector3Dd Camera::getUp() const {
     return up;
 }
 
+Vector3Dd Camera::getFrontWithScale() const {
+    return frontWithScale;
+}
+
 Vector3Dd Camera::getUpWithScale() const {
     return upWithScale;
 }
@@ -344,30 +348,6 @@ Matrix4x4d Camera::calculateProjectionMatrix() const {
     return P.multiply(R);
 }
 
-Ray Camera::generateRay(int x, int y) const
-{
-    double u = ((double)x - viewportXSize/2.0) / viewportXSize;
-    double v = ((viewportYSize - (double)y - 1) - viewportYSize/2.0) / viewportYSize;
-
-    if ( projectionMode == PROJECTION_MODE_ORTHOGONAL ) {
-        double fovFactor = viewportXSize / viewportYSize;
-        double duScale = (-fovFactor) * (2 * u / orthogonalZoom);
-        double dvScale = 2 * v / orthogonalZoom;
-        Vector3Dd origin(
-            position.x() + left.x()*duScale + up.x()*dvScale,
-            position.y() + left.y()*duScale + up.y()*dvScale,
-            position.z() + left.z()*duScale + up.z()*dvScale);
-        return Ray(origin, front);
-    }
-
-    Vector3Dd direction(
-        rightWithScale.x()*u + upWithScale.x()*v + frontWithScale.x(),
-        rightWithScale.y()*u + upWithScale.y()*v + frontWithScale.y(),
-        rightWithScale.z()*u + upWithScale.z()*v + frontWithScale.z());
-
-    return Ray(position, direction);
-}
-
 float* Camera::toColumnMajorFloatArray() const {
     return calculateProjectionMatrix().exportToFloatArrayColumnOrder();
 }
@@ -489,6 +469,41 @@ CameraSnapshot* Camera::exportToCameraSnapshot(int viewportXSizeIn, int viewport
         tmp.rightWithScale,
         tmp.nearPlaneDistance,
         tmp.farPlaneDistance);
+}
+
+bool Camera::projectPoint(const Vector3Dd& worldPosition, Vector3Dd* outPixel)
+{
+    if ( projectionMode == PROJECTION_MODE_ORTHOGONAL ) {
+        Vector3Dd pixel;
+        if ( !projectPointUsingRayMethod(worldPosition, &pixel) ) {
+            return false;
+        }
+        if ( pixel.x() < 0.0 || pixel.x() > viewportXSize ||
+             pixel.y() < 0.0 || pixel.y() > viewportYSize ) {
+            return false;
+        }
+        *outPixel = pixel;
+        return true;
+    }
+
+    Vector3Dd p = getNormalizingTransformation().multiply(worldPosition);
+    // Distance to the center of projection, which is at <0, 0, 1>
+    double depth = 1.0 - p.z();
+
+    if ( depth <= 0.0 ) {
+        return false;
+    }
+    p = Vector3Dd(p.x() / depth, p.y() / depth, 0.0);
+
+    if ( p.x() < -1.0 || p.x() > 1.0 || p.y() < -1.0 || p.y() > 1.0 ) {
+        return false;
+    }
+
+    *outPixel = Vector3Dd(
+        (p.x() + 1.0)/2.0 * getViewportXSize(),
+        getViewportYSize() - (p.y() + 1.0)/2.0 * getViewportYSize(),
+        0.0);
+    return true;
 }
 
 bool Camera::projectPointUsingRayMethod(const Vector3Dd& inPoint,

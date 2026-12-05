@@ -5,6 +5,10 @@
 Calligraphic2DBuffer::Calligraphic2DBuffer() {
 }
 
+Calligraphic2DBuffer::Calligraphic2DBuffer(int initialNumberOfLines) {
+    lineData.ensureCapacity(8L * (initialNumberOfLines > 1 ? initialNumberOfLines : 1));
+}
+
 void Calligraphic2DBuffer::init() {
     lineData.clear();
 }
@@ -48,6 +52,15 @@ Vector3Dd* Calligraphic2DBuffer::get2DLinePoint1(int i) const {
         return nullptr;
     }
     return new Vector3Dd(lineData.get(8*i+2), lineData.get(8*i+3), 0.0);
+}
+
+void Calligraphic2DBuffer::append(const Calligraphic2DBuffer& other) {
+    long int n = other.lineData.size();
+
+    lineData.ensureCapacity(lineData.size() + n);
+    for ( long int i = 0; i < n; i++ ) {
+        lineData.add(other.lineData.get(i));
+    }
 }
 
 int Calligraphic2DBuffer::getNumLines() const {

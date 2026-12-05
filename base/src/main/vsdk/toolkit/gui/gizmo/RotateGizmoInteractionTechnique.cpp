@@ -8,6 +8,7 @@
 #include "vsdk/toolkit/gui/gizmo/InputGizmo.h"
 #include "vsdk/toolkit/gui/gizmo/RotateGizmo.h"
 #include "vsdk/toolkit/gui/gizmo/RotateGizmoInteractionTechnique.h"
+#include "vsdk/toolkit/environment/camera/CameraRaySampler.h"
 
 namespace {
 const double KEY_ROTATION_STEP = 1.0 * M_PI / 180.0;
@@ -272,7 +273,7 @@ double RotateGizmoInteractionTechnique::calculateAngle(int x, int y)
     Camera* camera = gizmo->getCamera();
 
     camera->updateVectors();
-    Ray ray = camera->generateRay(x, y);
+    Ray ray = CameraRaySampler(*camera).generateRay(x, y);
     Vector3Dd direction = ray.getDirection().normalized();
     double cosine = direction.dotProduct(dragAxis);
 
@@ -304,7 +305,7 @@ int RotateGizmoInteractionTechnique::calculateSelection(int x, int y)
 
     gizmo->updateGeometryState();
     camera->updateVectors();
-    Ray ray = camera->generateRay(x, y);
+    Ray ray = CameraRaySampler(*camera).generateRay(x, y);
     int selection = gizmo->pickRing(ray);
 
     active = selection != RotateGizmo::NULL_GROUP;

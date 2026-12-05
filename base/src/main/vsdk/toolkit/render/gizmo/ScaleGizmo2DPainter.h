@@ -6,10 +6,9 @@ class Gizmo2DDrawList;
 class ScaleGizmo;
 
 /**
-Presents a `ScaleGizmo` as 2D primitives (see `Gizmo2DDrawList`), with the
-same elements the OpenGL scale gizmo renderers draw: the shafts of the axes
-and the cubes at their tips (solid), the contour of the flat handles (lines)
-and the translucent interior of the handle selected.
+Presents a `ScaleGizmo` as 2D primitives (see `Gizmo2DDrawList`): the
+primitives of `ScaleGizmo3DPainter`, the same the OpenGL renderers draw,
+projected to the pixels of the viewport (see `Gizmo2DProjector`).
 */
 class ScaleGizmo2DPainter {
 private:

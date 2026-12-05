@@ -6,7 +6,7 @@
 #include "java/lang/Double.h"
 #include "java/lang/Float.h"
 #include "java/lang/IllegalStateException.h"
-#include "vsdk/toolkit/io/PersistenceElement.h"
+#include "vsdk/toolkit/io/FilePersistenceElement.h"
 
 void _StlFacetEmitter::writeBinaryStl(java::OutputStream& outputStream,
                                       const java::String* name,
@@ -25,8 +25,8 @@ void _StlFacetEmitter::writeBinaryStl(java::OutputStream& outputStream,
         unsigned char c = (unsigned char)label.charAt(i);
         header[i] = c < 0x80 ? c : (unsigned char)'?';
     }
-    PersistenceElement::writeBytes(outputStream, header, 80);
-    PersistenceElement::writeLongLE(outputStream, (long)facets.size());
+    FilePersistenceElement::writeBytes(outputStream, header, 80);
+    FilePersistenceElement::writeLongLE(outputStream, (long)facets.size());
 
     for ( i = 0; i < (int)facets.size(); i++ ) {
         const Facet& facet = facets.get(i);
@@ -34,7 +34,7 @@ void _StlFacetEmitter::writeBinaryStl(java::OutputStream& outputStream,
         writeVector(outputStream, facet.vertex0, scaleFactor, "vertex a", i);
         writeVector(outputStream, facet.vertex1, scaleFactor, "vertex b", i);
         writeVector(outputStream, facet.vertex2, scaleFactor, "vertex c", i);
-        PersistenceElement::writeSignedShortLE(outputStream, 0);
+        FilePersistenceElement::writeSignedShortLE(outputStream, 0);
     }
 }
 
@@ -62,7 +62,7 @@ void _StlFacetEmitter::writeFloat(java::OutputStream& outputStream,
             " cannot be represented as 32-bit float (" +
             java::Double::toString(value) + ")");
     }
-    PersistenceElement::writeFloatLE(outputStream, (float)value);
+    FilePersistenceElement::writeFloatLE(outputStream, (float)value);
 }
 
 java::String _StlFacetEmitter::buildHeader(const java::String* name)

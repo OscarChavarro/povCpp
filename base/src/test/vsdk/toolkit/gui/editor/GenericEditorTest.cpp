@@ -1,8 +1,11 @@
 #include "java/lang/String.h"
 #include <gtest/gtest.h>
 
+#include <cmath>
+
 #include "java/util/ArrayList.txx"
 #include "vsdk/toolkit/common/Entity.h"
+#include "vsdk/toolkit/common/EntityEvent.h"
 #include "vsdk/toolkit/environment/geometry/volume/Cone.h"
 #include "vsdk/toolkit/environment/geometry/volume/Sphere.h"
 #include "vsdk/toolkit/gui/editor/ControlSpecification.h"
@@ -95,6 +98,9 @@ public:
             &Counters::getWeight, &Counters::setWeight);
         // No accessors registered: skipped by the editor
         getControlSpecifications().add("double;missing");
+        // Unsupported type and malformed specification: skipped too
+        getControlSpecifications().add("string;label");
+        getControlSpecifications().add("double");
     }
 
     int getCount() const { return count; }
@@ -256,7 +262,9 @@ TEST(GenericEditorTest, EditsEveryAccessorType) {
     // Action
     const bool updated1 = editor.updateValue(editor.at(0), " 7 ");
     const bool updated2 = editor.updateValue(editor.at(0), "11");
+    const java::String outOfInterval = editor.message;
     const bool updated3 = editor.updateValue(editor.at(0), "2.5");
+    const java::String notAnInt = editor.message;
     const bool updated4 = editor.updateValue(editor.at(1), "-9000000000");
     const bool updated5 = editor.updateValue(editor.at(2), "0.25");
     const bool updated6 = editor.updateValue(editor.at(2), "2");
@@ -264,7 +272,9 @@ TEST(GenericEditorTest, EditsEveryAccessorType) {
     // Assert
     EXPECT_TRUE(updated1);
     EXPECT_FALSE(updated2);
+    EXPECT_STREQ("Count must be in [1, 10].", outOfInterval.c_str());
     EXPECT_FALSE(updated3);
+    EXPECT_STREQ("Count: \"2.5\" is not a valid int.", notAnInt.c_str());
     EXPECT_TRUE(updated4);
     EXPECT_TRUE(updated5);
     EXPECT_FALSE(updated6);
@@ -385,4 +395,101 @@ TEST(GenericEditorTest, ReportsEntitiesWithoutSpecifications) {
     // Assert
     EXPECT_TRUE(editor.controls.isEmpty());
     EXPECT_TRUE(editor.hasMessage);
+}
+
+TEST(GenericEditorTest, RejectsMoreMalformedSpecifications) {
+    // Action
+    // C++ port note: a string is a value, so the null specification of Java
+    // is not parsed here
+    ControlSpecification* fourParts = ControlSpecification::parse("double;radius;[0, 1];x");
+    ControlSpecification* emptyType = ControlSpecification::parse(" ;radius");
+    ControlSpecification* emptyName = ControlSpecification::parse("double; ;[0, 1]");
+    ControlSpecification* oneLimit = ControlSpecification::parse("double;radius;(0)");
+    ControlSpecification* threeLimits = ControlSpecification::parse("double;radius;[0, 1, 2]");
+
+    // Assert
+    EXPECT_EQ(nullptr, fourParts);
+    EXPECT_EQ(nullptr, emptyType);
+    EXPECT_EQ(nullptr, emptyName);
+    EXPECT_EQ(nullptr, oneLimit);
+    EXPECT_EQ(nullptr, threeLimits);
+}
+
+TEST(GenericEditorTest, AcceptsNegativeInfinityAndRejectsNotANumber) {
+    // Action
+    ControlSpecification *below = ControlSpecification::parse(
+        "double;offset;[-INFINITE, 0]");
+    ControlSpecification *above = ControlSpecification::parse(
+        "double;offset;(0, +INFINITE)");
+    ControlSpecification *unbounded = ControlSpecification::parse(
+        "double;offset;");
+
+    // Assert
+    ASSERT_NE(nullptr, below);
+    EXPECT_STREQ("[-INFINITE, 0]", below->getIntervalText().c_str());
+    EXPECT_TRUE(below->contains(-1e300));
+    EXPECT_TRUE(below->contains(0));
+    EXPECT_FALSE(below->contains(1));
+    EXPECT_FALSE(below->contains(std::nan("")));
+    delete below;
+    ASSERT_NE(nullptr, above);
+    EXPECT_TRUE(above->contains(1e300));
+    delete above;
+    ASSERT_NE(nullptr, unbounded);
+    EXPECT_STREQ("", unbounded->getIntervalText().c_str());
+    EXPECT_FALSE(unbounded->contains(std::nan("")));
+    delete unbounded;
+}
+
+TEST(GenericEditorTest, BuildsAnEmptyEditorForANullEntity) {
+    // 1. Arrange
+    RecordingEditor editor;
+
+    // Action
+    editor.build(nullptr);
+
+    // Assert
+    EXPECT_TRUE(editor.controls.isEmpty());
+    EXPECT_STREQ("No object to edit.", editor.message.c_str());
+    EXPECT_EQ(nullptr, editor.getEntity());
+}
+
+TEST(GenericEditorTest, ReportsAttributesThatCannotBeChanged) {
+    // 1. Arrange
+    Sphere sphere(1.0);
+    RecordingEditor editor;
+    editor.build(&sphere);
+    ControlSpecification *mass = ControlSpecification::parse("double;mass;[0, 10]");
+
+    // Action
+    // C++ port note: the text is a value, so the null text of Java is not
+    // tried here
+    const bool withoutSetter = editor.updateValue(mass, "1");
+    const java::String message = editor.message;
+    const bool withoutSpecification = editor.updateValue(nullptr, "1");
+
+    // Assert
+    EXPECT_FALSE(withoutSetter);
+    EXPECT_STREQ("Mass cannot be changed.", message.c_str());
+    EXPECT_FALSE(withoutSpecification);
+    EXPECT_DOUBLE_EQ(1.0, sphere.getRadius());
+    delete mass;
+}
+
+TEST(GenericEditorTest, IgnoresEventsOfOtherEntities) {
+    // 1. Arrange
+    Sphere sphere(1.0);
+    Sphere other(2.0);
+    RecordingEditor editor;
+    editor.build(&sphere);
+
+    // Action
+    // C++ port note: events are passed by reference, so the null event of
+    // Java is not sent here
+    editor.notifyEntityEvent(EntityEvent(&other, EntityEvent::DELETED));
+
+    // Assert
+    EXPECT_FALSE(editor.isEntityDeleted());
+    EXPECT_EQ(&sphere, editor.getEntity());
+    EXPECT_TRUE(list("Radius=1.0").equals(editor.controls));
 }

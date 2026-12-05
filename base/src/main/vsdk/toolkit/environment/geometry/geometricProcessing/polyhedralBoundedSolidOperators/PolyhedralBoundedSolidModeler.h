@@ -138,7 +138,8 @@ public:
 
     /**
     Reports which path produced the last `setOp` result on the calling
-    thread.
+    thread: "normal-pipeline" when the [MANT1988] Ch. 15 pipeline answered,
+    "no-intersection-after-classify" when the boundaries do not cross.
     @return null before the first call or when the last call failed before
     producing a result
     */

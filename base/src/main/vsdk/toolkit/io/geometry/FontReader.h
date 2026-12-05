@@ -2,7 +2,7 @@
 #define __FONT_READER__
 
 #include "java/lang/String.h"
-#include "vsdk/toolkit/io/PersistenceElement.h"
+#include "vsdk/toolkit/io/FilePersistenceElement.h"
 
 class ParametricCurve;
 
@@ -18,7 +18,7 @@ C++ counterpart of Java's `vsdk.toolkit.io.geometry.FontReader`. Java's
 concrete factory is `vsdk.toolkit.render.awt.AwtFontReader`; the C++ one is
 `Freetype2FontReader`.
 */
-class FontReader : public PersistenceElement {
+class FontReader : public FilePersistenceElement {
 public:
     virtual ~FontReader() {}
 

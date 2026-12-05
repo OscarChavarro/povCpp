@@ -38,7 +38,7 @@ ColorRgb FixedBackground::colorInDireccion(const Vector3Dd& d)
         return ColorRgb();
     }
 
-    // Inverse of Camera::generateRay, (u, v) in the range [-0.5, 0.5]
+    // Inverse of CameraRaySampler::generateRay, (u, v) in the range [-0.5, 0.5]
     double u = d.dotProduct(right) / (2*depth*right.dotProduct(right));
     double v = d.dotProduct(up) / (2*depth*up.dotProduct(up));
 

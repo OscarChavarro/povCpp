@@ -2,6 +2,7 @@
 #define __HEIGHT_FIELD_SOLID__
 
 #include "java/util/ArrayList.h"
+#include "java/util/ArrayList.txx"
 #include "vsdk/toolkit/environment/geometry/volume/HeightFieldBlock.h"
 #include "vsdk/toolkit/environment/geometry/volume/HeightFieldTraceResult.h"
 #include "vsdk/toolkit/environment/geometry/volume/HeightFieldTraversal.h"

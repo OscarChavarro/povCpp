@@ -193,23 +193,6 @@ bool _PolyhedralBoundedSolidOperator::canMoveFace(_PolyhedralBoundedSolidFace* f
     return true;
 }
 
-Vector3Dd _PolyhedralBoundedSolidOperator::bisector(
-    _PolyhedralBoundedSolidHalfEdge* he)
-{
-    Vector3Dd middle;
-    Vector3Dd a;
-    Vector3Dd b;
-
-    a = (he->next())->startingVertex->position.subtract(he->startingVertex->position);
-    b = (he->previous())->startingVertex->position.subtract(he->startingVertex->position);
-    a = a.normalized();
-    b = b.normalized();
-
-    middle = he->startingVertex->position.add((a.add(b)).multiply(0.5));
-
-    return middle;
-}
-
 /**
 Moves those rings of `f1` that do not lie within its outer loop to
 `f2`.
@@ -240,7 +223,7 @@ void _PolyhedralBoundedSolidOperator::laringmv(_PolyhedralBoundedSolidFace* f1,
     int i;
 
     // [MANT1988].13.5 moves the rings that are not inside the outer loop
-    // of `f1`. A ring clearly inside `f1` only (clearRingSide) stays;
+    // of `f1`. A ring clearly inside `f1` only (_RingSideTest) stays;
     // every other ring follows the legacy rule and moves to `f2`. A
     // containment test for every ring was tried (mythosPlan Phase 3) and
     // regressed reference flows: mid-connect loops are not simple
@@ -328,25 +311,6 @@ bool _PolyhedralBoundedSolidOperator::ringBelongsToOtherHalf(
     return true;
 }
 
-/**
-Side of a face division on which a ring clearly lies: 1 when its
-representative point is inside the outer loop of `f1` only, 2 when
-inside that of `f2` only, both times farther than the tolerance from
-either outer loop; 0 otherwise (ambiguous: the caller keeps its legacy
-rule). A ring clearly inside one region cannot belong to the other,
-whatever the shape of the loops in the middle of the connect stage.
-*/
-int _PolyhedralBoundedSolidOperator::clearRingSide(
-    _PolyhedralBoundedSolidFace* f1,
-    _PolyhedralBoundedSolidFace* f2, _PolyhedralBoundedSolidLoop* l)
-{
-    if ( f1 == nullptr || f2 == nullptr ) {
-        return 0;
-    }
-    _RingSideTest sides(f1, f2);
-    return sides.side(l);
-}
-
 _PolyhedralBoundedSolidOperator::_OuterLoopShadow::_OuterLoopShadow(
     _PolyhedralBoundedSolidFace* f)
 {
@@ -412,7 +376,7 @@ _PolyhedralBoundedSolidOperator::_OuterLoopShadow::~_OuterLoopShadow()
 }
 
 /**
-As `outerLoopClearance`, with the same arithmetic on plain numbers: no
+Distance from `point` to the outer loop (3D segments), on plain numbers: no
 vector is allocated per segment.
 */
 double _PolyhedralBoundedSolidOperator::_OuterLoopShadow::clearance(
@@ -493,7 +457,14 @@ _PolyhedralBoundedSolidOperator::_RingSideTest::~_RingSideTest()
     delete shadow2;
 }
 
-/** See `clearRingSide`. */
+/**
+1 when the representative point of `l` is inside the outer loop of
+the first face only, 2 when inside that of the second face only, both
+times farther than the tolerance from either outer loop; 0 otherwise
+(ambiguous: the caller keeps its legacy rule). A ring clearly inside one
+region cannot belong to the other, whatever the shape of the loops in
+the middle of the connect stage.
+*/
 int _PolyhedralBoundedSolidOperator::_RingSideTest::side(
     _PolyhedralBoundedSolidLoop* l)
 {
@@ -522,37 +493,6 @@ int _PolyhedralBoundedSolidOperator::_RingSideTest::side(
         return 0;
     }
     return in1 == 1 ? 1 : 2;
-}
-
-/** Distance from `point` to the outer loop of `f` (3D segments). */
-double _PolyhedralBoundedSolidOperator::outerLoopClearance(
-    _PolyhedralBoundedSolidFace* f, const Vector3Dd& point)
-{
-    _PolyhedralBoundedSolidLoop* outer = f->boundariesList.get(0);
-    _PolyhedralBoundedSolidHalfEdge* start = outer->boundaryStartHalfEdge;
-    if ( start == nullptr ) {
-        return 0.0;
-    }
-    double best = DBL_MAX;
-    _PolyhedralBoundedSolidHalfEdge* he = start;
-    int guard = 0;
-    do {
-        _PolyhedralBoundedSolidHalfEdge* next = he->next();
-        if ( next == nullptr ) {
-            return 0.0;
-        }
-        Vector3Dd a = he->startingVertex->position;
-        Vector3Dd ab = next->startingVertex->position.subtract(a);
-        double len2 = ab.dotProduct(ab);
-        double t = len2 > 0.0 ?
-            point.subtract(a).dotProduct(ab) / len2 : 0.0;
-        t = java::Math::max(0.0, java::Math::min(1.0, t));
-        best = java::Math::min(best,
-            point.subtract(a.add(ab.multiply(t))).length());
-        he = next;
-        guard++;
-    } while ( he != start && guard < 100000 );
-    return best;
 }
 
 /**
@@ -953,30 +893,12 @@ void _PolyhedralBoundedSolidOperator::join(_PolyhedralBoundedSolidHalfEdge* h1,
     }
 }
 
-bool _PolyhedralBoundedSolidOperator::checkWideness(
-    _PolyhedralBoundedSolidHalfEdge* he)
+java::String _PolyhedralBoundedSolidOperator::positionText(
+    const Vector3Dd& point)
 {
-    if ( he == nullptr || he->parentLoop == nullptr ||
-         he->parentLoop->parentFace == nullptr ||
-         he->parentLoop->parentFace->hasContainingPlane() == false ||
-         he->previous() == nullptr || he->next() == nullptr ) {
-        return true;
-    }
+    java::String* text = point.toString();
+    java::String result(*text);
 
-    Vector3Dd ref1;
-    Vector3Dd ref2;
-    Vector3Dd ref12;
-
-    ref1 = he->previous()->startingVertex->position.subtract(
-        he->startingVertex->position);
-    ref2 = he->next()->startingVertex->position.subtract(
-        he->startingVertex->position);
-    ref12 = ref1.crossProduct(ref2);
-    // Collinear edges: |ref1 x ref2| is |ref1| |ref2| sin(angle), so the
-    // test compares the sine, not an area that shrinks with the model.
-    if ( ref12.length() < VSDK::EPSILON * ref1.length() * ref2.length() ) {
-        return true;
-    }
-    return ref12.dotProduct(
-        he->parentLoop->parentFace->containingPlaneNormal()) <= 0.0;
+    delete text;
+    return result;
 }

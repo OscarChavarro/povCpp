@@ -4,19 +4,8 @@
 #include "vsdk/toolkit/common/VSDK.h"
 #include "vsdk/toolkit/environment/camera/Camera.h"
 #include "vsdk/toolkit/render/gizmo/Gizmo2DDrawList.h"
+#include "vsdk/toolkit/render/HomogeneousClipper.h"
 #include "vsdk/toolkit/render/gizmo/Gizmo2DProjector.h"
-
-namespace {
-const int NUMBER_OF_CLIP_PLANES = 6;
-const double CLIP_PLANES[NUMBER_OF_CLIP_PLANES][4] = {
-    { 1.0, 0.0, 0.0, 1.0 },
-    { -1.0, 0.0, 0.0, 1.0 },
-    { 0.0, 1.0, 0.0, 1.0 },
-    { 0.0, -1.0, 0.0, 1.0 },
-    { 0.0, 0.0, 1.0, 1.0 },
-    { 0.0, 0.0, -1.0, 1.0 }
-};
-}
 
 Gizmo2DProjector::Gizmo2DProjector(const Camera* camera,
                                    Gizmo2DDrawList* gizmo2DDrawList)
@@ -24,6 +13,17 @@ Gizmo2DProjector::Gizmo2DProjector(const Camera* camera,
       width(camera->getViewportXSize()),
       height(camera->getViewportYSize()),
       gizmo2DDrawList(gizmo2DDrawList)
+{
+}
+
+Gizmo2DProjector::Gizmo2DProjector(const Matrix4x4d& projection,
+    double width, double height, Gizmo2DDrawList* gizmo2DDrawList)
+    : projection(projection), width(width), height(height),
+      gizmo2DDrawList(gizmo2DDrawList)
+{
+}
+
+Gizmo2DProjector::~Gizmo2DProjector()
 {
 }
 
@@ -43,11 +43,9 @@ void Gizmo2DProjector::addPolygon(const java::ArrayList<Vector3Dd>& vertices,
     for ( long i = 0; i < vertices.size(); i++ ) {
         polygon.add(projection.multiply(Vector4Dd(vertices.get(i))));
     }
-    for ( int i = 0; i < NUMBER_OF_CLIP_PLANES; i++ ) {
-        polygon = clip(polygon, CLIP_PLANES[i]);
-        if ( polygon.size() < 3 ) {
-            return;
-        }
+    polygon = HomogeneousClipper::clipPolygon(polygon);
+    if ( polygon.size() < 3 ) {
+        return;
     }
 
     long n = polygon.size();
@@ -127,29 +125,12 @@ void Gizmo2DProjector::addTriangles(
 void Gizmo2DProjector::addSegment(const Vector3Dd& p0, const Vector3Dd& p1,
     const ColorRgb& color, double lineWidth, double depthBias)
 {
-    Vector4Dd start = projection.multiply(Vector4Dd(p0));
-    Vector4Dd end = projection.multiply(Vector4Dd(p1));
+    Vector4Dd start;
+    Vector4Dd end;
 
-    for ( int i = 0; i < NUMBER_OF_CLIP_PLANES; i++ ) {
-        double d0 = evaluate(CLIP_PLANES[i], start);
-        double d1 = evaluate(CLIP_PLANES[i], end);
-
-        if ( d0 < 0.0 && d1 < 0.0 ) {
-            return;
-        }
-        if ( d0 < 0.0 || d1 < 0.0 ) {
-            double denominator = d0 - d1;
-            if ( std::fabs(denominator) < VSDK::EPSILON ) {
-                return;
-            }
-            Vector4Dd intersection = interpolate(start, end, d0 / denominator);
-            if ( d0 < 0.0 ) {
-                start = intersection;
-            }
-            else {
-                end = intersection;
-            }
-        }
+    if ( !HomogeneousClipper::clipSegment(projection.multiply(Vector4Dd(p0)),
+             projection.multiply(Vector4Dd(p1)), start, end) ) {
+        return;
     }
     Vector4Dd a = start.dividedByW();
     Vector4Dd b = end.dividedByW();
@@ -182,44 +163,4 @@ double Gizmo2DProjector::toPixelX(double ndcX) const
 double Gizmo2DProjector::toPixelY(double ndcY) const
 {
     return (1.0 - ndcY) / 2.0 * height;
-}
-
-/**
-Sutherland-Hodgman clipping of a polygon against one plane of the
-homogeneous view volume.
-*/
-java::ArrayList<Vector4Dd> Gizmo2DProjector::clip(
-    const java::ArrayList<Vector4Dd>& polygon, const double plane[4])
-{
-    java::ArrayList<Vector4Dd> result;
-    long n = polygon.size();
-
-    result.ensureCapacity(n + 2);
-    for ( long i = 0; i < n; i++ ) {
-        const Vector4Dd& current = polygon.get(i);
-        const Vector4Dd& next = polygon.get((i + 1) % n);
-        double dc = evaluate(plane, current);
-        double dn = evaluate(plane, next);
-
-        if ( dc >= 0.0 ) {
-            result.add(current);
-        }
-        if ( (dc >= 0.0) != (dn >= 0.0) ) {
-            result.add(interpolate(current, next, dc / (dc - dn)));
-        }
-    }
-    return result;
-}
-
-Vector4Dd Gizmo2DProjector::interpolate(const Vector4Dd& a,
-                                        const Vector4Dd& b, double t)
-{
-    return a.multiply(1.0 - t).add(b.multiply(t));
-}
-
-double Gizmo2DProjector::evaluate(const double plane[4],
-                                  const Vector4Dd& point)
-{
-    return plane[0] * point.x() + plane[1] * point.y() +
-        plane[2] * point.z() + plane[3] * point.w();
 }

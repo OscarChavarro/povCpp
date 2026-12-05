@@ -24,7 +24,7 @@ public:
 
 void line(java::OutputStream& os, const java::String& text)
 {
-    PersistenceElement::writeAsciiLine(os, text.c_str());
+    FilePersistenceElement::writeAsciiLine(os, text.c_str());
 }
 
 int addEdge(java::ArrayList<WriterGtsEdge>& edges, int from, int to)

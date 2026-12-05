@@ -1,7 +1,9 @@
 #include <cfloat>
 
+#include "java/lang/Math.h"
 #include "java/lang/String.h"
 #include "java/util/ArrayList.txx"
+#include "vsdk/toolkit/common/VSDK.h"
 #include "vsdk/toolkit/environment/geometry/Geometry.h"
 #include "vsdk/toolkit/environment/geometry/element/Ray.h"
 #include "vsdk/toolkit/environment/geometry/element/RayHit.h"
@@ -35,21 +37,34 @@ Matrix4x4d SimpleBodyGroup::getTransformationMatrix() const
 
 Ray* SimpleBodyGroup::doIntersectionFirstHit(const Ray& inputRay)
 {
+    if ( java::Math::abs(scale.x()) <= VSDK::EPSILON ||
+         java::Math::abs(scale.y()) <= VSDK::EPSILON ||
+         java::Math::abs(scale.z()) <= VSDK::EPSILON ) {
+        return 0;
+    }
+
     Ray inOutRay = inputRay.withT(DBL_MAX);
 
+    Vector3Dd origin = rotationInverse.multiply(inOutRay.getOrigin().subtract(position));
+    Vector3Dd direction = rotationInverse.multiply(inOutRay.getDirection());
+    direction = Vector3Dd(direction.x() / scale.x(),
+        direction.y() / scale.y(), direction.z() / scale.z());
+    // Length in the group of a unit of distance in the world
+    const double groupLength = direction.length();
     Ray myRay(
-        rotationInverse.multiply(inOutRay.getOrigin().subtract(position)),
-        rotationInverse.multiply(inOutRay.getDirection()),
-        inOutRay.getT());
+        Vector3Dd(origin.x() / scale.x(), origin.y() / scale.y(),
+            origin.z() / scale.z()),
+        direction, inOutRay.getT());
 
     Ray* nearestHit = 0;
 
     for (long int i = 0; i < bodies.size(); i++) {
-        if ( bodies.get(i) == 0 || bodies.get(i)->getGeometry() == 0 ) continue;
+        if ( bodies.get(i) == 0 ) continue;
         RayHit hit;
-        if ( bodies.get(i)->getGeometry()->doIntersectionFirstHit(myRay, &hit) && hit.getRay() != 0 ) {
-            if ( hit.getRay()->getT() < inOutRay.getT() ) {
-                inOutRay = inOutRay.withT(hit.getRay()->getT());
+        if ( bodies.get(i)->doIntersectionFirstHit(myRay, &hit) && hit.getRay() != 0 ) {
+            const double t = hit.getRay()->getT() / groupLength;
+            if ( t < inOutRay.getT() ) {
+                inOutRay = inOutRay.withT(t);
                 if ( nearestHit != 0 ) delete nearestHit;
                 nearestHit = new Ray(inOutRay);
             }
@@ -67,10 +82,13 @@ double* SimpleBodyGroup::getMinMax() const
         SimpleBody* bi = bodies.get(i);
         if ( bi == 0 || bi->getGeometry() == 0 ) continue;
         double* minmaxSub = bi->getGeometry()->getMinMax();
-        Matrix4x4d R = bi->getRotation();
-        Matrix4x4d T = Matrix4x4d().translation(bi->getPosition());
-        Matrix4x4d S = Matrix4x4d().scale(bi->getScale());
-        Matrix4x4d M = T.multiply(R).multiply(S);
+        Matrix4x4d M = bi->getTransformationMatrix();
+        if ( bi->supportsDecomposedPlacement() ) {
+            Matrix4x4d R = bi->getRotation();
+            Matrix4x4d T = Matrix4x4d().translation(bi->getPosition());
+            Matrix4x4d S = Matrix4x4d().scale(bi->getScale());
+            M = T.multiply(R).multiply(S);
+        }
 
         points.add(M.multiply(Vector3Dd(minmaxSub[0], minmaxSub[1], minmaxSub[2])));
         points.add(M.multiply(Vector3Dd(minmaxSub[3], minmaxSub[1], minmaxSub[2])));

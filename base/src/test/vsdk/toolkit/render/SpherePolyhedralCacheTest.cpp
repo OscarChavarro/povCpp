@@ -6,7 +6,13 @@
 #include "vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/PolyhedralBoundedSolid.h"
 #include "vsdk/toolkit/render/SpherePolyhedralCache.h"
 
-TEST(SpherePolyhedralCacheTest, EveryFaceIsAnOutwardTriangleOnTheSphere) {
+/// The cache owns its entries: each case releases the ones it creates
+class SpherePolyhedralCacheTest : public testing::Test {
+  protected:
+    void TearDown() override { SpherePolyhedralCache::clear(); }
+};
+
+TEST_F(SpherePolyhedralCacheTest, EveryTriangleIsOutwardOnTheSphere) {
     // 1. Arrange
     Sphere sphere(2.0);
 
@@ -15,7 +21,9 @@ TEST(SpherePolyhedralCacheTest, EveryFaceIsAnOutwardTriangleOnTheSphere) {
 
     // Assert
     ASSERT_NE(entry, nullptr);
-    EXPECT_EQ(entry->getVertexCount(), 3 * (int)entry->getSolid()->getPolygonsList().size());
+    // A triangle per face at the poles, two per quadrilateral of the other
+    // bands
+    EXPECT_EQ(entry->getVertexCount(), 3 * 2 * 32 * (15 - 1));
     const java::ArrayList<float>& p = entry->getPositions();
     const java::ArrayList<float>& n = entry->getNormals();
     for (int i = 0; i < entry->getVertexCount(); i++) {
@@ -41,7 +49,7 @@ TEST(SpherePolyhedralCacheTest, EveryFaceIsAnOutwardTriangleOnTheSphere) {
     }
 }
 
-TEST(SpherePolyhedralCacheTest, TextureCoordinatesOfATriangleDoNotJumpAcrossTheSeam) {
+TEST_F(SpherePolyhedralCacheTest, TextureCoordinatesOfATriangleDoNotJumpAcrossTheSeam) {
     // 1. Arrange
     Sphere sphere(1.0);
 
@@ -58,7 +66,7 @@ TEST(SpherePolyhedralCacheTest, TextureCoordinatesOfATriangleDoNotJumpAcrossTheS
     }
 }
 
-TEST(SpherePolyhedralCacheTest, SpheresOfTheSameRadiusShareTheEntry) {
+TEST_F(SpherePolyhedralCacheTest, SpheresOfTheSameRadiusShareTheEntry) {
     // 1. Arrange
     Sphere first(0.5);
     Sphere second(0.5);

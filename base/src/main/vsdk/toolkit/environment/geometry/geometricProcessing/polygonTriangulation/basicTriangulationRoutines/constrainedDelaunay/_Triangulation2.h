@@ -158,7 +158,6 @@ public:
   Tds & tds() { return dataStructure;}
   int dimension() const { return dataStructure.dimension();}
   long numberOfVertices() const {return dataStructure.numberOfVertices() - 1;}
-  long numberOfFaces() const;
   VertexHandle infiniteVertex() const;
   VertexHandle finiteVertex() const;
   FaceHandle infiniteFace() const;
@@ -308,21 +307,6 @@ _Triangulation2()
   : dataStructure()
 {
   infiniteVertexHandle = dataStructure.insertFirst();
-}
-
-template < class Tds >
-long
-_Triangulation2<Tds>::
-numberOfFaces() const
-{
-  long count = dataStructure.numberOfFaces();
-  FaceCirculator fc = incidentFaces(infiniteVertex()), done(fc);
-  if ( ! fc.isEmpty() ) {
-    do {
-      --count; ++fc;
-    } while (fc != done);
-  }
-  return count;
 }
 
 template < class Tds >

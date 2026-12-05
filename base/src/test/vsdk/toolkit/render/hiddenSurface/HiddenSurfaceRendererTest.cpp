@@ -24,6 +24,7 @@
 #include "vsdk/toolkit/environment/light/PointLight.h"
 #include "vsdk/toolkit/environment/scene/SimpleBody.h"
 #include "vsdk/toolkit/render/hiddenSurface/HiddenSurfaceRenderer.h"
+#include "vsdk/toolkit/environment/camera/CameraRaySampler.h"
 
 /**
 Checks the hidden surface removal of [WEIL1977] against ray casting: at
@@ -124,7 +125,7 @@ protected:
         EXPECT_FALSE(visible.isEmpty());
         for ( int y = 0; y < VIEW_SIZE; y += stride ) {
             for ( int x = 0; x < VIEW_SIZE; x += stride ) {
-                Ray ray = camera.generateRay(x, y);
+                Ray ray = CameraRaySampler(camera).generateRay(x, y);
                 SimpleBody* nearest = nullptr;
                 Vector3Dd nearestPoint;
                 double nearestT = java::Double::MAX_VALUE;
@@ -187,7 +188,7 @@ protected:
         EXPECT_FALSE(visible.isEmpty());
         for ( int y = 0; y < VIEW_SIZE; y += stride ) {
             for ( int x = 0; x < VIEW_SIZE; x += stride ) {
-                Ray ray = camera.generateRay(x, y);
+                Ray ray = CameraRaySampler(camera).generateRay(x, y);
                 Vector3Dd point;
                 if ( !firstHit(bodies, ray, point) ) {
                     continue;

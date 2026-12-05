@@ -2,7 +2,7 @@
 #define __STL_WRITER__
 
 #include "java/io/OutputStream.h"
-#include "vsdk/toolkit/io/PersistenceElement.h"
+#include "vsdk/toolkit/io/FilePersistenceElement.h"
 
 class PolyhedralBoundedSolid;
 
@@ -17,7 +17,7 @@ C++ counterpart of Java's `vsdk.toolkit.io.geometry.stl.StlWriter`. As in
 Java, the whole file is built in memory first, so nothing is written to
 the stream when the export is rejected.
 */
-class StlWriter : public PersistenceElement {
+class StlWriter : public FilePersistenceElement {
 public:
     /**
     @throws java::Exception (IllegalArgumentException, IllegalStateException)

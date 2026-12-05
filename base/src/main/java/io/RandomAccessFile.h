@@ -20,7 +20,7 @@ truncate it (use `setLength(0)` for that). Failed operations throw
 Deviation from Java: the constructor does not throw `FileNotFoundException`;
 `getFD().valid()` tells whether the file could be opened, and a file that is
 not open behaves as a closed one. The `DataInput`/`DataOutput` methods are
-not ported: `vsdk/toolkit/io/PersistenceElement` reads and writes the values
+not ported: `vsdk/toolkit/io/FilePersistenceElement` reads and writes the values
 through the streams of the file.
 */
 class RandomAccessFile {

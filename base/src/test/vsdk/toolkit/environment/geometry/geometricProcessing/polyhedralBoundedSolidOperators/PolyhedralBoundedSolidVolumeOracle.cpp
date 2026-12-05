@@ -135,6 +135,14 @@ double Oracle::convexVolume(const java::ArrayList<OracleHalfSpace>& input)
                  std::fabs(p[3] - q[3]) < 1e-12 ) {
                 duplicate = true;
             }
+            if ( std::fabs(p[0] + q[0]) < 1e-12 &&
+                 std::fabs(p[1] + q[1]) < 1e-12 &&
+                 std::fabs(p[2] + q[2]) < 1e-12 &&
+                 std::fabs(p[3] + q[3]) < 1e-12 ) {
+                // The polytope is flat: with rounding noise only one of
+                // its two coincident faces could survive the clipping.
+                return 0.0;
+            }
         }
         if ( !duplicate ) {
             planes.add(p);

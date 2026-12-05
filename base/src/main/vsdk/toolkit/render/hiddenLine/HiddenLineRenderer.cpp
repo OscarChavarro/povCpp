@@ -5,7 +5,6 @@
 #include "vsdk/toolkit/common/VSDK.h"
 #include "vsdk/toolkit/common/linealAlgebra/Matrix4x4d.h"
 #include "vsdk/toolkit/common/linealAlgebra/Vector3Dd.h"
-#include "vsdk/toolkit/common/linealAlgebra/Vector4Dd.h"
 #include "vsdk/toolkit/media/Calligraphic2DBuffer.h"
 #include "vsdk/toolkit/media/Calligraphic3DBuffer.h"
 #include "vsdk/toolkit/environment/geometry/Geometry.h"
@@ -22,9 +21,12 @@
 #include "vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/nodes/_PolyhedralBoundedSolidVertex.h"
 #include "vsdk/toolkit/environment/camera/Camera.h"
 #include "vsdk/toolkit/environment/scene/SimpleBody.h"
+#include "vsdk/toolkit/render/ClipSpaceLineProjector.h"
 #include "vsdk/toolkit/render/hiddenLine/HiddenLineRenderer.h"
+#include "vsdk/toolkit/render/hiddenLine/_AppelRenderGeneration.h"
 #include "java/lang/String.h"
 #include "java/lang/System.h"
+#include <pthread.h>
 
 int HiddenLineRenderer::debugEdgeIndex = -1;
 
@@ -33,13 +35,138 @@ namespace {
 /// `edgeIndex` of the free lines, which are not edges of any solid
 const int FREE_LINE_EDGE_INDEX = -2;
 
-void debugSplit(int edgeIndex, const java::String& message)
+void debugSplit(_AppelEdgeOutput* output, int debugEdge, int edgeIndex,
+                const java::String& message)
 {
-    if ( edgeIndex == HiddenLineRenderer::debugEdgeIndex ) {
-        java::System::out.println((java::String("[AppelSplit e") +
-            java::String::valueOf(edgeIndex) + "] " + message).c_str());
+    if ( edgeIndex == debugEdge ) {
+        java::String line = java::String("[AppelSplit e") +
+            java::String::valueOf(edgeIndex) + "] " + message;
+        if ( output != 0 && output->debugMessages != 0 ) {
+            output->debugMessages->add(line);
+        }
+        else {
+            java::System::out.println(line.c_str());
+        }
     }
 }
+
+/**
+Owners of the visibility-query caches of the solids
+(`PolyhedralBoundedSolid::beginVisibilityQueries`), which belong to the
+solids: a rendering that clears them (`endVisibilityQueries`) must not do it
+while another one is still querying the same solid. Each rendering takes all
+its solids before beginning their caches and gives them back after ending
+them; one that needs a solid taken by another rendering waits for it.
+*/
+class _AppelQueryCacheOwners {
+private:
+    class Entry {
+    public:
+        const PolyhedralBoundedSolid* solid;
+        const void* owner;
+
+        Entry() : solid(0), owner(0) {}
+        Entry(const PolyhedralBoundedSolid* solid, const void* owner)
+            : solid(solid), owner(owner) {}
+    };
+
+    static pthread_mutex_t mutex;
+    static pthread_cond_t released;
+    static java::ArrayList<Entry>* entries;
+
+    static long int find(const PolyhedralBoundedSolid* solid)
+    {
+        for ( long int i = 0; entries != 0 && i < entries->size(); i++ ) {
+            if ( entries->get(i).solid == solid ) {
+                return i;
+            }
+        }
+        return -1;
+    }
+
+    static bool isAnyTaken(
+        const java::ArrayList<PolyhedralBoundedSolid*>& solids,
+        const void* owner)
+    {
+        for ( long int i = 0; i < solids.size(); i++ ) {
+            long int index = find(solids.get(i));
+            if ( index >= 0 && entries->get(index).owner != owner ) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+public:
+    static void acquire(const java::ArrayList<PolyhedralBoundedSolid*>& solids,
+                        const void* owner)
+    {
+        pthread_mutex_lock(&mutex);
+        if ( entries == 0 ) {
+            entries = new java::ArrayList<Entry>();
+        }
+        while ( isAnyTaken(solids, owner) ) {
+            pthread_cond_wait(&released, &mutex);
+        }
+        for ( long int i = 0; i < solids.size(); i++ ) {
+            if ( find(solids.get(i)) < 0 ) {
+                entries->add(Entry(solids.get(i), owner));
+            }
+        }
+        pthread_mutex_unlock(&mutex);
+    }
+
+    static void release(const java::ArrayList<PolyhedralBoundedSolid*>& solids,
+                        const void* owner)
+    {
+        pthread_mutex_lock(&mutex);
+        for ( long int i = 0; i < solids.size(); i++ ) {
+            long int index = find(solids.get(i));
+            if ( index >= 0 && entries->get(index).owner == owner ) {
+                entries->remove(index);
+            }
+        }
+        pthread_cond_broadcast(&released);
+        pthread_mutex_unlock(&mutex);
+    }
+
+    static bool isTaken(const PolyhedralBoundedSolid* solid)
+    {
+        pthread_mutex_lock(&mutex);
+        bool taken = find(solid) >= 0;
+        pthread_mutex_unlock(&mutex);
+        return taken;
+    }
+};
+
+pthread_mutex_t _AppelQueryCacheOwners::mutex = PTHREAD_MUTEX_INITIALIZER;
+pthread_cond_t _AppelQueryCacheOwners::released = PTHREAD_COND_INITIALIZER;
+java::ArrayList<_AppelQueryCacheOwners::Entry>* _AppelQueryCacheOwners::entries = 0;
+
+/**
+Ends the visibility queries of a rendering when it goes out of scope, also
+when its processing throws.
+*/
+class _AppelVisibilityQueryScope {
+private:
+    java::ArrayList<PolyhedralBoundedSolid*>& querySolids;
+    const void* owner;
+
+    _AppelVisibilityQueryScope(const _AppelVisibilityQueryScope& other);
+    _AppelVisibilityQueryScope& operator=(const _AppelVisibilityQueryScope& other);
+
+public:
+    _AppelVisibilityQueryScope(java::ArrayList<PolyhedralBoundedSolid*>& querySolids,
+                               const void* owner)
+        : querySolids(querySolids), owner(owner)
+    {
+    }
+
+    ~_AppelVisibilityQueryScope()
+    {
+        HiddenLineRenderer::endVisibilityQueries(querySolids, owner);
+    }
+};
 
 java::String format5(double value)
 {
@@ -59,121 +186,20 @@ public:
     }
 };
 
-class AppelEdgeCache {
-public:
-    static const int HIDDEN_LINE = 0;
-    static const int VISIBLE_LINE = 1;
-    static const int CONTOUR_LINE = 2;
-
-    int edgeType;
-    bool onSequence;
-    Vector3Dd start;
-    Vector3Dd end;
-    Vector3Dd direction;
-    SimpleBody* ownerBody;
-    PolyhedralBoundedSolid* ownerSolid;
-    _PolyhedralBoundedSolidFace* visibleEdgeForContourLine;
-    SimpleBody* visibleEdgeBody;
-    _PolyhedralBoundedSolidFace* leftFace;
-    _PolyhedralBoundedSolidFace* rightFace;
-    int edgeIndex;
-
-    AppelEdgeCache()
-        : edgeType(VISIBLE_LINE),
-          onSequence(false),
-          start(),
-          end(),
-          direction(),
-          ownerBody(0),
-          ownerSolid(0),
-          visibleEdgeForContourLine(0),
-          visibleEdgeBody(0),
-          leftFace(0),
-          rightFace(0),
-          edgeIndex(-1)
-    {
-    }
-
-    void setStart(const Vector3Dd& s) { start = Vector3Dd(s); }
-    void setEnd(const Vector3Dd& e) { end = Vector3Dd(e); }
-};
-
-const double CLIP_PLANES[][4] = {
-    { 1.0, 0.0, 0.0, 1.0 },
-    { -1.0, 0.0, 0.0, 1.0 },
-    { 0.0, 1.0, 0.0, 1.0 },
-    { 0.0, -1.0, 0.0, 1.0 },
-    { 0.0, 0.0, 1.0, 1.0 },
-    { 0.0, 0.0, -1.0, 1.0 }
-};
-
-double evaluateClipPlane(const double plane[4], const Vector4Dd& point)
-{
-    return plane[0] * point.x() + plane[1] * point.y() +
-        plane[2] * point.z() + plane[3] * point.w();
-}
-
-Vector4Dd interpolate(const Vector4Dd& start, const Vector4Dd& end, double t)
-{
-    return start.multiply(1.0 - t).add(end.multiply(t));
-}
-
-bool clipLineToClipVolume(
-    const Vector4Dd& start,
-    const Vector4Dd& end,
-    Vector4Dd& outStart,
-    Vector4Dd& outEnd)
-{
-    outStart = start;
-    outEnd = end;
-
-    for (int i = 0; i < 6; ++i) {
-        double d0 = evaluateClipPlane(CLIP_PLANES[i], outStart);
-        double d1 = evaluateClipPlane(CLIP_PLANES[i], outEnd);
-
-        if (d0 < 0.0 && d1 < 0.0) {
-            return false;
-        }
-        if (d0 < 0.0 || d1 < 0.0) {
-            double denominator = d0 - d1;
-            if (std::abs(denominator) < VSDK::EPSILON) {
-                return false;
-            }
-            double t = d0 / denominator;
-            Vector4Dd intersection = interpolate(outStart, outEnd, t);
-            if (d0 < 0.0) {
-                outStart = intersection;
-            }
-            else {
-                outEnd = intersection;
-            }
-        }
-    }
-    return true;
-}
-
+/**
+Projects a segment to the normalized device coordinates of the camera and
+adds the part of it inside the view volume to a line set.
+*/
 void addProjectedLine(
     Calligraphic2DBuffer* lineSet,
     const Vector3Dd& point0,
     const Vector3Dd& point1,
-    const Camera* camera)
+    const ClipSpaceLineProjector* projector)
 {
-    if (lineSet == 0 || camera == 0) {
+    if (lineSet == 0 || projector == 0) {
         return;
     }
-
-    Matrix4x4d projection = camera->calculateProjectionMatrix();
-    Vector4Dd clip0 = projection.multiply(Vector4Dd(point0));
-    Vector4Dd clip1 = projection.multiply(Vector4Dd(point1));
-    Vector4Dd clipped0(0.0, 0.0, 0.0, 1.0);
-    Vector4Dd clipped1(0.0, 0.0, 0.0, 1.0);
-    if (!clipLineToClipVolume(clip0, clip1, clipped0, clipped1)) {
-        return;
-    }
-
-    Vector4Dd ndc0 = clipped0.dividedByW();
-    Vector4Dd ndc1 = clipped1.dividedByW();
-    lineSet->add2DLine(ndc0.x(), ndc0.y(), ndc1.x(), ndc1.y());
+    projector->addSegment(lineSet, point0, point1);
 }
 
 Vector3Dd transformToWorld(SimpleBody* body, const Vector3Dd& localPoint)
@@ -234,19 +260,8 @@ InfinitePlane* getWorldContainingPlane(
     Vector3Dd localNormal = localPlane->getNormal();
     delete localPlane;
 
-    Vector3Dd worldNormal;
-    if (body == 0) {
-        worldNormal = localNormal;
-    }
-    else {
-        Vector3Dd scale = body->getScale();
-        Vector3Dd scaledNormal(
-            std::abs(scale.x()) > VSDK::EPSILON ? localNormal.x() / scale.x() : 0.0,
-            std::abs(scale.y()) > VSDK::EPSILON ? localNormal.y() / scale.y() : 0.0,
-            std::abs(scale.z()) > VSDK::EPSILON ? localNormal.z() / scale.z() : 0.0);
-        worldNormal = body->getRotation().withoutTranslation().transformDirection(
-            scaledNormal).normalized();
-    }
+    Vector3Dd worldNormal = body == 0 ?
+        localNormal : body->transformNormalToWorld(localNormal);
 
     if (worldNormal.length() <= VSDK::EPSILON) {
         return 0;
@@ -312,8 +327,8 @@ void buildCache(
     java::ArrayList<HiddenLineQuerySolid>& solids,
     SimpleBody* body,
     PolyhedralBoundedSolid* solid,
-    java::ArrayList<AppelEdgeCache*>& cache,
-    java::ArrayList<AppelEdgeCache*>& contourCache,
+    java::ArrayList<_AppelEdgeCache*>& cache,
+    java::ArrayList<_AppelEdgeCache*>& contourCache,
     const Camera* camera,
     bool ownsSolid)
 {
@@ -356,8 +371,8 @@ void buildCache(
 
         // On the heap, as the references of the Java version: contourCache
         // keeps pointers to them while cache grows.
-        cache.add(new AppelEdgeCache());
-        AppelEdgeCache& materialLine = *cache.get(cache.size() - 1);
+        cache.add(new _AppelEdgeCache());
+        _AppelEdgeCache& materialLine = *cache.get(cache.size() - 1);
         materialLine.setStart(startPosition);
         materialLine.setEnd(endPosition);
         materialLine.direction = endPosition.subtract(startPosition);
@@ -366,20 +381,21 @@ void buildCache(
         materialLine.leftFace = face1;
         materialLine.rightFace = face2;
         materialLine.edgeIndex = static_cast<int>(i);
+        materialLine.ordinal = static_cast<int>(cache.size() - 1);
         materialLine.onSequence = hasPrevEnd &&
             prevEnd.subtract(startPosition).length() < VSDK::EPSILON;
 
         if (!f1 && !f2) {
-            materialLine.edgeType = AppelEdgeCache::HIDDEN_LINE;
+            materialLine.edgeType = _AppelEdgeCache::HIDDEN_LINE;
         }
         else if ((f1 && !f2) || (!f1 && f2)) {
-            materialLine.edgeType = AppelEdgeCache::CONTOUR_LINE;
+            materialLine.edgeType = _AppelEdgeCache::CONTOUR_LINE;
             materialLine.visibleEdgeForContourLine = f1 ? face1 : face2;
             materialLine.visibleEdgeBody = body;
             contourCache.add(&materialLine);
         }
         else {
-            materialLine.edgeType = AppelEdgeCache::VISIBLE_LINE;
+            materialLine.edgeType = _AppelEdgeCache::VISIBLE_LINE;
         }
 
         prevEnd = Vector3Dd::copyOf(endPosition);
@@ -394,16 +410,14 @@ int computeMidpointQuantitativeInvisibility(
 {
     int qi = 0;
     for (long int i = 0; i < solids.size(); ++i) {
-        HiddenLineQuerySolid& querySolid = solids.get(i);
-        if (querySolid.body == 0 || querySolid.solid == 0) {
+        // As Java, through the body: its own world to object transform
+        // (and the quantitative invisibility of its own geometry)
+        SimpleBody* body = solids.get(i).body;
+        if (body == 0) {
             continue;
         }
-        Vector3Dd localEye =
-            transformToLocal(querySolid.body, camera->getPosition());
-        Vector3Dd localPoint =
-            transformToLocal(querySolid.body, midpoint);
-        qi += querySolid.solid->computeQuantitativeInvisibility(
-            localEye, localPoint);
+        qi += body->computeQuantitativeInvisibility(
+            camera->getPosition(), midpoint);
     }
     return qi;
 }
@@ -413,7 +427,7 @@ bool isUnitInterval(double t)
     return t >= VSDK::EPSILON && t <= 1.0 - VSDK::EPSILON;
 }
 
-HiddenLineRenderer::AppelEdgeDump* createEdgeDump(const AppelEdgeCache& edge)
+HiddenLineRenderer::AppelEdgeDump* createEdgeDump(const _AppelEdgeCache& edge)
 {
     HiddenLineRenderer::AppelEdgeDump* dump =
         new HiddenLineRenderer::AppelEdgeDump();
@@ -437,34 +451,42 @@ the sweeping plane "SP1" of the edge (the triangle `sp1a`, `sp1b`,
 change at those points.
 */
 void addContourCrossings(
-    AppelEdgeCache& inEdge,
+    _AppelEdgeCache& inEdge,
     const Vector3Dd& sp1a,
     const Vector3Dd& sp1b,
     const Vector3Dd& sp1c,
     const Camera* inCamera,
-    java::ArrayList<AppelEdgeCache*>& contourCache,
-    java::ArrayList<AppelEdgeSegment>& segments)
+    java::ArrayList<_AppelEdgeCache*>& contourCache,
+    java::ArrayList<AppelEdgeSegment>& segments,
+    int debugEdge,
+    _AppelEdgeOutput* output)
 {
     Vector3Dd sp2c = inCamera->getPosition();
 
     for (long int i = 0; i < contourCache.size(); ++i) {
-        AppelEdgeCache* cl = contourCache.get(i);
+        _AppelEdgeCache* cl = contourCache.get(i);
         if (cl == 0 || cl == &inEdge) {
             continue;
         }
 
         // As Java, `withDirection` keeps the contour direction unnormalized
         // (the constructors normalize it), so `t0` is the contour length
+        // The contour is extended by a tolerance at both ends: a contour
+        // that crosses the edge in the image at one of its vertices (where
+        // it meets the next contour) must still split the edge, and neither
+        // of the two contours would if they were shortened. A split at an end
+        // of the edge, as from a contour that shares a vertex with it, is
+        // dropped by isUnitInterval.
         Ray ray = Ray()
-            .withOrigin(cl->start.add(cl->direction.multiply(3 * VSDK::EPSILON)))
+            .withOrigin(cl->start.subtract(cl->direction.multiply(3 * VSDK::EPSILON)))
             .withDirection(cl->direction);
-        double t0 = ray.getDirection().length() - 6 * VSDK::EPSILON;
+        double t0 = ray.getDirection().length() + 6 * VSDK::EPSILON;
         ray = ray.withDirection(ray.getDirection().normalized());
         Intersection* hit = Triangle::doIntersectionWithTriangle(
             ray, sp1a, sp1b, sp1c);
-        if (inEdge.edgeIndex == HiddenLineRenderer::debugEdgeIndex &&
-            hit != 0) {
-            debugSplit(inEdge.edgeIndex, java::String("contour cl.edgeIndex=") +
+        if (inEdge.edgeIndex == debugEdge && hit != 0) {
+            debugSplit(output, debugEdge, inEdge.edgeIndex,
+                java::String("contour cl.edgeIndex=") +
                 java::String::valueOf(cl->edgeIndex) + " sweepHit t=" +
                 format5(hit->t) + " t0=" + format5(t0) + " accepted=" +
                 (hit->t < t0 ? "true" : "false"));
@@ -474,7 +496,8 @@ void addContourCrossings(
             Ray edgeRay(inEdge.start, inEdge.direction.normalized());
             Ray* planeHit = plane.doIntersectionFirstHit(edgeRay);
             if (planeHit == 0) {
-                debugSplit(inEdge.edgeIndex, java::String("  cl=") +
+                debugSplit(output, debugEdge, inEdge.edgeIndex,
+                    java::String("  cl=") +
                     java::String::valueOf(cl->edgeIndex) +
                     " DISCARDED: edge/SP2 plane intersection null");
             }
@@ -482,13 +505,15 @@ void addContourCrossings(
                 AppelEdgeSegment segment;
                 segment.lineParameter = planeHit->getT() / inEdge.direction.length();
                 if (!isUnitInterval(segment.lineParameter)) {
-                    debugSplit(inEdge.edgeIndex, java::String("  cl=") +
+                    debugSplit(output, debugEdge, inEdge.edgeIndex,
+                        java::String("  cl=") +
                         java::String::valueOf(cl->edgeIndex) +
                         " DISCARDED: split t=" + format5(segment.lineParameter) +
                         " outside unit interval");
                 }
                 else {
-                    debugSplit(inEdge.edgeIndex, java::String("  cl=") +
+                    debugSplit(output, debugEdge, inEdge.edgeIndex,
+                        java::String("  cl=") +
                         java::String::valueOf(cl->edgeIndex) +
                         " ADDED split t=" + format5(segment.lineParameter));
                     segments.add(segment);
@@ -554,7 +579,7 @@ its body in `solids`.)
 */
 void addSolidPiercings(
     java::ArrayList<HiddenLineQuerySolid>& solids,
-    AppelEdgeCache& inLine,
+    _AppelEdgeCache& inLine,
     java::ArrayList<AppelEdgeSegment>& segments)
 {
     long int i;
@@ -611,11 +636,13 @@ classified by the quantitative invisibility of its midpoint.
 */
 void processFreeLineToBeDrawn(
     java::ArrayList<HiddenLineQuerySolid>& solids,
-    AppelEdgeCache& inLine,
+    _AppelEdgeCache& inLine,
     const Camera* inCamera,
+    const ClipSpaceLineProjector* projector,
     Calligraphic2DBuffer* outVisibleLineSet,
     Calligraphic2DBuffer* outHiddenLineSet,
-    java::ArrayList<AppelEdgeCache*>& contourCache)
+    java::ArrayList<_AppelEdgeCache*>& contourCache,
+    int debugEdge)
 {
     if ( inLine.direction.length() < VSDK::EPSILON ) {
         return;
@@ -624,7 +651,8 @@ void processFreeLineToBeDrawn(
     java::ArrayList<AppelEdgeSegment> segments;
     segments.add(AppelEdgeSegment());
     addContourCrossings(inLine, inLine.start, inLine.end,
-        inCamera->getPosition(), inCamera, contourCache, segments);
+        inCamera->getPosition(), inCamera, contourCache, segments,
+        debugEdge, 0);
     addSolidPiercings(solids, inLine, segments);
     AppelEdgeSegment endSegment;
     endSegment.lineParameter = 1.0;
@@ -641,23 +669,26 @@ void processFreeLineToBeDrawn(
 
         if ( computeMidpointQuantitativeInvisibility(solids, inCamera,
                  posx) == 0 ) {
-            addProjectedLine(outVisibleLineSet, pos1, pos2, inCamera);
+            addProjectedLine(outVisibleLineSet, pos1, pos2, projector);
         }
         else {
-            addProjectedLine(outHiddenLineSet, pos1, pos2, inCamera);
+            addProjectedLine(outHiddenLineSet, pos1, pos2, projector);
         }
     }
 }
 
 void processLineToBeDrawn(
     java::ArrayList<HiddenLineQuerySolid>& solids,
-    AppelEdgeCache& inEdge,
+    _AppelEdgeCache& inEdge,
     const Camera* inCamera,
+    const ClipSpaceLineProjector* projector,
     Calligraphic2DBuffer* outVisibleContourLineSet,
     Calligraphic2DBuffer* outVisibleNonContourLineSet,
     Calligraphic2DBuffer* outHiddenLineSet,
-    java::ArrayList<AppelEdgeCache*>& contourCache,
-    HiddenLineRenderer::AppelEdgeDump* edgeDump)
+    java::ArrayList<_AppelEdgeCache*>& contourCache,
+    HiddenLineRenderer::AppelEdgeDump* edgeDump,
+    int debugEdge,
+    _AppelEdgeOutput* output)
 {
     //- 1. Compute the sweep plane triangle ---------------------------
     // Defines plane "SP1" on figure [APPE1967].5.
@@ -669,7 +700,7 @@ void processLineToBeDrawn(
     java::ArrayList<AppelEdgeSegment> segments;
     segments.add(AppelEdgeSegment());
     addContourCrossings(inEdge, sp1a, sp1b, sp1c, inCamera, contourCache,
-        segments);
+        segments, debugEdge, output);
     AppelEdgeSegment endSegment;
     endSegment.lineParameter = 1.0;
     segments.add(endSegment);
@@ -689,15 +720,15 @@ void processLineToBeDrawn(
             computeMidpointQuantitativeInvisibility(solids, inCamera, midpoint);
 
         if (midpointQi == 0) {
-            if (inEdge.edgeType == AppelEdgeCache::CONTOUR_LINE) {
-                addProjectedLine(outVisibleContourLineSet, pos1, pos2, inCamera);
+            if (inEdge.edgeType == _AppelEdgeCache::CONTOUR_LINE) {
+                addProjectedLine(outVisibleContourLineSet, pos1, pos2, projector);
             }
             else {
-                addProjectedLine(outVisibleNonContourLineSet, pos1, pos2, inCamera);
+                addProjectedLine(outVisibleNonContourLineSet, pos1, pos2, projector);
             }
         }
         else {
-            addProjectedLine(outHiddenLineSet, pos1, pos2, inCamera);
+            addProjectedLine(outHiddenLineSet, pos1, pos2, projector);
         }
 
         if (edgeDump != 0) {
@@ -710,37 +741,6 @@ void processLineToBeDrawn(
             segmentDump.midpointQuantitativeInvisibility = midpointQi;
             segmentDump.classification = midpointQi == 0 ? "visible" : "hidden";
             edgeDump->segments.add(segmentDump);
-        }
-    }
-}
-
-void processFreeLineSets(
-    java::ArrayList<HiddenLineQuerySolid>& solids,
-    const Camera* inCamera,
-    java::ArrayList<AppelEdgeCache*>& contourCache,
-    const java::ArrayList<Calligraphic3DBuffer*>& inFreeLineSets,
-    java::ArrayList<Calligraphic2DBuffer*>& outVisibleFreeLineSets,
-    java::ArrayList<Calligraphic2DBuffer*>& outHiddenFreeLineSets)
-{
-    long int i;
-    int j;
-
-    for ( i = 0; i < inFreeLineSets.size(); i++ ) {
-        Calligraphic3DBuffer* lines = inFreeLineSets.get(i);
-        for ( j = 0; j < lines->getNumLines(); j++ ) {
-            Vector3Dd end0;
-            Vector3Dd end1;
-            lines->get3DLine(j, end0, end1);
-            AppelEdgeCache freeLine;
-            freeLine.setStart(end0);
-            freeLine.setEnd(end1);
-            freeLine.direction = freeLine.end.subtract(freeLine.start);
-            freeLine.edgeType = AppelEdgeCache::VISIBLE_LINE;
-            // Not an edge of a solid (nor selectable by debugEdgeIndex)
-            freeLine.edgeIndex = FREE_LINE_EDGE_INDEX;
-            processFreeLineToBeDrawn(solids, freeLine, inCamera,
-                outVisibleFreeLineSets.get(i), outHiddenFreeLineSets.get(i),
-                contourCache);
         }
     }
 }
@@ -802,9 +802,9 @@ int HiddenLineRenderer::isFaceVisibleFromCamera(
 java::String HiddenLineRenderer::edgeTypeName(int edgeType)
 {
     switch ( edgeType ) {
-      case AppelEdgeCache::HIDDEN_LINE: return "hidden";
-      case AppelEdgeCache::CONTOUR_LINE: return "contour";
-      case AppelEdgeCache::VISIBLE_LINE: return "visible";
+      case _AppelEdgeCache::HIDDEN_LINE: return "hidden";
+      case _AppelEdgeCache::CONTOUR_LINE: return "contour";
+      case _AppelEdgeCache::VISIBLE_LINE: return "visible";
       default: return "unknown";
     }
 }
@@ -884,9 +884,63 @@ void HiddenLineRenderer::runAppelAlgorithm(
         return;
     }
 
-    java::ArrayList<HiddenLineQuerySolid> querySolids;
-    java::ArrayList<AppelEdgeCache*> cache;
-    java::ArrayList<AppelEdgeCache*> contourCache;
+    // Declared before the scope of the queries: its solids are deleted
+    // after their queries end
+    _AppelRenderGeneration generation;
+    prepareGeneration(inSimpleBodyArray, inCamera, collectDiagnostics,
+        generation);
+    _AppelEdgeOutput output(outVisibleContourLineSet,
+        outVisibleNonContourLineSet, outHiddenLineSet);
+    output.edgeDumps = collectDiagnostics ? &outDump.edges : 0;
+
+    java::ArrayList<PolyhedralBoundedSolid*> querySolids;
+    beginVisibilityQueries(generation, &generation, querySolids);
+    _AppelVisibilityQueryScope queries(querySolids, &generation);
+
+    processEdgeRange(generation, 0, static_cast<int>(generation.cache.size()),
+        output);
+    if ( inFreeLineSets != 0 ) {
+        processFreeLineSets(generation, *inFreeLineSets,
+            *outVisibleFreeLineSets, *outHiddenFreeLineSets);
+    }
+}
+
+_AppelRenderGeneration::_AppelRenderGeneration()
+    : solids(),
+      cache(),
+      contourCache(),
+      camera(0),
+      projector(0),
+      collectDiagnostics(false),
+      debugEdgeIndex(-1),
+      onlyPolyhedralBoundedSolids(true)
+{
+}
+
+_AppelRenderGeneration::~_AppelRenderGeneration()
+{
+    for (long int i = 0; i < solids.size(); ++i) {
+        if (solids.get(i).ownsSolid) {
+            delete solids.get(i).solid;
+            solids.get(i).solid = 0;
+        }
+    }
+    for (long int i = 0; i < cache.size(); ++i) {
+        delete cache.get(i);
+    }
+    delete projector;
+}
+
+void HiddenLineRenderer::prepareGeneration(
+    java::ArrayList<SimpleBody*>& inSimpleBodyArray,
+    const Camera* inCamera,
+    bool collectDiagnostics,
+    _AppelRenderGeneration& outGeneration)
+{
+    outGeneration.camera = inCamera;
+    outGeneration.collectDiagnostics = collectDiagnostics;
+    outGeneration.debugEdgeIndex = debugEdgeIndex;
+    outGeneration.onlyPolyhedralBoundedSolids = true;
 
     for (long int i = 0; i < inSimpleBodyArray.size(); ++i) {
         SimpleBody* body = inSimpleBodyArray.get(i);
@@ -904,57 +958,124 @@ void HiddenLineRenderer::runAppelAlgorithm(
         }
 
         bool ownsSolid = static_cast<Geometry*>(solid) != body->getGeometry();
+        if (ownsSolid) {
+            outGeneration.onlyPolyhedralBoundedSolids = false;
+        }
         buildCache(
-            querySolids,
+            outGeneration.solids,
             body,
             solid,
-            cache,
-            contourCache,
+            outGeneration.cache,
+            outGeneration.contourCache,
             inCamera,
             ownsSolid);
     }
+    outGeneration.projector = new ClipSpaceLineProjector(inCamera);
+}
 
-    for (long int i = 0; i < querySolids.size(); ++i) {
-        if (querySolids.get(i).solid != 0) {
-            querySolids.get(i).solid->beginVisibilityQueries();
+void HiddenLineRenderer::beginVisibilityQueries(
+    _AppelRenderGeneration& generation,
+    const void* owner,
+    java::ArrayList<PolyhedralBoundedSolid*>& outQuerySolids)
+{
+    for (long int i = 0; i < generation.solids.size(); ++i) {
+        PolyhedralBoundedSolid* solid = generation.solids.get(i).solid;
+        bool seen = false;
+        for (long int j = 0; j < outQuerySolids.size() && !seen; ++j) {
+            seen = outQuerySolids.get(j) == solid;
+        }
+        if (solid != 0 && !seen) {
+            outQuerySolids.add(solid);
         }
     }
+    _AppelQueryCacheOwners::acquire(outQuerySolids, owner);
+    try {
+        for (long int i = 0; i < outQuerySolids.size(); ++i) {
+            outQuerySolids.get(i)->beginVisibilityQueries();
+        }
+    }
+    catch (...) {
+        endVisibilityQueries(outQuerySolids, owner);
+        outQuerySolids.clear();
+        throw;
+    }
+}
 
-    for (long int i = 0; i < cache.size(); ++i) {
-        AppelEdgeCache& edge = *cache.get(i);
+void HiddenLineRenderer::endVisibilityQueries(
+    java::ArrayList<PolyhedralBoundedSolid*>& querySolids,
+    const void* owner)
+{
+    for (long int i = 0; i < querySolids.size(); ++i) {
+        querySolids.get(i)->endVisibilityQueries();
+    }
+    _AppelQueryCacheOwners::release(querySolids, owner);
+}
+
+bool HiddenLineRenderer::isQueryingSolid(const PolyhedralBoundedSolid* solid)
+{
+    return _AppelQueryCacheOwners::isTaken(solid);
+}
+
+void HiddenLineRenderer::processEdgeRange(
+    _AppelRenderGeneration& generation,
+    int firstEdge,
+    int endEdge,
+    _AppelEdgeOutput& output)
+{
+    for (int i = firstEdge; i < endEdge; ++i) {
+        _AppelEdgeCache& edge = *generation.cache.get(i);
         AppelEdgeDump* edgeDump =
-            collectDiagnostics ? createEdgeDump(edge) : 0;
+            generation.collectDiagnostics ? createEdgeDump(edge) : 0;
+        // Every cached edge is resolved through the quantitative
+        // invisibility test, hidden ones included (see Java)
         switch (edge.edgeType) {
-          case AppelEdgeCache::HIDDEN_LINE:
-          case AppelEdgeCache::CONTOUR_LINE:
-          case AppelEdgeCache::VISIBLE_LINE:
-            processLineToBeDrawn(querySolids, edge, inCamera,
-                outVisibleContourLineSet, outVisibleNonContourLineSet,
-                outHiddenLineSet, contourCache, edgeDump);
+          case _AppelEdgeCache::HIDDEN_LINE:
+          case _AppelEdgeCache::CONTOUR_LINE:
+          case _AppelEdgeCache::VISIBLE_LINE:
+            processLineToBeDrawn(generation.solids, edge, generation.camera,
+                generation.projector, output.visibleContourLines,
+                output.visibleNonContourLines, output.hiddenLines,
+                generation.contourCache, edgeDump,
+                generation.debugEdgeIndex, &output);
             break;
           default:
             break;
         }
         if (edgeDump != 0) {
-            outDump.edges.add(*edgeDump);
+            if (output.edgeDumps != 0) {
+                output.edgeDumps->add(*edgeDump);
+            }
             delete edgeDump;
         }
     }
-    if ( inFreeLineSets != 0 ) {
-        processFreeLineSets(querySolids, inCamera, contourCache,
-            *inFreeLineSets, *outVisibleFreeLineSets, *outHiddenFreeLineSets);
-    }
+}
 
-    for (long int i = 0; i < querySolids.size(); ++i) {
-        if (querySolids.get(i).solid != 0) {
-            querySolids.get(i).solid->endVisibilityQueries();
+void HiddenLineRenderer::processFreeLineSets(
+    _AppelRenderGeneration& generation,
+    const java::ArrayList<Calligraphic3DBuffer*>& inFreeLineSets,
+    java::ArrayList<Calligraphic2DBuffer*>& outVisibleFreeLineSets,
+    java::ArrayList<Calligraphic2DBuffer*>& outHiddenFreeLineSets)
+{
+    long int i;
+    int j;
+
+    for ( i = 0; i < inFreeLineSets.size(); i++ ) {
+        Calligraphic3DBuffer* lines = inFreeLineSets.get(i);
+        for ( j = 0; j < lines->getNumLines(); j++ ) {
+            Vector3Dd end0;
+            Vector3Dd end1;
+            lines->get3DLine(j, end0, end1);
+            _AppelEdgeCache freeLine;
+            freeLine.setStart(end0);
+            freeLine.setEnd(end1);
+            freeLine.direction = freeLine.end.subtract(freeLine.start);
+            freeLine.edgeType = _AppelEdgeCache::VISIBLE_LINE;
+            // Not an edge of a solid (nor selectable by debugEdgeIndex)
+            freeLine.edgeIndex = FREE_LINE_EDGE_INDEX;
+            processFreeLineToBeDrawn(generation.solids, freeLine,
+                generation.camera, generation.projector,
+                outVisibleFreeLineSets.get(i), outHiddenFreeLineSets.get(i),
+                generation.contourCache, generation.debugEdgeIndex);
         }
-        if (querySolids.get(i).ownsSolid) {
-            delete querySolids.get(i).solid;
-            querySolids.get(i).solid = 0;
-        }
-    }
-    for (long int i = 0; i < cache.size(); ++i) {
-        delete cache.get(i);
     }
 }

@@ -45,6 +45,8 @@ public:
     java::ArrayList< java::ArrayList<int> > glCmdVertIndexStrip;
     java::ArrayList< java::ArrayList<float> > glCmdTexCoordsFan;
     java::ArrayList< java::ArrayList<int> > glCmdVertIndexFan;
+    /// One entry per OpenGL command, in the order of the file: true for a strip, false for a fan
+    java::ArrayList<bool> glCmdIsStrip;
     java::ArrayList<float> texCoords;
     java::ArrayList< java::ArrayList<int> > triangles;
 
@@ -81,6 +83,8 @@ public:
 
     void returnStartEndAnim(short inIndex, short outStartEnd[2]);
     void returnStartEndAnim(const java::String& inNameAnim, short outStartEnd[2]);
+    /// The name of an animation, clamped to the existing ones; empty without frame names
+    java::String getAnimationName(short index);
 
     static const float anorms[162][3];
 };

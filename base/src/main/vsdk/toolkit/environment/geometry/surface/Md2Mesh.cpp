@@ -71,6 +71,28 @@ void Md2Mesh::returnStartEndAnim(const java::String& inNameAnim, short outStartE
     }
 }
 
+java::String Md2Mesh::getAnimationName(short index)
+{
+    if (frameNames.isEmpty()) {
+        return "";
+    }
+    if (aniInfos.isEmpty()) {
+        fillAniInfo();
+    }
+    if (aniInfos.isEmpty()) {
+        return "";
+    }
+
+    int safeIndex = index;
+    if (safeIndex < 0) {
+        safeIndex = 0;
+    }
+    if (safeIndex >= (int)aniInfos.size()) {
+        safeIndex = (int)aniInfos.size() - 1;
+    }
+    return aniInfos.get(safeIndex).name;
+}
+
 _AnimationInfo* Md2Mesh::getAniInfo(const java::String& nameAnim)
 {
     java::String needle = nameAnim;

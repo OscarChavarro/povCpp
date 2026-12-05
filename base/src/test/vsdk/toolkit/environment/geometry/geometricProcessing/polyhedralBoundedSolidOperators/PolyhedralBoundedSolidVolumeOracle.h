@@ -72,7 +72,8 @@ public:
     /**
     Volume of the convex polytope { x : n_k.x <= d_k }: each plane is
     clipped against all others (Sutherland-Hodgman) and the face areas are
-    accumulated with the divergence theorem. Duplicate planes are merged.
+    accumulated with the divergence theorem. Duplicate planes are merged, and
+    two opposite half spaces with the same plane give no volume.
     */
     static double convexVolume(const java::ArrayList<OracleHalfSpace>& input);
 

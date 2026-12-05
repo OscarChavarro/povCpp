@@ -31,9 +31,9 @@ FileLocator::locate(const char *filename) const
     delete candidate;
 
     for (long int i = 0; i < searchPaths.size(); i++) {
-        char pathname[512];
-        snprintf(pathname, sizeof(pathname), "%s/%s", searchPaths.get(i).c_str(), filename);
-        candidate = new java::File(pathname);
+        // Without a limit to the length of the path
+        const java::String pathname = searchPaths.get(i) + "/" + filename;
+        candidate = new java::File(pathname.c_str());
         if (candidate->canRead()) {
             return candidate;
         }

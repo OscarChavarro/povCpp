@@ -217,8 +217,7 @@ TEST(CsgKurlanderBowlFirstStarRegressionTest, BowlMinusFirstStarConnectClosesAll
 
     // Assert
     ASSERT_NE((PolyhedralBoundedSolid*)0, result);
-    EXPECT_EQ(0, _PolyhedralBoundedSolidSetNullEdgesConnector::getLastLooseACount());
-    EXPECT_EQ(0, _PolyhedralBoundedSolidSetNullEdgesConnector::getLastLooseBCount());
+    EXPECT_EQ(0, _PolyhedralBoundedSolidSetNullEdgesConnector::getLastLooseEndCount());
     delete result;
 }
 

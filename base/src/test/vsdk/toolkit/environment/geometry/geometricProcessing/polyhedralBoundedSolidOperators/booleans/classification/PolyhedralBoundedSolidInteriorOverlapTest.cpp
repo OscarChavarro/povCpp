@@ -13,8 +13,7 @@
 
 /*
 "Do the interiors of A and B overlap?" (plan-stage11 Phase D). The
-preflights of the set operator and the "result cannot be empty" guard of
-`setOp` rest on this decision. It used to be taken by sampling: 27 probes
+"result cannot be empty" guard of `setOp` rests on this decision. It used to be taken by sampling: 27 probes
 in the common bounding box and then a grid built from the vertex
 coordinates. A thin overlap that falls between the samples was missed, and
 more easily when the pair is not aligned with the axes.

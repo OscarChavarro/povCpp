@@ -2,7 +2,7 @@
 #define __WRITER_GTS__
 
 #include "java/io/OutputStream.h"
-#include "vsdk/toolkit/io/PersistenceElement.h"
+#include "vsdk/toolkit/io/FilePersistenceElement.h"
 
 class SimpleScene;
 class TriangleMesh;
@@ -11,7 +11,7 @@ class TriangleMesh;
 Writes the triangle meshes of a scene (including the internal meshes of
 functional explicit surfaces) to a GTS stream.
 */
-class WriterGts : public PersistenceElement {
+class WriterGts : public FilePersistenceElement {
 public:
     static void exportEnvironment(java::OutputStream& outputStream,
                                   SimpleScene* scene);

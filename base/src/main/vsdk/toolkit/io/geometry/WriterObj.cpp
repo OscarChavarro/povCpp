@@ -1,9 +1,5 @@
-#include <cmath>
-
 #include "java/lang/Double.h"
 #include "java/util/ArrayList.txx"
-#include "vsdk/toolkit/common/linealAlgebra/Matrix4x4d.h"
-#include "vsdk/toolkit/common/linealAlgebra/Vector3Dd.h"
 #include "vsdk/toolkit/environment/scene/SimpleBody.h"
 #include "vsdk/toolkit/environment/scene/SimpleScene.h"
 #include "vsdk/toolkit/io/geometry/WriterCommon.h"
@@ -13,7 +9,7 @@ namespace {
 
 void line(java::OutputStream& os, const java::String& text)
 {
-    PersistenceElement::writeAsciiLine(os, text.c_str());
+    FilePersistenceElement::writeAsciiLine(os, text.c_str());
 }
 
 java::String d(double value)
@@ -21,75 +17,79 @@ java::String d(double value)
     return java::Double::toString(value);
 }
 
-long long exportMesh(java::OutputStream& os, TriangleMesh* mesh,
-                     long long offset)
+/**
+The coordinates of the i-th vector of the array, rotated to Y up (0 - y
+writes a 0 as 0.0, not -0.0).
+*/
+java::String yUp(const java::ArrayList<double>& vectors, int i)
 {
-    int nv = mesh->getNumVertices();
-    int nt = mesh->getNumTriangles();
-    java::ArrayList<double>& vp = mesh->getVertexPositions();
-    java::ArrayList<double>& vn = mesh->getVertexNormals();
-    java::ArrayList<double>& vuv = mesh->getVertexUvs();
-    bool withNormals = vn.size() > 0;
-    bool withUvs = vuv.size() > 0;
+    return d(vectors.get(3*i)) + " " + d(vectors.get(3*i+2)) + " " +
+        d(0.0 - vectors.get(3*i+1));
+}
+
+/**
+A corner of a face: the number of its vertex, followed by the same number
+for its texture coordinates (`n/n`), its normal (`n//n`) or both (`n/n/n`),
+as the mesh has them.
+*/
+java::String corner(long number, bool withUvs, bool withNormals)
+{
+    java::String n = java::String::valueOf(number);
+    if ( withNormals ) {
+        return n + "/" + (withUvs ? n : java::String("")) + "/" + n;
+    }
+    return withUvs ? n + "/" + n : n;
+}
+
+/**
+Writes the vertices of the mesh and its object, whose vertex numbers start
+after `verticesBefore`.
+*/
+void exportMesh(java::OutputStream& out, TriangleMesh* mesh,
+                long verticesBefore)
+{
+    int numVertices = mesh->getNumVertices();
+    int numTriangles = mesh->getNumTriangles();
+    java::ArrayList<double>& positions = mesh->getVertexPositions();
+    java::ArrayList<double>& normals = mesh->getVertexNormals();
+    java::ArrayList<double>& uvs = mesh->getVertexUvs();
+    java::ArrayList<int>& triangles = mesh->getTriangleIndexes();
+    // As Java's null arrays
+    bool withNormals = normals.size() > 0;
+    bool withUvs = uvs.size() > 0;
     int i;
-    Vector3Dd p;
-    Vector3Dd n;
-    Matrix4x4d R;
 
-    R = R.axisRotation(-M_PI / 2.0, Vector3Dd(1, 0, 0));
-
-    //-----------------------------------------------------------------
-    line(os, java::String("# ") + java::String::valueOf(nv) +
+    line(out, java::String("# ") + java::String::valueOf(numVertices) +
          " vertex positions");
-    for ( i = 0; i < nv; i++ ) {
-        p = R.multiply(Vector3Dd(vp.get(3*i), vp.get(3*i+1), vp.get(3*i+2)));
-        line(os, java::String("v ") + d(p.x()) + " " + d(p.y()) + " " +
-             d(p.z()));
+    for ( i = 0; i < numVertices; i++ ) {
+        line(out, java::String("v ") + yUp(positions, i));
     }
 
-    //-----------------------------------------------------------------
-    line(os, java::String("# ") + java::String::valueOf(nv) +
+    line(out, java::String("# ") + java::String::valueOf(numVertices) +
          " vertex texture coordinates");
-    for ( i = 0; i < nv && withUvs; i++ ) {
-        line(os, java::String("vt ") + d(vuv.get(2*i)) + " " + d(vuv.get(2*i+1)));
+    for ( i = 0; i < numVertices && withUvs; i++ ) {
+        line(out, java::String("vt ") + d(uvs.get(2*i)) + " " +
+             d(uvs.get(2*i+1)));
     }
 
-    //-----------------------------------------------------------------
-    line(os, java::String("# ") + java::String::valueOf(nv) +
+    line(out, java::String("# ") + java::String::valueOf(numVertices) +
          " vertex normals");
-    for ( i = 0; i < nv && withNormals; i++ ) {
-        n = R.multiply(Vector3Dd(vn.get(3*i), vn.get(3*i+1), vn.get(3*i+2)));
-        line(os, java::String("vn ") + d(n.x()) + " " + d(n.y()) + " " +
-             d(n.z()));
+    for ( i = 0; i < numVertices && withNormals; i++ ) {
+        line(out, java::String("vn ") + yUp(normals, i));
     }
 
-    //-----------------------------------------------------------------
-    java::ArrayList<int>& t = mesh->getTriangleIndexes();
-
-    line(os, java::String("# ") + java::String::valueOf(nt) + " triangles");
-    long long n0;
-    long long n1;
-    long long n2;
-    line(os, "o NewObject");
-    for ( i = 0; i < nt; i++ ) {
-        n0 = t.get(3*i) + offset + 1;
-        n1 = t.get(3*i+1) + offset + 1;
-        n2 = t.get(3*i+2) + offset + 1;
-        java::String a = java::String::valueOf(n0);
-        java::String b = java::String::valueOf(n1);
-        java::String c = java::String::valueOf(n2);
-        if ( withUvs && withNormals ) {
-            line(os, java::String("f ") +
-                 a + "/" + a + "/" + a + " " +
-                 b + "/" + b + "/" + b + " " +
-                 c + "/" + c + "/" + c);
-        }
-        else {
-            line(os, java::String("f ") + a + " " + b + " " + c);
-        }
+    line(out, java::String("# ") + java::String::valueOf(numTriangles) +
+         " triangles");
+    line(out, "o NewObject");
+    for ( i = 0; i < numTriangles; i++ ) {
+        line(out, java::String("f ") +
+             corner(triangles.get(3*i) + verticesBefore + 1, withUvs,
+                    withNormals) + " " +
+             corner(triangles.get(3*i+1) + verticesBefore + 1, withUvs,
+                    withNormals) + " " +
+             corner(triangles.get(3*i+2) + verticesBefore + 1, withUvs,
+                    withNormals));
     }
-
-    return offset + nv;
 }
 
 }
@@ -97,22 +97,16 @@ long long exportMesh(java::OutputStream& os, TriangleMesh* mesh,
 void WriterObj::exportEnvironment(java::OutputStream& outputStream,
                                   SimpleScene* scene)
 {
-    //-----------------------------------------------------------------
     line(outputStream, "# OBJ File generated with VitralSDK.");
     line(outputStream, "# http://sophia.javeriana.edu.co/~ochavarr");
-    //-----------------------------------------------------------------
-    java::ArrayList<SimpleBody*>& objs = scene->getSimpleBodies();
-    long long baseVertexStart = 0;
-    int i;
 
-    for ( i = 0; i < objs.size(); i++ ) {
-        TriangleMesh* mesh = writerMeshOf(objs.get(i)->getGeometry());
-
-        //-----------------------------------------------------------------
+    java::ArrayList<SimpleBody*>& bodies = scene->getSimpleBodies();
+    long verticesBefore = 0;
+    for ( long int i = 0; i < bodies.size(); i++ ) {
+        TriangleMesh* mesh = writerMeshOf(bodies.get(i)->getGeometry());
         if ( mesh != nullptr ) {
-            // As in the Java version, the offset returned by exportMesh
-            // already includes the previous one
-            baseVertexStart += exportMesh(outputStream, mesh, baseVertexStart);
+            exportMesh(outputStream, mesh, verticesBefore);
+            verticesBefore += mesh->getNumVertices();
         }
     }
 }

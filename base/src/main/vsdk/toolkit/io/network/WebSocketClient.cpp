@@ -5,6 +5,7 @@
 #include "java/io/InputStream.h"
 #include "java/io/OutputStream.h"
 #include "java/net/Socket.h"
+#include "java/lang/StringBuilder.h"
 #include "vsdk/toolkit/io/network/WebSocketClient.h"
 
 static int findText(const java::String& text, const char* needle, int fromIndex = 0)
@@ -62,65 +63,116 @@ bool WebSocketClient::readText(java::String* outPayload)
         return false;
     }
 
-    unsigned char header[2];
-    if ( !readExact(socket, header, 2) ) {
-        open = false;
-        return false;
-    }
-
-    int opcode = header[0] & 0x0F;
-    bool masked = (header[1] & 0x80) != 0;
-    unsigned long long payloadLen = header[1] & 0x7F;
-
-    if ( payloadLen == 126 ) {
-        unsigned char ext[2];
-        if ( !readExact(socket, ext, 2) ) {
+    // A message is a text frame and its continuation frames, up to the one
+    // marked as the last (FIN); the other frames (pings and pongs) are skipped
+    java::StringBuilder message;
+    bool inMessage = false;
+    while ( true ) {
+        unsigned char header[2];
+        if ( !readExact(socket, header, 2) ) {
             open = false;
             return false;
         }
-        payloadLen = (static_cast<unsigned long long>(ext[0]) << 8) | ext[1];
-    }
-    else if ( payloadLen == 127 ) {
-        unsigned char ext[8];
-        if ( !readExact(socket, ext, 8) ) {
+
+        bool last = (header[0] & 0x80) != 0;
+        int opcode = header[0] & 0x0F;
+        bool masked = (header[1] & 0x80) != 0;
+        unsigned long long payloadLen = header[1] & 0x7F;
+
+        if ( payloadLen == 126 ) {
+            unsigned char ext[2];
+            if ( !readExact(socket, ext, 2) ) {
+                open = false;
+                return false;
+            }
+            payloadLen = (static_cast<unsigned long long>(ext[0]) << 8) | ext[1];
+        }
+        else if ( payloadLen == 127 ) {
+            unsigned char ext[8];
+            if ( !readExact(socket, ext, 8) ) {
+                open = false;
+                return false;
+            }
+            payloadLen = 0;
+            int i;
+            for ( i = 0; i < 8; i++ ) {
+                payloadLen = (payloadLen << 8) | ext[i];
+            }
+        }
+
+        unsigned char mask[4] = {0, 0, 0, 0};
+        if ( masked && !readExact(socket, mask, 4) ) {
             open = false;
             return false;
         }
-        payloadLen = 0;
-        for ( int i = 0; i < 8; i++ ) {
-            payloadLen = (payloadLen << 8) | ext[i];
+
+        if ( opcode == 8 ) {
+            open = false;
+            return false;
         }
-    }
+        bool text = (opcode == 1 && !inMessage) || (opcode == 0 && inMessage);
+        if ( !text || payloadLen > 1024 * 1024 ) {
+            if ( !discard(socket, payloadLen) ) {
+                open = false;
+                return false;
+            }
+            continue;
+        }
 
-    unsigned char mask[4] = {0, 0, 0, 0};
-    if ( masked && !readExact(socket, mask, 4) ) {
-        open = false;
-        return false;
-    }
-
-    if ( opcode == 8 ) {
-        open = false;
-        return false;
-    }
-    if ( opcode != 1 || payloadLen > 1024 * 1024 ) {
-        return discard(socket, payloadLen);
-    }
-
-    char* payload = new char[static_cast<size_t>(payloadLen) + 1];
-    if ( !readExact(socket, reinterpret_cast<unsigned char*>(payload), static_cast<int>(payloadLen)) ) {
+        char* payload = new char[static_cast<size_t>(payloadLen) + 1];
+        if ( !readExact(socket, (unsigned char*)payload, (int)payloadLen) ) {
+            delete[] payload;
+            open = false;
+            return false;
+        }
+        unsigned long long i;
+        for ( i = 0; i < payloadLen; i++ ) {
+            if ( masked ) {
+                payload[i] = (char)(payload[i] ^ mask[i % 4]);
+            }
+        }
+        payload[payloadLen] = '\0';
+        message.append(payload);
         delete[] payload;
-        open = false;
+        if ( last ) {
+            *outPayload = message.toString();
+            return true;
+        }
+        inMessage = true;
+    }
+}
+
+bool WebSocketClient::sendClose(int statusCode, const java::String& reason)
+{
+    if ( socket == 0 || !open ) {
         return false;
     }
-    for ( unsigned long long i = 0; i < payloadLen; i++ ) {
-        if ( masked ) {
-            payload[i] = static_cast<char>(payload[i] ^ mask[i % 4]);
-        }
+
+    // The frames of a client are masked: a zero mask leaves the payload
+    // (the status code and the reason) as it is
+    int length = 2 + reason.length();
+    if ( length > 125 ) {
+        length = 125;
     }
-    payload[payloadLen] = '\0';
-    *outPayload = java::String(payload);
-    delete[] payload;
-    return true;
+    unsigned char frame[6 + 125];
+    frame[0] = 0x88;
+    frame[1] = (unsigned char)(0x80 | length);
+    frame[2] = frame[3] = frame[4] = frame[5] = 0;
+    frame[6] = (unsigned char)((statusCode >> 8) & 0xFF);
+    frame[7] = (unsigned char)(statusCode & 0xFF);
+    std::memcpy(frame + 8, reason.c_str(), length - 2);
+
+    bool sent = false;
+    try {
+        java::OutputStream* output = socket->getOutputStream();
+        output->write(frame, 0, 6 + length);
+        output->flush();
+        sent = true;
+    }
+    catch ( ... ) {
+        sent = false;
+    }
+    return sent;
 }
 
 void WebSocketClient::close()

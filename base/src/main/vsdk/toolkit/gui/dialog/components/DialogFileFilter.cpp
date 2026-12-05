@@ -10,6 +10,11 @@ java::String lowerCase(const char* text)
 }
 }
 
+DialogFileFilter::DialogFileFilter()
+    : suffix(""), text("")
+{
+}
+
 DialogFileFilter::DialogFileFilter(const java::String& suffix,
                                    const java::String& description)
     : suffix(lowerCase(suffix.c_str()).c_str()), text(description)

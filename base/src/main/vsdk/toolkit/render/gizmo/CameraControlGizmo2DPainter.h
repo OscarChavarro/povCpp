@@ -121,6 +121,20 @@ public:
     */
     void paint(Gizmo2DDrawList* list, CameraControlGizmo* gizmo,
                const ViewportElementScaler* scaler);
+
+    /**
+    Adds only the labels of the faces that are seen enough (see
+    `CameraControlGizmo::faceVisibility`), centered at their faces, for the
+    presentations that draw the gizmo in 3D.
+    @param list list receiving the labels
+    @param gizmo gizmo to present, already placed (see
+    `CameraControlGizmo::placeInViewport`) and with its HUD camera updated
+    @param scaler scaler of the viewport set (size of the labels), or null
+    for the base size
+    */
+    static void paintLabels(Gizmo2DDrawList* list,
+                            const CameraControlGizmo* gizmo,
+                            const ViewportElementScaler* scaler);
 };
 
 #endif

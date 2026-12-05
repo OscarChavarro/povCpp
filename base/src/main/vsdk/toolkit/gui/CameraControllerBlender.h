@@ -4,6 +4,17 @@
 #include "vsdk/toolkit/gui/CameraController.h"
 class Camera;
 
+/**
+Moves the camera with the numeric keypad, in the style of Blender.
+
+Keys: 4 and 6 turn the camera, and its position, 5 degrees around the z
+axis, 2 and 8 around its left axis; with Ctrl they move it instead along
+its left axis (4 and 6) or its up axis (2 and 8). + and - move it along its
+front axis, 1 resets its rotation and 5 switches between the perspective
+and the orthogonal projections. The moves are of `STEP` units (the delta
+movement is not used), and after a key the orthogonal zoom follows the
+distance from the camera to the origin. The mouse does not change it.
+*/
 class CameraControllerBlender : public CameraController {
 public:
     explicit CameraControllerBlender(Camera* camera);
@@ -20,14 +31,22 @@ public:
 
     Camera* getCamera() override;
     void setCamera(Camera* camera) override;
+
+    /**
+    The keys move the camera by `STEP`: the delta movement is not used.
+    */
     void setDeltaMovement(double factor) override;
-    void tick(double inCurrentTime) override {}
 
 private:
+    /** Distance that the keys move the camera */
+    static const double STEP;
+
     Camera* camera;
 
-    double augmentLogarithmic(double val, double epsilon);
-    double diminishLogarithmic(double val, double epsilon);
+    void turnAroundOrigin(double angle, const Vector3Dd& rotationAxis);
+    void move(const Vector3Dd& translation);
+    void turnOrMove(bool control, double angle,
+        const Vector3Dd& rotationAxis, const Vector3Dd& direction);
 };
 
 #endif

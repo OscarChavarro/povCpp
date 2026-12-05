@@ -18,7 +18,7 @@ The format is as follows:
 #include "java/lang/Math.h"
 #include "java/io/FileOutputStream.h"
 #include "vsdk/toolkit/common/logging/Logger.h"
-#include "vsdk/toolkit/io/PersistenceElement.h"
+#include "vsdk/toolkit/io/FilePersistenceElement.h"
 #include "io/image/RawDumpFormat.h"
 
 class AppendableFileOutputStream : public java::OutputStream {
@@ -104,16 +104,16 @@ RawDumpFormat::open(char *name, int *w, int *h, int bufferSize, int openMode, in
             inputStream = new java::FileInputStream(located->getPath().c_str());
             delete located;
         }
-        *w = PersistenceElement::readSignedShortLE(*inputStream);
-        *h = PersistenceElement::readSignedShortLE(*inputStream);
+        *w = FilePersistenceElement::readSignedShortLE(*inputStream);
+        *h = FilePersistenceElement::readSignedShortLE(*inputStream);
         width = *w;
         height = *h;
         break;
 
     case WRITE_MODE:
         outputStream = new java::FileOutputStream(name);
-        PersistenceElement::writeSignedShortLE(*outputStream, *w);
-        PersistenceElement::writeSignedShortLE(*outputStream, *h);
+        FilePersistenceElement::writeSignedShortLE(*outputStream, *w);
+        FilePersistenceElement::writeSignedShortLE(*outputStream, *h);
         width = *w;
         height = *h;
         break;
@@ -130,7 +130,7 @@ RawDumpFormat::open(char *name, int *w, int *h, int bufferSize, int openMode, in
 void
 RawDumpFormat::writeLine(const ColorRgba *lineData, int lineNumber)
 {
-    PersistenceElement::writeSignedShortLE(*outputStream, lineNumber);
+    FilePersistenceElement::writeSignedShortLE(*outputStream, lineNumber);
 
     for (int x = 0; x < width; x++) {
         outputStream->write((int)java::Math::floor(lineData[x].getR() * 255.0));
