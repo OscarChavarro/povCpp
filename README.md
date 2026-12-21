@@ -178,18 +178,22 @@ decoupled from the top-level iterative trace loop in `RenderEngine`.
 git clone https://github.com/OscarChavarro/povCpp.git
 cd povCpp
 
-# 2. Build against the VITRAL cpp checkout containing the convergence changes
-./scripts/compile.sh -DVITRAL_CPP_ROOT=/path/to/vitral/cpp -DVITRAL_BUILD_TESTS=OFF
+# 2. Build (Vitral is cloned into ~/VITRAL/vitral the first time, see below)
+./scripts/compile.sh -DVITRAL_BUILD_TESTS=OFF
 
 # The binary is placed at build/povray
 ```
 
-`VITRAL_CPP_ROOT` defaults to `$HOME/VITRAL/vitral/cpp`. Both headers and the
-`vitral_base` library come from this checkout; the local `base/src/main` subset is kept as an exact copy of VITRAL and is not
-compiled. External library artifacts stay inside the PovRay build tree,
-so building PovRay does not overwrite VITRAL's own library. The checkout must
-include `RayCrossingQuery.h`, `SurfaceDetail.h`, and the
-shared scene/body API changes.
+VITRAL is not copied into this repository. The `vitral_base` library and its
+headers come from a checkout of [Vitral](https://github.com/OscarChavarro/vitral):
+`VITRAL_HOME` (given with `-DVITRAL_HOME=<folder>` or as an environment
+variable), by default `~/VITRAL/vitral`. When the folder does not exist, CMake
+clones it there with git, as a partial clone of the folders the build needs
+(`cmake/Vitral.cmake`); an existing checkout is used as it is and never
+updated. `VITRAL_VERSION` holds the commit of Vitral this project was last
+built with, and CMake warns when the checkout does not contain it. The library
+is built inside the PovRay build tree, so building PovRay does not overwrite
+VITRAL's own library.
 See [the convergence plan](doc/vitralPlan.md) for the migration sequence.
 
 ### Running a scene

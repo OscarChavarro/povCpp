@@ -13,12 +13,12 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 # build" still produces build/povray (matching every script that hardcodes
 # that path) while any other -B tree keeps its binary to itself.
 
-set(VITRAL_CPP_ROOT "${CMAKE_SOURCE_DIR}" CACHE PATH "Root holding the VITRAL base copy (base/)")
-if(NOT EXISTS "${VITRAL_CPP_ROOT}/base/CMakeLists.txt")
-    message(FATAL_ERROR "Set VITRAL_CPP_ROOT to a VITRAL cpp checkout")
-endif()
-set(VITRAL_BASE_ISOLATED_OUTPUT ON CACHE BOOL "Isolate external base artifacts" FORCE)
-add_subdirectory("${VITRAL_CPP_ROOT}/base" "${CMAKE_BINARY_DIR}/vitral-base")
+# vitral_base comes from the checkout of Vitral given by VITRAL_HOME, cloned
+# from GitHub when it is missing (cmake/Vitral.cmake)
+list(APPEND CMAKE_MODULE_PATH "${CMAKE_CURRENT_SOURCE_DIR}/cmake")
+include(Vitral)
+vitral_checkout(cpp/base pkgs)
+vitral_add_module(base)
 
 add_library(povray_core OBJECT
     src/environment/intersection/SurfaceDetailResolver.cpp

@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Check the migration inventory, the retired raycasting module, VITRAL's independence from
-PovRay, class uniqueness across both trees, that PovRay defines no geometry, and byte
-equality of the local base mirror."""
+PovRay, class uniqueness across both trees, and that PovRay defines no geometry."""
 import argparse
 import json
+import os
 from pathlib import Path
 import sys
 
@@ -11,7 +11,7 @@ import sys
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--vitral-root', type=Path,
-                        default=Path.home() / 'VITRAL/vitral/cpp')
+                        default=Path(os.environ.get('VITRAL_HOME') or Path.home() / 'VITRAL/vitral') / 'cpp')
     args = parser.parse_args()
     root = Path(__file__).resolve().parents[1]
     inventory = json.loads((root / 'doc/vitralConvergenceInventory.json').read_text())
@@ -75,22 +75,12 @@ def main():
     for name, parents in sorted(class_bases(root / 'src').items()):
         if parents & geometries:
             errors.append('PovRay class derives from a VITRAL geometry: ' + name)
-    mirror = root / 'base/src/main'
-    files = sorted(p for p in mirror.rglob('*') if p.is_file())
-    if not files:
-        errors.append('Local base mirror is missing or empty')
-    for source in files:
-        relative = source.relative_to(mirror)
-        upstream = args.vitral_root / 'base/src/main' / relative
-        if not upstream.is_file() or source.read_bytes() != upstream.read_bytes():
-            errors.append('Base mirror differs or upstream file is missing: ' + str(relative))
     for error in errors:
         print(error, file=sys.stderr)
     if errors:
         return 1
     print(f'{len(entries)} components pending in stage K; no raycasting module; '
-          f'no reverse dependency, duplicated class or PovRay geometry; '
-          f'{len(files)} base files identical to VITRAL.')
+          f'no reverse dependency, duplicated class or PovRay geometry.')
     return 0
 
 

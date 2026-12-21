@@ -8,8 +8,9 @@ No implementation is considered migrated merely because its file has a destinati
 
 The machine-readable [inventory](vitralConvergenceInventory.json) covers all 69
 files currently under `raycasting`, including build definitions and tests.
-Run `python3 scripts/auditVitralConvergence.py` to check coverage and the local
-`base/src/main` mirror. Use `--vitral-root` for a different VITRAL checkout.
+Run `python3 scripts/auditVitralConvergence.py` to check coverage. It reads the
+VITRAL checkout of `VITRAL_HOME` (default `~/VITRAL/vitral`); use `--vitral-root`
+for another `cpp` folder.
 A `split` action means moving disjoint responsibilities to their owners, never
 maintaining copies of the same mathematical implementation.
 

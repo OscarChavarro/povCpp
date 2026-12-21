@@ -1,10 +1,10 @@
 # Convergencia con VITRAL: implementación
 
 povCpp se construye sobre la biblioteca `vitral_base` del checkout de VITRAL
-(`VITRAL_CPP_ROOT`, por defecto `~/VITRAL/vitral/cpp`). VITRAL no depende de
-povCpp. La copia local `base/src/main` es una copia de referencia idéntica a
-VITRAL (`scripts/auditVitralConvergence.py`); los headers y la biblioteca del
-build proceden del checkout externo.
+(`VITRAL_HOME`, por defecto `~/VITRAL/vitral`, clonado de GitHub si no existe;
+ver `cmake/Vitral.cmake`). VITRAL no depende de povCpp, y povCpp no guarda
+ninguna copia de VITRAL: los headers y la biblioteca del build proceden del
+checkout.
 
 ## Modelo compartido
 
@@ -150,7 +150,7 @@ textura por defecto) son de PovRay.
 Desde povCpp:
 
 ```bash
-./scripts/compile.sh -DVITRAL_CPP_ROOT=/home/jedilink/VITRAL/vitral/cpp
+./scripts/compile.sh
 ctest --test-dir build --output-on-failure
 ./scripts/renderAll.sh
 python3 scripts/auditVitralConvergence.py
@@ -164,7 +164,7 @@ raytracers de VITRAL. La auditoría comprueba que no existe el módulo
 repite el nombre de una clase de VITRAL ni deriva de una geometría de VITRAL
 (las subclases transitivas de `Geometry`), que el inventario
 (`doc/vitralConvergenceInventory.json`, hoy vacío) solo nombra archivos
-existentes y que la copia local de `base/src/main` es idéntica a VITRAL.
+existentes.
 
 Desde `/home/jedilink/VITRAL/vitral/cpp`:
 
