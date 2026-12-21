@@ -59,3 +59,30 @@ TEST(ThreadTest, ThreadMayDestroyItsOwnObject)
     // Assert
     EXPECT_EQ(1, done.get());
 }
+
+TEST(ThreadTest, ThreadHasTheStackThatWasAsked)
+{
+    // 1. Arrange
+    struct StackUser : public java::Runnable {
+        java::AtomicLong sum;
+        void run() override
+        {
+            // The default stack of the system has 8 MB
+            volatile unsigned char room[24 * 1024 * 1024];
+            for ( size_t i = 0; i < sizeof(room); i += 4096 ) {
+                room[i] = 1;
+                sum.set(sum.get() + room[i]);
+            }
+        }
+    };
+    StackUser user;
+    java::Thread thread(nullptr, &user, "stack", 32 * 1024 * 1024);
+
+    // Action
+    thread.start();
+    thread.join();
+
+    // Assert
+    EXPECT_EQ(24 * 256, user.sum.get());
+    EXPECT_STREQ("stack", thread.getName().c_str());
+}

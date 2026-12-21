@@ -26,6 +26,14 @@ class MonotoneDecompositionTriangulator : public PolygonTriangulator {
 
     PolygonTriangulation triangulate(const Polygon2D &input) const override;
 
+    /**
+    The interior is divided in faces along the segments, and each face is
+    triangulated. Parts of segments that do not separate two faces, and points
+    inside of a face, are ignored.
+    */
+    PolygonTriangulation triangulate(const Polygon2D &input,
+                                     const TriangulationConstraints &constraints) const override;
+
     void triangulate(const Polygon2D &input,
                      java::ArrayList<Triangle> &triangles,
                      int &triangleCount) const;

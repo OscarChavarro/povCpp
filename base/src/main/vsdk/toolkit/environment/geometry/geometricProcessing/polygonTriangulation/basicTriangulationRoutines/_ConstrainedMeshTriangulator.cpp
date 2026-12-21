@@ -3,6 +3,9 @@
 #include "vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/basicTriangulationRoutines/_BoundaryExtractor.h"
 #include "vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/basicTriangulationRoutines/_ConstrainedMeshTriangulator.h"
 #include "vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/basicTriangulationRoutines/_PlanarPointKey.h"
+#include "vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/basicTriangulationRoutines/_ConstraintArrangement.h"
+#include "vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/basicTriangulationRoutines/_TriangulationBuilder.h"
+#include "vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/TriangulationConstraints.h"
 
 PolygonTriangulation _ConstrainedMeshTriangulator::exportInterior(const Polygon2D& polygon,
     const _ConstrainedMesh& mesh)
@@ -38,7 +41,37 @@ PolygonTriangulation _ConstrainedMeshTriangulator::triangulate(const Polygon2D& 
     const java::ArrayList<_BoundaryEdge> boundary = _BoundaryExtractor::extract(polygon);
     _ConstrainedMesh mesh;
     if (!boundary.isEmpty()) {
-        buildMesh(boundary, mesh);
+        buildMesh(boundary, _InteriorConstraints(), mesh);
     }
-    return exportInterior(polygon, mesh);
+    PolygonTriangulation result = exportInterior(polygon, mesh);
+    _TriangulationBuilder::markEdges(result, java::ArrayList<_ConstraintPiece>());
+    return result;
+}
+
+PolygonTriangulation _ConstrainedMeshTriangulator::triangulate(const Polygon2D& polygon,
+    const TriangulationConstraints& constraints) const
+{
+    if (constraints.isEmpty()) {
+        return triangulate(polygon);
+    }
+    const _ConstraintArrangement arrangement(polygon, constraints);
+    _ConstrainedMesh mesh;
+    if (!arrangement.getBoundary().isEmpty()) {
+        buildMesh(arrangement.getBoundary(), arrangement.getInteriorConstraints(), mesh);
+    }
+    _TriangulationBuilder builder(polygon, constraints, arrangement);
+    for (const _ConstrainedMesh::FaceHandle face : mesh.finiteFaceHandles()) {
+        if (face->isInDomain()) {
+            // The edge from the corner i is the one in front of the corner i + 2
+            int constrainedEdges = 0;
+            for (int i = 0; i < 3; ++i) {
+                if (face->isConstrained((i + 2) % 3)) {
+                    constrainedEdges |= 1 << i;
+                }
+            }
+            builder.addTriangle(face->vertex(0)->point(), face->vertex(1)->point(), face->vertex(2)->point(),
+                constrainedEdges);
+        }
+    }
+    return builder.build(arrangement.getPieces());
 }

@@ -12,3 +12,7 @@ void GuiViewerController::selectElement(const java::String& /*elementName*/,
 void GuiViewerController::unselectAllElements()
 {
 }
+
+void GuiViewerController::setGuiViewerListener(GuiViewerListener* /*listener*/)
+{
+}

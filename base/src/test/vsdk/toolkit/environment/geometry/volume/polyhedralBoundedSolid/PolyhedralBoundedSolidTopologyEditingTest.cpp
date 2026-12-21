@@ -122,7 +122,7 @@ TEST(PolyhedralBoundedSolidTopologyEditingTest, WeldCollapsesZeroLengthStrut) {
 
     // Action
     const bool intermediatelyValid =
-        PolyhedralBoundedSolidValidationEngine::validateIntermediate(solid);
+        PolyhedralBoundedSolidValidationEngine::validateIntermediate(solid, false);
 
     // Assert
     EXPECT_TRUE(intermediatelyValid);

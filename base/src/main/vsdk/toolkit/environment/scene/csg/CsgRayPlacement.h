@@ -8,6 +8,7 @@ public:
     const CsgOperandView* operand;
     Matrix4x4d childToParent;
     Matrix4x4d parentToChild;
+    // Only used by ArrayList
     CsgRayPlacement();
     CsgRayPlacement(const CsgOperandView* operand, const Matrix4x4d& forward, const Matrix4x4d& inverse);
 };

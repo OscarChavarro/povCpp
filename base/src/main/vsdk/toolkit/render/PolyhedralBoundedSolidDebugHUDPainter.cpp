@@ -51,6 +51,7 @@ struct VertexLabelGroup {
     java::ArrayList<Vector3Dd> projectedPositions;
     Vector3Dd projectedPosition;
 
+    // Only used by ArrayList
     VertexLabelGroup() {}
 
     VertexLabelGroup(_PolyhedralBoundedSolidVertex* vertex,
@@ -75,7 +76,7 @@ struct VertexLabelGroup {
         double viewportToleranceSquared = VERTEX_LABEL_GROUPING_PIXELS *
             VERTEX_LABEL_GROUPING_PIXELS;
 
-        for ( size_t i = 0; i < vertices.size(); i++ ) {
+        for ( long int i = 0; i < vertices.size(); i++ ) {
             if ( distanceSquared3D(vertices.get(i)->position,
                  vertex->position) <= spatialToleranceSquared ) {
                 return true;
@@ -144,7 +145,7 @@ java::ArrayList<VertexLabelGroup> buildVertexGroups(
             continue;
         }
         VertexLabelGroup* group = nullptr;
-        for ( size_t j = 0; j < vertexGroups.size(); j++ ) {
+        for ( long int j = 0; j < vertexGroups.size(); j++ ) {
             if ( vertexGroups.get(j).containsCloseVertex(vertex,
                      projectedPosition, spatialTolerance) ) {
                 group = &vertexGroups.get(j);
@@ -232,7 +233,7 @@ java::ArrayList<_PolyhedralBoundedSolidVertex*> filterVisibleVertices(
 {
     java::ArrayList<_PolyhedralBoundedSolidVertex*> visibleVertices;
 
-    for ( size_t i = 0; i < vertices.size(); i++ ) {
+    for ( long int i = 0; i < vertices.size(); i++ ) {
         if ( isVertexLabelVisible(vertices.get(i), solid, camera) ) {
             visibleVertices.add(vertices.get(i));
         }
@@ -246,7 +247,7 @@ Vector3Dd averageProjectedPosition(const java::ArrayList<Vector3Dd>& projectedVe
     double sy = 0.0;
     double sz = 0.0;
 
-    for ( size_t i = 0; i < projectedVertices.size(); i++ ) {
+    for ( long int i = 0; i < projectedVertices.size(); i++ ) {
         const Vector3Dd& p = projectedVertices.get(i);
         sx += p.x();
         sy += p.y();
@@ -262,7 +263,7 @@ java::String buildVertexIdsLabel(
 {
     java::String label;
 
-    for ( size_t i = 0; i < vertices.size(); i++ ) {
+    for ( long int i = 0; i < vertices.size(); i++ ) {
         if ( i > 0 ) {
             label += ", ";
         }
@@ -334,7 +335,7 @@ void PolyhedralBoundedSolidDebugHUDPainter::paintDebugVertexLabels(
     java::ArrayList<VertexLabelGroup> vertexGroups = buildVertexGroups(solid,
         camera, viewportWidth, viewportHeight);
 
-    for ( size_t i = 0; i < vertexGroups.size(); i++ ) {
+    for ( long int i = 0; i < vertexGroups.size(); i++ ) {
         const VertexLabelGroup& group = vertexGroups.get(i);
         java::ArrayList<_PolyhedralBoundedSolidVertex*> visibleVertices =
             filterVisibleVertices(group.vertices, solid, camera);

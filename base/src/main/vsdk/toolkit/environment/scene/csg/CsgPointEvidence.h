@@ -13,6 +13,7 @@ private:
     Vector3Dd point;
     double tolerance;
 public:
+    // Only used by ArrayList
     CsgPointEvidence();
     CsgPointEvidence(const CsgPointWitness& path, GeometryContainment classification,
         const Vector3Dd& point, double tolerance);

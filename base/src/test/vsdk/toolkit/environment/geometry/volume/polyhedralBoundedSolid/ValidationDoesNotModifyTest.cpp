@@ -98,7 +98,7 @@ void assertUntouched(const java::String& name, PolyhedralBoundedSolid* solid,
     java::String before = snapshot(solid);
     java::String otherBefore = snapshot(other);
     java::String message;
-    Validation::validateIntermediate(solid);
+    Validation::validateIntermediate(solid, false);
     EXPECT_STREQ(before.c_str(), snapshot(solid).c_str())
         << name.c_str() << " validateIntermediate";
     Validation::validateStrict(solid);
@@ -167,7 +167,7 @@ TEST(ValidationDoesNotModifyTest, BrokenBackPointerValidatedReportedAndNotRepair
     java::String after;
 
     // Action
-    const bool intermediatelyValid = Validation::validateIntermediate(solid);
+    const bool intermediatelyValid = Validation::validateIntermediate(solid, false);
     const bool strictlyValid1 = Validation::validateStrict(solid, &message);
 
     // Assert

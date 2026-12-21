@@ -32,6 +32,7 @@ private:
         double x;
         double y;
 
+        // Only used by ArrayList
         ProjectedVertex() : x(0), y(0) {}
         ProjectedVertex(const Vector3Dd& original, double x, double y)
             : original(original), x(x), y(y)

@@ -156,6 +156,7 @@ public:
     _WeilerAthertonArea* area;
     java::ArrayList<Light*> lights;
 
+    // Only used by ArrayList
     _WeilerAthertonShadedPart();
     _WeilerAthertonShadedPart(_WeilerAthertonArea* area,
                               const java::ArrayList<Light*>& lights);

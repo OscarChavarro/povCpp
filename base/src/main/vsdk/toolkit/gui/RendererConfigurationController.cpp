@@ -71,6 +71,8 @@ bool RendererConfigurationController::processKeyPressedEvent(const KeyEvent& key
             nextShadingType(qualitySelection->getShadingType()));
         return true;
       case KeyEvent::KEY_F8:
+      case KeyEvent::KEY_t:
+      case KeyEvent::KEY_T:
         qualitySelection->changeTexture();
         return true;
       case KeyEvent::KEY_F9:

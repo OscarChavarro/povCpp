@@ -60,6 +60,13 @@ java::String InetAddress::getHostAddress() const
         static_cast<int>(address[2]), static_cast<int>(address[3]));
 }
 
+bool InetAddress::isSiteLocalAddress() const
+{
+    return address[0] == 10 ||
+        (address[0] == 172 && (address[1] & 0xF0) == 16) ||
+        (address[0] == 192 && address[1] == 168);
+}
+
 int InetAddress::hashCode() const
 {
     const unsigned int value = (static_cast<unsigned int>(address[0]) << 24) |

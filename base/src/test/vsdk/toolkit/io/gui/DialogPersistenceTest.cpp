@@ -80,7 +80,7 @@ TEST(DialogPersistenceTest, given_sharedDialogDefinitions_when_importingThem_the
     ASSERT_NE(selector, nullptr);
     EXPECT_FALSE(selector->isModal());
     ASSERT_NE(importDialog, nullptr);
-    EXPECT_EQ(importDialog->getElements().get(0).getChildren().size(), 6);
+    EXPECT_EQ(importDialog->getElements().get(0).getChildren().size(), 8);
     EXPECT_EQ(widget.getDialogById("missing"), nullptr);
 }
 

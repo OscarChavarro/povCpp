@@ -1,4 +1,5 @@
 #include "environment/intersection/SurfaceDetailResolver.h"
+#include "java/io/FileOutputStream.h"
 #include "java/util/concurrent/Executors.h"
 #include "vsdk/toolkit/render/raytracing/RasterTileGenerator.h"
 #include "environment/intersection/hit/RayCastingHit.h"

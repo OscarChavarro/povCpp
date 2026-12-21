@@ -30,7 +30,8 @@
  */
 class ConformingTriangulator : public _ConstrainedMeshTriangulator {
 protected:
-    void buildMesh(const java::ArrayList<_BoundaryEdge>& boundary, _ConstrainedMesh& mesh) const override;
+    void buildMesh(const java::ArrayList<_BoundaryEdge>& boundary, const _InteriorConstraints& interior,
+        _ConstrainedMesh& mesh) const override;
 };
 
 #endif

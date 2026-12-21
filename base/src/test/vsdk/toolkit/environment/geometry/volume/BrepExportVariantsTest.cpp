@@ -201,7 +201,7 @@ TEST(BrepExportVariantsTest, given_cylinder_when_exportedWithoutCaps_then_isOpen
 
     // Action
     const bool intermediatelyValid = PolyhedralBoundedSolidValidationEngine::validateIntermediate(
-        solid);
+        solid, false);
 
     // Assert
     EXPECT_TRUE(intermediatelyValid);
@@ -247,7 +247,7 @@ TEST(BrepExportVariantsTest, given_cone_when_exportedWithoutCaps_then_isOpenLami
 
     // Action
     const bool intermediatelyValid = PolyhedralBoundedSolidValidationEngine::validateIntermediate(
-        solid);
+        solid, false);
 
     // Assert
     EXPECT_TRUE(intermediatelyValid);
@@ -300,7 +300,7 @@ TEST(BrepExportVariantsTest, given_washer_when_builtWithQuadrilaterals_then_isLa
 
     // Action
     const bool intermediatelyValid = PolyhedralBoundedSolidValidationEngine::validateIntermediate(
-        solid);
+        solid, false);
 
     // Assert
     EXPECT_TRUE(intermediatelyValid);
@@ -324,7 +324,7 @@ TEST(BrepExportVariantsTest, given_disk_when_builtWithQuadrilaterals_then_isLami
     _PolyhedralBoundedSolidVertex* vertex1 = solid->findVertex(n + 1);
     _PolyhedralBoundedSolidVertex* vertex2 = solid->findVertex(n + 2);
     const bool intermediatelyValid = PolyhedralBoundedSolidValidationEngine::validateIntermediate(
-        solid);
+        solid, false);
 
     // Assert
     EXPECT_EQ(vertex1->position.x(), 0.0);

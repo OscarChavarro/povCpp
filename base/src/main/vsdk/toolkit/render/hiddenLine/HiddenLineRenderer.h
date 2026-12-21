@@ -74,6 +74,7 @@ public:
         int contourEdgeIndex;
         int visibleFaceId;
 
+        // Only used by ArrayList
         AppelEventDump()
             : lineParameter(0), deltaQI(0), contourEdgeIndex(0),
               visibleFaceId(0)

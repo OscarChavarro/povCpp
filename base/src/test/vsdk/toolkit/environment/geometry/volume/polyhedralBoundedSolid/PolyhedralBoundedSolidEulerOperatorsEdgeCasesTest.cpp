@@ -272,7 +272,7 @@ TEST(PolyhedralBoundedSolidEulerOperatorsEdgeCasesTest, HalfEdgesFromDifferentLo
 
     // Action
     const bool intermediatelyValid = PolyhedralBoundedSolidValidationEngine::validateIntermediate(
-        solid);
+        solid, false);
 
     // Assert
     EXPECT_TRUE(intermediatelyValid);

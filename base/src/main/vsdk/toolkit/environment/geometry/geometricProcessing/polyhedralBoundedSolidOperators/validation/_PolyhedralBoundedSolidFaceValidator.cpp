@@ -17,7 +17,7 @@ struct FaceSegment {
     Vector3Dd start;
     Vector3Dd end;
 
-    // Default constructible, as the elements of `java::ArrayList`
+    // Only used by ArrayList
     FaceSegment() {}
     FaceSegment(const Vector3Dd& start, const Vector3Dd& end)
         : start(start), end(end) {}

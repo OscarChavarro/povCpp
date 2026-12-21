@@ -22,6 +22,7 @@ std::string described(RGBColorPalette *palette) {
         text += std::to_string(std::lround(color->getR() * 255)) + " " +
             std::to_string(std::lround(color->getG() * 255)) + " " +
             std::to_string(std::lround(color->getB() * 255)) + "\n";
+        delete color;
     }
     delete palette;
     return text;
@@ -61,7 +62,9 @@ TEST(RGBColorPalettePersistenceTest, given_gimpPalette_when_importing_then_reads
 
     // Action
     RGBColorPalette *palette = gimpPalette(text);
-    const double red = palette->getColorAt(2)->getR();
+    const ColorRgb *color = palette->getColorAt(2);
+    const double red = color->getR();
+    delete color;
 
     // Assert
     EXPECT_EQ("255 0 0\n0 128 255\n51 102 153\n", described(palette));
@@ -86,7 +89,9 @@ TEST(RGBColorPalettePersistenceTest, given_rawBytes_when_importing_then_readsACo
 
     // Action
     RGBColorPalette *palette = RGBColorPalettePersistence::importRawPalette(source);
-    const double red = palette->getColorAt(0)->getR();
+    const ColorRgb *color = palette->getColorAt(0);
+    const double red = color->getR();
+    delete color;
 
     // Assert
     EXPECT_EQ("255 0 51\n0 128 255\n", described(palette));

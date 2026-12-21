@@ -7,6 +7,9 @@
 #include "vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/basicTriangulationRoutines/contourHierarchy/_FilledRegionFinder.h"
 #include "vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/basicTriangulationRoutines/contourHierarchy/_IndexedVertex.h"
 #include "vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/earClipping/EarClippingTriangulator.h"
+#include "vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/TriangulationConstraints.h"
+#include "vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/basicTriangulationRoutines/_ConstrainedFaceTriangulator.h"
+#include "vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/basicTriangulationRoutines/_TriangulationBuilder.h"
 
 static const double EPSILON = 1.0e-9;
 
@@ -405,7 +408,17 @@ PolygonTriangulation EarClippingTriangulator::triangulate(
         triangulation.addTriangle(triangle.get(0), triangle.get(1),
                                   triangle.get(2));
     }
+    _TriangulationBuilder::markEdges(triangulation,
+                                     java::ArrayList<_ConstraintPiece>());
     return triangulation;
+}
+
+PolygonTriangulation EarClippingTriangulator::triangulate(
+    const Polygon2D &input, const TriangulationConstraints &constraints) const {
+    if (constraints.isEmpty()) {
+        return triangulate(input);
+    }
+    return _ConstrainedFaceTriangulator::triangulate(*this, input, constraints);
 }
 
 void EarClippingTriangulator::triangulate(const Polygon2D &input,

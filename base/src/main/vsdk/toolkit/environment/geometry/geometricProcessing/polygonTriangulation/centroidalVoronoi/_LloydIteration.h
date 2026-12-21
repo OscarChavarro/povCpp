@@ -28,6 +28,8 @@
 
 #include "java/lang/Math.h"
 #include "java/util/ArrayList.txx"
+#include "java/util/TreeSet.txx"
+#include "vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/basicTriangulationRoutines/_PlanarPointKey.h"
 #include "vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/centroidalVoronoi/_BoundedVoronoiDiagram.h"
 #include "vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/delaunayRefinement/_DelaunayMeshSizeCriteria2.h"
 #include "vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/delaunayRefinement/_DelaunayTerminator.h"
@@ -88,6 +90,7 @@ public:
     , sizingField(cdt)
     , seeds()
     , seedsMark(false)
+    , frozenPoints()
   {
   }
 
@@ -96,6 +99,14 @@ public:
   {
     this->seeds = seeds;
     seedsMark = mark;
+  }
+
+  /** The vertices at these positions do not move. It is not in CGAL. */
+  void setFrozenPoints(const java::ArrayList<Point2>& points)
+  {
+    frozenPoints.clear();
+    for(long i = 0; i < points.size(); ++i)
+      frozenPoints.add(_PlanarPointKey{points.get(i).x, points.get(i).y});
   }
 
   /**
@@ -118,7 +129,8 @@ public:
       vit != cdt.finiteVerticesEnd();
       ++vit )
     {
-      if(!cdt.areThereIncidentConstraints(vit))
+      if(!cdt.areThereIncidentConstraints(vit) &&
+         !frozenPoints.contains(_PlanarPointKey{vit->point().x, vit->point().y}))
         movingVertices.add(vit);
     }
 
@@ -354,6 +366,7 @@ private:
   SizingField sizingField;
   java::ArrayList<Point2> seeds;
   bool seedsMark;
+  java::TreeSet<_PlanarPointKey> frozenPoints;
 
   java::ArrayList<double> bigMoves;
 };

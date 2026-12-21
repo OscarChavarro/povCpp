@@ -4,6 +4,8 @@
 #include "java/lang/String.h"
 #include "vsdk/toolkit/gui/Controller.h"
 
+class GuiViewerListener;
+
 /**
 The commands a host application sends to a viewer about the elements of the
 file the viewer shows: when the user selects an element in a view of the host
@@ -22,6 +24,9 @@ ignores the others.
 A host may send commands before the viewer has loaded its file: the viewer
 keeps the last one and applies it when the file is loaded. A host in another
 process sends the same commands as `GuiViewerCommand` lines.
+
+What the user asks for inside the viewer goes the other way, to the
+`GuiViewerListener` of the host.
 
 C++ port of Java's `vsdk.toolkit.gui.controllers.GuiViewerController`. C++
 port note: Java declares an interface with default methods; here it is a
@@ -42,6 +47,12 @@ public:
 
     /// The user selected nothing, or the whole file
     virtual void unselectAllElements();
+
+    /**
+    @param listener where the viewer sends the requests of the user, or null
+    for none (not owned). A viewer that sends no requests ignores it.
+    */
+    virtual void setGuiViewerListener(GuiViewerListener* listener);
 };
 
 #endif

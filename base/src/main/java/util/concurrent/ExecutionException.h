@@ -3,19 +3,18 @@
 
 #include "java/lang/Exception.h"
 #include "java/lang/String.h"
-#include "java/lang/System.h"
 
 namespace java {
 
 /**
-Emulation of `java.util.concurrent.ExecutionException`.
+Emulation of `java.util.concurrent.ExecutionException`: a task threw an
+exception.
+
+Deviation from Java: there is no cause; the message is the one that it had.
 */
 class ExecutionException : public Exception {
 public:
-    explicit ExecutionException(const java::String& msg) : Exception(msg)
-    {
-        java::System::out.println(msg.c_str());
-    }
+    explicit ExecutionException(const java::String& msg) : Exception(msg) {}
 };
 
 }

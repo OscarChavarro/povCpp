@@ -59,7 +59,7 @@ void _StlSolidValidator::validate(PolyhedralBoundedSolid* solid)
 
     validateFacesHaveTriangulableLoops(solid, numericContext);
 
-    if ( !PolyhedralBoundedSolidValidationEngine::validateIntermediate(solid) ) {
+    if ( !PolyhedralBoundedSolidValidationEngine::validateIntermediate(solid, false) ) {
         throw java::IllegalStateException(
             "STL export rejected: solid failed validateIntermediate; "
             "export requires a manifold planar intermediate solid");

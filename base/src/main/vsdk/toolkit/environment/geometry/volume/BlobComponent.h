@@ -14,6 +14,7 @@ private:
     double radiusSquared;
     double coefficients[3];
 public:
+    // Only used by ArrayList
     BlobComponent();
     BlobComponent(const Vector3Dd& center, double radius, double strength);
     const Vector3Dd& getCenter() const { return center; }

@@ -149,7 +149,7 @@ void assertInvariants(const java::String& label,
 {
     Summary now = Summary::from(solid);
     EXPECT_TRUE(PolyhedralBoundedSolidValidationEngine::validateIntermediate(
-        solid)) << label.c_str() << " valid";
+        solid, false)) << label.c_str() << " valid";
     EXPECT_EQ(before.getAdjustedEulerCharacteristic(),
         now.getAdjustedEulerCharacteristic())
         << label.c_str() << " Euler-Poincare characteristic";

@@ -1,4 +1,3 @@
-#include <algorithm>
 #include <cmath>
 
 #include "java/lang/Math.h"
@@ -38,8 +37,8 @@ double TriangleArrayBuilder::characteristicSize(const double* minmax)
 {
     double size = 1.0;
     if ( minmax != nullptr ) {
-        size = std::max(std::fabs(minmax[3] - minmax[0]),
-            std::max(std::fabs(minmax[4] - minmax[1]),
+        size = java::Math::max(std::fabs(minmax[3] - minmax[0]),
+            java::Math::max(std::fabs(minmax[4] - minmax[1]),
                      std::fabs(minmax[5] - minmax[2])));
     }
     return size;

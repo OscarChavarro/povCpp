@@ -64,7 +64,10 @@ public:
     }
 
     void remove(int ind) {
-        if (ind >= currentSize) {
+        // An unsigned comparison also rejects a negative index, and lets no
+        // compiler fold the check of remove(size() - 1) assuming that signed
+        // arithmetic does not overflow (-Wstrict-overflow of g++ 6 in 32 bits)
+        if (static_cast<unsigned int>(ind) >= static_cast<unsigned int>(currentSize)) {
             Logger::reportMessage("_CircularDoubleLinkedList", Logger::FATAL_ERROR,
                 "remove", "Circ double linked list error: index out of bounds for remove operation.");
             return;

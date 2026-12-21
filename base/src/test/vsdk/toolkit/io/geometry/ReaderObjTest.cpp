@@ -15,7 +15,7 @@
 #include "vsdk/toolkit/environment/material/SimpleMaterial.h"
 #include "vsdk/toolkit/environment/scene/SimpleBody.h"
 #include "vsdk/toolkit/environment/scene/SimpleScene.h"
-#include "vsdk/toolkit/io/geometry/ReaderObj.h"
+#include "vsdk/toolkit/io/geometry/obj/ReaderObj.h"
 
 namespace {
 
@@ -67,7 +67,7 @@ class ReaderObjTest : public ::testing::Test {
 
     SimpleBody* read(const std::string& path)
     {
-        scene.getSimpleBodies().clear();
+        scene.clearOwnedElements();
         ReaderObj::importEnvironment(java::File(path.c_str()), &scene);
         EXPECT_EQ(scene.getSimpleBodies().size(), 1);
         return scene.getSimpleBodies().get(0);

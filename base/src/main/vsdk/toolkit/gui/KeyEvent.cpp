@@ -1,7 +1,7 @@
 #include "vsdk/toolkit/gui/KeyEvent.h"
 /**
 The names of the keys, indexed by their codes (from KEY_NONE, 0, to
-KEY_MINUS, without gaps).
+KEY_SCROLLLOCK, without gaps).
 */
 static const char* const KEY_NAMES[] = {
     "KEY_NONE", "KEY_A", "KEY_B", "KEY_C",
@@ -33,7 +33,11 @@ static const char* const KEY_NAMES[] = {
     "KEY_LEFT", "KEY_RIGHT", "KEY_NUMSLASH", "KEY_NUMASTERISK",
     "KEY_NUMMINUS", "KEY_NUMPLUS", "KEY_NUMLOCK", "KEY_NUMENTER",
     "KEY_ENTER", "KEY_CAPSLOCK", "KEY_TAB", "KEY_COMMA",
-    "KEY_PERIOD", "KEY_NUMPERIOD", "KEY_EQUALS", "KEY_MINUS"
+    "KEY_PERIOD", "KEY_NUMPERIOD", "KEY_EQUALS", "KEY_MINUS",
+    "KEY_SEMICOLON", "KEY_APOSTROPHE", "KEY_GRAVE",
+    "KEY_LEFTBRACKET", "KEY_RIGHTBRACKET", "KEY_BACKSLASH",
+    "KEY_NONUSBACKSLASH", "KEY_SLASH", "KEY_NUMEQUALS",
+    "KEY_PAUSE", "KEY_SCROLLLOCK"
 };
 
 /**
@@ -46,5 +50,41 @@ const char* KeyEvent::getKeyName(int key)
         return "KEY_NONE";
     }
     return KEY_NAMES[key];
+}
+
+/**
+The character that a key writes on a US keyboard without modifiers (the
+capital letter for the codes of the capital letters), for the events whose
+code tells the position of the key and not the character of its layout.
+@return the character, or KEY_NONE for a key that writes none and for the keys
+of the numeric pad, which depend on the state of Num Lock
+*/
+char KeyEvent::getKeyCharacter(int key)
+{
+    if ( key >= KEY_A && key <= KEY_Z ) {
+        return (char)('A' + (key - KEY_A));
+    }
+    if ( key >= KEY_a && key <= KEY_z ) {
+        return (char)('a' + (key - KEY_a));
+    }
+    if ( key >= KEY_0 && key <= KEY_9 ) {
+        return (char)('0' + (key - KEY_0));
+    }
+    switch ( key ) {
+      case KEY_SPACE: return ' ';
+      case KEY_COMMA: return ',';
+      case KEY_PERIOD: return '.';
+      case KEY_EQUALS: return '=';
+      case KEY_MINUS: return '-';
+      case KEY_SEMICOLON: return ';';
+      case KEY_APOSTROPHE: return '\'';
+      case KEY_GRAVE: return '`';
+      case KEY_LEFTBRACKET: return '[';
+      case KEY_RIGHTBRACKET: return ']';
+      case KEY_BACKSLASH: return '\\';
+      case KEY_NONUSBACKSLASH: return '\\';
+      case KEY_SLASH: return '/';
+      default: return KEY_NONE;
+    }
 }
 

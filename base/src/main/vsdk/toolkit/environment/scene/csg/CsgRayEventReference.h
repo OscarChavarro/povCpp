@@ -5,6 +5,7 @@ class CsgRayEventReference {
 public:
     long int leafIndex;
     long int boundaryIndex;
+    // Only used by ArrayList
     CsgRayEventReference();
     CsgRayEventReference(long int leaf, long int boundary);
 };

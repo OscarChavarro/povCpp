@@ -92,7 +92,7 @@ PolyhedralBoundedSolid* CsgKurlanderBowlFixture::createCylinder(double radius,
     Matrix4x4d move;
     move = move.translation(translation);
     Modeler::applyTransformation(solid, move);
-    PolyhedralBoundedSolidValidationEngine::validateIntermediate(solid);
+    PolyhedralBoundedSolidValidationEngine::validateIntermediate(solid, false);
     return solid;
 }
 
@@ -306,7 +306,7 @@ PolyhedralBoundedSolid* CsgKurlanderBowlFixture::createAllMotifsUnion()
             Modeler::UNION);
     }
 
-    PolyhedralBoundedSolidValidationEngine::validateIntermediate(result);
+    PolyhedralBoundedSolidValidationEngine::validateIntermediate(result, false);
     printProgressMessage("createAllMotifsUnion: finished");
     return result;
 }
@@ -447,7 +447,7 @@ PolyhedralBoundedSolid* CsgKurlanderBowlFixture::create()
     PolyhedralBoundedSolid* result = booleanOpWithoutFaceMaximization(
         shell, guide, Modeler::INTERSECTION);
 
-    PolyhedralBoundedSolidValidationEngine::validateIntermediate(result);
+    PolyhedralBoundedSolidValidationEngine::validateIntermediate(result, false);
     printProgressMessage("Processing Kurlander bowl all motifs: finished");
     return result;
 }

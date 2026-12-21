@@ -51,3 +51,27 @@ TEST(StringTest, StringHelpersFollowJava)
     EXPECT_TRUE(java::String("file.json").endsWith(".json"));
     EXPECT_STREQ("aa", replaced2.c_str());
 }
+
+TEST(StringTest, EqualsIgnoreCaseComparesTheLettersWithoutCase)
+{
+    // Arrange
+    const java::String name("F_SKY1");
+
+    // Act
+    const bool sameLetters = name.equalsIgnoreCase("f_sky1");
+    const bool longer = name.equalsIgnoreCase("F_SKY12");
+    const bool shorter = name.equalsIgnoreCase("F_SKY");
+    const bool otherSymbol = java::String("[").equalsIgnoreCase("{");
+    const bool empty = java::String().equalsIgnoreCase("");
+    const bool emptyAndText = java::String("").equalsIgnoreCase("A");
+
+    // Assert
+    EXPECT_TRUE(sameLetters);
+    EXPECT_FALSE(longer);
+    EXPECT_FALSE(shorter);
+    EXPECT_FALSE(otherSymbol);
+    EXPECT_TRUE(empty);
+    EXPECT_FALSE(emptyAndText);
+    EXPECT_STREQ("mixed_case9", java::String("MiXeD_CaSe9").toLowerCase().c_str());
+    EXPECT_STREQ("MIXED_CASE9", java::String("MiXeD_CaSe9").toUpperCase().c_str());
+}

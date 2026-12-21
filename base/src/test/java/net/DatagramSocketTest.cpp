@@ -10,6 +10,20 @@ using java::net::DatagramPacket;
 using java::net::DatagramSocket;
 using java::net::InetAddress;
 
+TEST(DatagramSocketTest, AddressesOfPrivateNetworks)
+{
+    // Action / Assert
+    EXPECT_TRUE(InetAddress::getByName("10.0.0.1").isSiteLocalAddress());
+    EXPECT_FALSE(InetAddress::getByName("172.15.0.1").isSiteLocalAddress());
+    EXPECT_TRUE(InetAddress::getByName("172.16.0.1").isSiteLocalAddress());
+    EXPECT_TRUE(InetAddress::getByName("172.31.255.1").isSiteLocalAddress());
+    EXPECT_FALSE(InetAddress::getByName("172.32.0.1").isSiteLocalAddress());
+    EXPECT_FALSE(InetAddress::getByName("192.167.0.1").isSiteLocalAddress());
+    EXPECT_TRUE(InetAddress::getByName("192.168.4.5").isSiteLocalAddress());
+    EXPECT_FALSE(InetAddress::getByName("127.0.0.1").isSiteLocalAddress());
+    EXPECT_FALSE(InetAddress::getByName("8.8.8.8").isSiteLocalAddress());
+}
+
 TEST(DatagramSocketTest, addresses)
 {
     // 1. Arrange

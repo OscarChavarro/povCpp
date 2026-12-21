@@ -40,7 +40,7 @@ PolyhedralBoundedSolid* StepReader::readSolid(java::InputStream* in)
 
     PolyhedralBoundedSolid* solid = _StepSolidBuilder::build(entities);
 
-    if ( !PolyhedralBoundedSolidValidationEngine::validateIntermediate(solid) ) {
+    if ( !PolyhedralBoundedSolidValidationEngine::validateIntermediate(solid, false) ) {
         Logger::reportMessage("StepReader", Logger::WARNING,
             "StepReader.readSolid",
             "The reconstructed solid failed validateIntermediate. "

@@ -187,6 +187,13 @@ if(ipo_supported)
     set_property(TARGET povray_core PROPERTY INTERPROCEDURAL_OPTIMIZATION ON)
     set_property(TARGET povray PROPERTY INTERPROCEDURAL_OPTIMIZATION ON)
     set_property(TARGET vitral_base PROPERTY INTERPROCEDURAL_OPTIMIZATION ON)
+    # CMake 3.22 passes a bare -flto, which makes GCC warn about running the
+    # LTRANS jobs serially; "auto" runs them in parallel, same generated code.
+    if(CMAKE_CXX_COMPILER_ID STREQUAL "GNU" AND CMAKE_CXX_COMPILER_VERSION VERSION_GREATER_EQUAL 10)
+        target_link_options(povray_core INTERFACE -flto=auto)
+        target_link_options(povray PRIVATE -flto=auto)
+        target_link_options(vitral_base PRIVATE -flto=auto)
+    endif()
 else()
     message(WARNING "IPO/LTO not supported by this toolchain, building without it: ${ipo_error}")
 endif()

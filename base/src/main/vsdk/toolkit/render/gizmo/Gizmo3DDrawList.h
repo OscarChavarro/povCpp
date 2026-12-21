@@ -56,6 +56,7 @@ public:
         double depthBias;
 
     public:
+        // Only used by ArrayList
         Primitive();
         Primitive(Kind kind, double opacity, double lineWidth,
                   double depthBias);

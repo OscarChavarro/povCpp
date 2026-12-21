@@ -8,6 +8,7 @@ private:
     long int component;
     double bound;
 public:
+    // Only used by ArrayList
     BlobInfluenceInterval() : starting(true), component(0), bound(0) {}
     BlobInfluenceInterval(bool isStart, long int componentIndex, double distance) :
         starting(isStart), component(componentIndex), bound(distance) {}

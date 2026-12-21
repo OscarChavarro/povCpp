@@ -28,7 +28,7 @@
 #include "vsdk/toolkit/environment/scene/SimpleBody.h"
 #include "vsdk/toolkit/environment/scene/SimpleScene.h"
 #include "vsdk/toolkit/environment/scene/csg/CsgBody.h"
-#include "vsdk/toolkit/io/geometry/ReaderMitScene.h"
+#include "vsdk/toolkit/io/geometry/mit/ReaderMitScene.h"
 #include "vsdk/toolkit/environment/geometry/volume/HeightFieldSolid.h"
 #include "vsdk/toolkit/environment/material/SimpleMaterial.h"
 

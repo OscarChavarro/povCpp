@@ -91,6 +91,7 @@ public:
     public:
         OrientedBox v[2];
 
+        // Only used by ArrayList
         BoxPair();
         BoxPair(const OrientedBox& a, const OrientedBox& b);
         const OrientedBox& operator[](int i) const;

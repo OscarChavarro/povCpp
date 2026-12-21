@@ -15,6 +15,7 @@ class OracleHalfSpace
 public:
     double v[4];
 
+    // Only used by ArrayList
     OracleHalfSpace();
     OracleHalfSpace(double nx, double ny, double nz, double d);
     double operator[](int i) const;

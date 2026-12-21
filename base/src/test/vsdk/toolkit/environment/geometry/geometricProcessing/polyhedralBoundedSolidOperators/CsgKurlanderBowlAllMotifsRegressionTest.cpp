@@ -177,7 +177,7 @@ void expectNonEmptyAndIntermediateValid(PolyhedralBoundedSolid* result)
     EXPECT_GT(result->getPolygonsList().size(), 0);
     EXPECT_GT(result->getEdgesList().size(), 0);
     EXPECT_GT(result->getVerticesList().size(), 0);
-    EXPECT_TRUE(PolyhedralBoundedSolidValidationEngine::validateIntermediate(result));
+    EXPECT_TRUE(PolyhedralBoundedSolidValidationEngine::validateIntermediate(result, false));
 }
 
 }

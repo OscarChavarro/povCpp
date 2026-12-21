@@ -19,6 +19,7 @@ public:
         Vector3Dd vertex1;
         Vector3Dd vertex2;
 
+        // Only used by ArrayList
         Facet() {}
 
         Facet(const Vector3Dd& normal, const Vector3Dd& a, const Vector3Dd& b,

@@ -46,7 +46,7 @@ void expectNonEmptyAndIntermediateValid(PolyhedralBoundedSolid* result)
     EXPECT_GT(result->getPolygonsList().size(), 0);
     EXPECT_GT(result->getEdgesList().size(), 0);
     EXPECT_GT(result->getVerticesList().size(), 0);
-    EXPECT_TRUE(PolyhedralBoundedSolidValidationEngine::validateIntermediate(result));
+    EXPECT_TRUE(PolyhedralBoundedSolidValidationEngine::validateIntermediate(result, false));
 }
 
 //= First star helpers ==============================================
@@ -256,7 +256,7 @@ TEST(CsgKurlanderBowlFirstStarRegressionTest, BowlMinusFifthStarIsValidAndPairIn
     // Section 9.1: pairIndex matching worked for the curved-surface case;
     // otherwise finish would have thrown SolidOperationFailedException.
     const bool intermediatelyValid =
-        PolyhedralBoundedSolidValidationEngine::validateIntermediate(result);
+        PolyhedralBoundedSolidValidationEngine::validateIntermediate(result, false);
 
     // Assert
     EXPECT_TRUE(intermediatelyValid)

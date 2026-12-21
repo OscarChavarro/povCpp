@@ -57,6 +57,29 @@ TEST(RendererConfigurationControllerTest, given_toggleKeys_when_pressedOnceAndTw
     EXPECT_STREQ(quality.toString().c_str(), RendererConfiguration().toString().c_str());
 }
 
+TEST(RendererConfigurationControllerTest, given_textureOn_when_pressingTAndThenLowercaseT_then_togglesTheTextureOffAndOn)
+{
+    // 1. Arrange
+    RendererConfiguration quality;
+    RendererConfigurationController controller(&quality);
+    const bool before = quality.isTextureSet();
+
+    // Action
+    bool updated = controller.processKeyPressedEvent(key(KeyEvent::KEY_T));
+
+    // Assert
+    EXPECT_TRUE(updated);
+    EXPECT_NE(quality.isTextureSet(), before);
+
+    // Action
+    updated = controller.processKeyPressedEvent(key(KeyEvent::KEY_t));
+
+    // Assert
+    EXPECT_TRUE(updated);
+    EXPECT_EQ(quality.isTextureSet(), before);
+    EXPECT_STREQ(quality.toString().c_str(), RendererConfiguration().toString().c_str());
+}
+
 TEST(RendererConfigurationControllerTest, given_shadingTypes_when_pressingF7_then_cyclesThemAndAnUnknownOneGoesToNoLight)
 {
     // 1. Arrange

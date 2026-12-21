@@ -47,7 +47,7 @@ TEST(ArrowTest, ExportsTheVolumeOfTheArrowWithAnyDivisions) {
         PolyhedralBoundedSolid *solid = arrow.exportToPolyhedralBoundedSolid(60, (int)cases[i][2]);
 
         // Assert
-        EXPECT_TRUE(PolyhedralBoundedSolidValidationEngine::validateIntermediate(solid));
+        EXPECT_TRUE(PolyhedralBoundedSolidValidationEngine::validateIntermediate(solid, false));
         EXPECT_NEAR(volume, brepVolume(solid, &maximumZ), 0.01*volume);
         EXPECT_NEAR(5.0, maximumZ, 1.0e-9);
         delete solid;

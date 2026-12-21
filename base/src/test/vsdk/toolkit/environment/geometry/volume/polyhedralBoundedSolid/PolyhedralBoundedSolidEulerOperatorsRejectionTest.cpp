@@ -23,7 +23,7 @@ static void expectUnchangedBox(PolyhedralBoundedSolid *solid) {
     EXPECT_EQ(8, (int)solid->getVerticesList().size());
     EXPECT_EQ(12, (int)solid->getEdgesList().size());
     EXPECT_EQ(6, (int)solid->getPolygonsList().size());
-    EXPECT_TRUE(PolyhedralBoundedSolidValidationEngine::validateIntermediate(solid));
+    EXPECT_TRUE(PolyhedralBoundedSolidValidationEngine::validateIntermediate(solid, false));
 }
 
 TEST(PolyhedralBoundedSolidEulerOperatorsRejectionTest, EdgesOfTwoFacesAreRejected) {

@@ -18,6 +18,7 @@ private:
     bool emphasized;
 
 public:
+    // Only used by ArrayList
     Md2ViewerCornerLabel();
     Md2ViewerCornerLabel(const Vector3Dd& position, const java::String& text,
                          bool emphasized);

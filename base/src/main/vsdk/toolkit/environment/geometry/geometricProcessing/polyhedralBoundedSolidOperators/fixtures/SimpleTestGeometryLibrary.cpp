@@ -41,7 +41,7 @@ PolyhedralBoundedSolid* translatedBox(double sx, double sy, double sz,
     Box box(Vector3Dd(sx, sy, sz));
     PolyhedralBoundedSolid* solid = box.exportToPolyhedralBoundedSolid();
     PolyhedralBoundedSolidModeler::applyTransformation(solid, T);
-    PolyhedralBoundedSolidValidationEngine::validateIntermediate(solid);
+    PolyhedralBoundedSolidValidationEngine::validateIntermediate(solid, false);
     return solid;
 }
 
@@ -156,7 +156,7 @@ java::ArrayList<PolyhedralBoundedSolid*> SimpleTestGeometryLibrary::createTestOb
     PolyhedralBoundedSolidEulerOperators::smev(a, 1, 4, 5, Vector3Dd(0.70+0.05, 0.42+0.05, 0.18+0.05));
     PolyhedralBoundedSolidEulerOperators::smev(a, 1, 5, 6, Vector3Dd(0.00+0.05, 0.42+0.05, 0.18+0.05));
     PolyhedralBoundedSolidEulerOperators::mef(a, 1, 1, 6, 5, 1, 2, 2);
-    PolyhedralBoundedSolidValidationEngine::validateIntermediate(a);
+    PolyhedralBoundedSolidValidationEngine::validateIntermediate(a, false);
 
     Matrix4x4d T;
     T = T.translation(0, -0.42, 0);

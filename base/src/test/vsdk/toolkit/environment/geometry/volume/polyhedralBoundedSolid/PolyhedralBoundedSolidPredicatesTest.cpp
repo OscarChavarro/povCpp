@@ -26,7 +26,7 @@ PolyhedralBoundedSolid* createBoxSolid(double sx, double sy, double sz,
     Matrix4x4d translation;
     translation = translation.translation(tx, ty, tz);
     PolyhedralBoundedSolidModeler::applyTransformation(solid, translation);
-    PolyhedralBoundedSolidValidationEngine::validateIntermediate(solid);
+    PolyhedralBoundedSolidValidationEngine::validateIntermediate(solid, false);
     return solid;
 }
 

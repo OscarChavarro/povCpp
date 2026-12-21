@@ -20,7 +20,7 @@ void assertValidSolid(PolyhedralBoundedSolid* solid, const char* side)
     PolyhedralBoundedSolidTopologySummary topology =
         PolyhedralBoundedSolidTopologySummary::from(solid);
 
-    EXPECT_TRUE(PolyhedralBoundedSolidValidationEngine::validateIntermediate(solid))
+    EXPECT_TRUE(PolyhedralBoundedSolidValidationEngine::validateIntermediate(solid, false))
         << side << " split result must pass intermediate validation";
     EXPECT_GT(topology.getFaceCount(), 0) << side << " faces";
     EXPECT_GT(topology.getShellCount(), 0) << side << " shells";

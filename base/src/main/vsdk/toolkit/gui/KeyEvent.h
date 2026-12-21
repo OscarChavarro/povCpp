@@ -136,6 +136,17 @@ public:
     static const int KEY_NUMPERIOD = 0x0075;
     static const int KEY_EQUALS = 0x0076;
     static const int KEY_MINUS = 0x0077;
+    static const int KEY_SEMICOLON = 0x0078;
+    static const int KEY_APOSTROPHE = 0x0079;
+    static const int KEY_GRAVE = 0x007A;
+    static const int KEY_LEFTBRACKET = 0x007B;
+    static const int KEY_RIGHTBRACKET = 0x007C;
+    static const int KEY_BACKSLASH = 0x007D;
+    static const int KEY_NONUSBACKSLASH = 0x007E;
+    static const int KEY_SLASH = 0x007F;
+    static const int KEY_NUMEQUALS = 0x0080;
+    static const int KEY_PAUSE = 0x0081;
+    static const int KEY_SCROLLLOCK = 0x0082;
 
     KeyEvent()
         : keycode(KEY_NONE), unicodeId(KEY_NONE), modifierMask(0)
@@ -147,6 +158,7 @@ public:
     int modifierMask;
 
     static const char* getKeyName(int key);
+    static char getKeyCharacter(int key);
 };
 
 

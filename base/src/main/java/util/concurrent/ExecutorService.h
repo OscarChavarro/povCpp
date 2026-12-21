@@ -1,7 +1,7 @@
 #ifndef __EXECUTOR_SERVICE__
 #define __EXECUTOR_SERVICE__
 
-#include "java/lang/Exception.h"
+#include "java/lang/Throwable.h"
 #include "java/util/concurrent/Callable.h"
 #include "java/util/concurrent/Future.h"
 namespace java {
@@ -66,7 +66,7 @@ public:
                     pthread_cond_broadcast(&state_->cond);
                     pthread_mutex_unlock(&state_->mutex);
                 }
-                catch (const java::Exception& e) {
+                catch (const java::Throwable& e) {
                     pthread_mutex_lock(&state_->mutex);
                     state_->failed = true;
                     state_->errorMessage = e.getMessage().c_str();

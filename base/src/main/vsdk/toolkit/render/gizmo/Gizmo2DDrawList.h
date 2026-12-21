@@ -71,6 +71,7 @@ public:
         Alignment alignment;
 
     public:
+        // Only used by ArrayList
         Primitive();
         Primitive(Kind kind, const java::ArrayList<double>& x,
                   const java::ArrayList<double>& y, const ColorRgb& color,
@@ -150,6 +151,17 @@ public:
     */
     void addOverlayRectangle(double x, double y, double width, double height,
                              const ColorRgb& color);
+
+    /**
+    Adds an opaque screen space polygon (overlay), such as the triangle of a
+    play button.
+    @param x horizontal coordinate of each vertex, in pixels (y grows down)
+    @param y vertical coordinate of each vertex, in pixels
+    @param vertexCount number of vertices
+    @param color color to fill it with
+    */
+    void addOverlayPolygon(const double* x, const double* y, int vertexCount,
+                           const ColorRgb& color);
 
     /**
     Adds a screen space text (overlay).

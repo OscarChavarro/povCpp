@@ -39,7 +39,7 @@ void PolyhedralBoundedSolidEulerConstructions::addArcToExistingFace(
             nextVertexId, Vector3Dd(x, y, height));
         prev = nextVertexId;
     }
-    PolyhedralBoundedSolidValidationEngine::validateIntermediate(solid);
+    PolyhedralBoundedSolidValidationEngine::validateIntermediate(solid, false);
 }
 
 PolyhedralBoundedSolid* PolyhedralBoundedSolidEulerConstructions::createCircularLamina(
@@ -53,7 +53,7 @@ PolyhedralBoundedSolid* PolyhedralBoundedSolidEulerConstructions::createCircular
     addArcToExistingFace(solid, 1, 1, cx, cy, rad, h, 0,
         (n - 1) * 360.0 / n, n-1);
     PolyhedralBoundedSolidEulerOperators::smef(solid, 1, n, 1, 2);
-    PolyhedralBoundedSolidValidationEngine::validateIntermediate(solid);
+    PolyhedralBoundedSolidValidationEngine::validateIntermediate(solid, false);
     return solid;
 }
 
@@ -89,7 +89,7 @@ void PolyhedralBoundedSolidEulerConstructions::translationalSweepExtrudeFace(
         PolyhedralBoundedSolidEulerOperators::lmef(solid, scan->previous(),
             scan->next()->next(), solid->getMaxFaceId()+1);
     }
-    PolyhedralBoundedSolidValidationEngine::validateIntermediate(solid);
+    PolyhedralBoundedSolidValidationEngine::validateIntermediate(solid, false);
 }
 
 void PolyhedralBoundedSolidEulerConstructions::translationalSweepExtrudeFacePlanar(
@@ -151,5 +151,21 @@ void PolyhedralBoundedSolidEulerConstructions::translationalSweepExtrudeFacePlan
 
     newFaces.clear();
 
-    PolyhedralBoundedSolidValidationEngine::validateIntermediate(solid);
+    PolyhedralBoundedSolidValidationEngine::validateIntermediate(solid, false);
+}
+
+PolyhedralBoundedSolid* PolyhedralBoundedSolidEulerConstructions::createExtrudedLamina(
+    const java::ArrayList<Vector3Dd>& outline, double height)
+{
+    const int count = static_cast<int>(outline.size());
+    PolyhedralBoundedSolid* solid = new PolyhedralBoundedSolid();
+
+    PolyhedralBoundedSolidEulerOperators::mvfs(solid, outline.get(0), 1, 1);
+    for ( int i = 1; i < count; i++ ) {
+        PolyhedralBoundedSolidEulerOperators::smev(solid, 1, i, i + 1, outline.get(i));
+    }
+    PolyhedralBoundedSolidEulerOperators::smef(solid, 1, count, 1, 2);
+    translationalSweepExtrudeFacePlanar(solid, solid->findFace(1),
+        Matrix4x4d().translation(0.0, 0.0, height));
+    return solid;
 }

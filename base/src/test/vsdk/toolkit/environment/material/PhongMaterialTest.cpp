@@ -172,6 +172,32 @@ TEST(PhongMaterialTest, SampledScatteringDensityMatchesScatteringDensity) {
     EXPECT_GT(produced, 300);
 }
 
+TEST(PhongMaterialTest, GeometricRefractionIndexKeepsTheNormalIncidenceReflectance) {
+    // 1. Arrange
+    const PhongMaterial metal(
+        "metal", nullptr,
+        new PhongLobe(ColorRgb(0.0, 0.0, 0.0), ColorRgb(0.4, 0.4, 0.4), 30.0),
+        nullptr, nullptr, false, 2.0, 1.0);
+    const PhongMaterial glass(
+        "glass", nullptr,
+        new PhongLobe(ColorRgb(0.0, 0.0, 0.0), ColorRgb(0.4, 0.4, 0.4), 30.0),
+        nullptr, nullptr, false, 1.5, 0.0);
+    const PhongMaterial opaque("opaque", nullptr, nullptr, nullptr, nullptr, false, 2.0, 1.0);
+
+    // Action
+    const double metalIndex = metal.getGeometricRefractionIndex();
+    const double glassIndex = glass.getGeometricRefractionIndex();
+    const double opaqueIndex = opaque.getGeometricRefractionIndex();
+
+    // Assert: |n - 1|^2 / |n + 1|^2 = 2 / 10 for n = 2 + i
+    const double root = std::sqrt(0.2);
+    EXPECT_DOUBLE_EQ((1.0 + root) / (1.0 - root), metalIndex);
+    const double reflectance = (metalIndex - 1.0) * (metalIndex - 1.0) / ((metalIndex + 1.0) * (metalIndex + 1.0));
+    EXPECT_NEAR(0.2, reflectance, 1e-12);
+    EXPECT_NEAR(1.5, glassIndex, 1e-12);
+    EXPECT_DOUBLE_EQ(1.0, opaqueIndex);
+}
+
 TEST(PhongMaterialTest, ComponentsSumToTheWholeEvaluation) {
     // 1. Arrange
     const PhongMaterial material(

@@ -455,6 +455,6 @@ PolyhedralBoundedSolidMeshConstructions::createFromPolygonMesh(
         return nullptr;
     }
     PolyhedralBoundedSolid* solid = _MeshBuilder(positions, faces).build();
-    PolyhedralBoundedSolidValidationEngine::validateIntermediate(solid);
+    PolyhedralBoundedSolidValidationEngine::validateIntermediate(solid, false);
     return solid;
 }

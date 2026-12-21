@@ -10,9 +10,11 @@
 #include "vsdk/toolkit/io/image/ImagePersistence.h"
 #include "java/util/ArrayList.txx"
 #include "vsdk/toolkit/io/image/ImagePersistenceTarga.h"
+#include "vsdk/toolkit/media/IndexedColorImageUncompressed.h"
 #include "vsdk/toolkit/media/RGBAImageCompressed.h"
 #include "vsdk/toolkit/media/RGBAImageUncompressed.h"
 #include "vsdk/toolkit/media/RGBAPixel.h"
+#include "vsdk/toolkit/media/RGBColorPalette.h"
 #include "vsdk/toolkit/media/RGBImageUncompressed.h"
 #include "vsdk/toolkit/media/RGBPixel.h"
 
@@ -420,4 +422,237 @@ TEST(ImagePersistenceTest, given_wrongDdsFiles_when_importing_then_givesNoImage)
         delete image;
         std::remove(path.c_str());
     }
+}
+
+namespace {
+
+// FNV-1a of the red, green and blue bytes of an image, from its top row: the
+// hashes of the GIF tests are those of `convert FILE -depth 8 rgb:-`
+// (ImageMagick) for the same files.
+unsigned int rgbHash(RGBImageUncompressed *image) {
+    unsigned int hash = 2166136261u;
+    RGBPixel pixel;
+    for ( int y = 0; y < image->getYSize(); y++ ) {
+        for ( int x = 0; x < image->getXSize(); x++ ) {
+            image->getPixelRgb(x, y, &pixel);
+            unsigned char bytes[3] = {static_cast<unsigned char>(pixel.r), static_cast<unsigned char>(pixel.g),
+                                      static_cast<unsigned char>(pixel.b)};
+            for ( unsigned char byte : bytes ) {
+                hash = (hash ^ byte) * 16777619u;
+            }
+        }
+    }
+    return hash;
+}
+
+}
+
+TEST(ImagePersistenceTest, given_gifWithGlobalColorTable_when_importing_then_decodesItsLzwCodes) {
+    // 1. Arrange
+    // 3x2 GIF89a (ImageMagick), global table of 8 entries, codes of 3 bits
+    java::String path = writtenFile("vitral_plain.gif", {
+        0x47, 0x49, 0x46, 0x38, 0x39, 0x61, 0x03, 0x00, 0x02, 0x00, 0xf2, 0x04,
+        0x00, 0x00, 0x00, 0x00, 0xff, 0x00, 0x00, 0x00, 0xff, 0x00, 0x00, 0x00,
+        0xff, 0xff, 0xff, 0xff, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+        0x00, 0x21, 0xf9, 0x04, 0x00, 0x00, 0x00, 0x00, 0x00, 0x2c, 0x00, 0x00,
+        0x00, 0x00, 0x03, 0x00, 0x02, 0x00, 0x00, 0x03, 0x04, 0x18, 0x32, 0x40,
+        0x90, 0x00, 0x3b});
+
+    // Action
+    RGBImageUncompressed *image = ImagePersistence::importRGB(java::File(path));
+    RGBAImageUncompressed *imageRgba = ImagePersistence::importRGBA(java::File(path));
+
+    // Assert
+    ASSERT_NE(nullptr, image);
+    ASSERT_NE(nullptr, imageRgba);
+    EXPECT_EQ(3, image->getXSize());
+    EXPECT_EQ(2, image->getYSize());
+    EXPECT_EQ("255 0 0", rgbOf(image, 0, 0));
+    EXPECT_EQ("0 255 0", rgbOf(image, 1, 0));
+    EXPECT_EQ("0 0 255", rgbOf(image, 2, 0));
+    EXPECT_EQ("0 0 0", rgbOf(image, 0, 1));
+    EXPECT_EQ("255 255 255", rgbOf(image, 1, 1));
+    EXPECT_EQ("0 0 0", rgbOf(image, 2, 1));
+    EXPECT_EQ("255 255 255 255", rgbaOf(imageRgba, 1, 1));
+    delete image;
+    delete imageRgba;
+    std::remove(path.c_str());
+}
+
+TEST(ImagePersistenceTest, given_interlacedGifWithTransparentColor_when_importing_then_placesItsRowsAndAlpha) {
+    // 1. Arrange
+    // 5x9 interlaced GIF89a (ImageMagick): its 9 rows go in the 4 passes; the
+    // graphic control extension makes entry 5 transparent, at (2, 4)
+    java::String path = writtenFile("vitral_interlaced.gif", {
+        0x47, 0x49, 0x46, 0x38, 0x39, 0x61, 0x05, 0x00, 0x09, 0x00, 0xf2, 0x00,
+        0x00, 0x13, 0x21, 0x2f, 0x10, 0x20, 0x30, 0x59, 0x3d, 0x21, 0x00, 0xff,
+        0x00, 0xff, 0x80, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+        0x00, 0x21, 0xf9, 0x04, 0x01, 0x00, 0x00, 0x05, 0x00, 0x2c, 0x00, 0x00,
+        0x00, 0x00, 0x05, 0x00, 0x09, 0x00, 0x40, 0x03, 0x11, 0x48, 0x10, 0x31,
+        0x1c, 0x80, 0xc0, 0xb2, 0xe2, 0x7a, 0x56, 0x88, 0x17, 0x34, 0xf7, 0x8f,
+        0x96, 0x00, 0x00, 0x3b});
+
+    // Action
+    RGBImageUncompressed *image = ImagePersistence::importRGB(java::File(path));
+    RGBAImageUncompressed *imageRgba = ImagePersistence::importRGBA(java::File(path));
+
+    // Assert
+    ASSERT_NE(nullptr, image);
+    ASSERT_NE(nullptr, imageRgba);
+    EXPECT_EQ(5, image->getXSize());
+    EXPECT_EQ(9, image->getYSize());
+    // A row of each pass: 0 (first), 4 (second), 2 and 6 (third), 1 and 7 (fourth)
+    EXPECT_EQ("255 128 0", rgbOf(image, 0, 0));
+    EXPECT_EQ("0 255 0", rgbOf(image, 4, 0));
+    EXPECT_EQ("19 33 47", rgbOf(image, 1, 4));
+    EXPECT_EQ("255 128 0", rgbOf(image, 1, 2));
+    EXPECT_EQ("255 128 0", rgbOf(image, 3, 6));
+    EXPECT_EQ("89 61 33", rgbOf(image, 0, 1));
+    EXPECT_EQ("89 61 33", rgbOf(image, 4, 7));
+    EXPECT_EQ("255 128 0", rgbOf(image, 4, 8));
+    EXPECT_EQ("0 0 0", rgbOf(image, 2, 4));
+    EXPECT_EQ("0 0 0 0", rgbaOf(imageRgba, 2, 4));
+    EXPECT_EQ("19 33 47 255", rgbaOf(imageRgba, 3, 4));
+    delete image;
+    delete imageRgba;
+    std::remove(path.c_str());
+}
+
+TEST(ImagePersistenceTest, given_iconsOfTheGuiDefinitions_when_importing_then_matchesImageMagick) {
+    // 1. Arrange
+    // The GIF icons of etc/gui: 30x22, up to 135 colors, codes of up to 9 bits
+    const char *const names[] = {"f_load", "f_new", "f_quit", "f_save"};
+    const unsigned int hashes[] = {0x415d6954u, 0xd527acd0u, 0x0ebf3e6au, 0x2c8f16ceu};
+
+    for ( int i = 0; i < 4; i++ ) {
+        java::String path = java::String(VITRAL_REPOSITORY_ROOT "/etc/icons/") + names[i] + ".gif";
+
+        // Action
+        RGBImageUncompressed *image = ImagePersistence::importRGB(java::File(path));
+        RGBAImageUncompressed *imageRgba = ImagePersistence::importRGBA(java::File(path));
+
+        // Assert
+        ASSERT_NE(nullptr, image) << names[i];
+        ASSERT_NE(nullptr, imageRgba) << names[i];
+        EXPECT_EQ(30, image->getXSize()) << names[i];
+        EXPECT_EQ(22, image->getYSize()) << names[i];
+        EXPECT_EQ(hashes[i], rgbHash(image)) << names[i];
+        EXPECT_EQ(30, imageRgba->getXSize()) << names[i];
+        delete image;
+        delete imageRgba;
+    }
+}
+
+TEST(ImagePersistenceTest, given_filesThatAreNotGifImages_when_importingGif_then_givesNoImage) {
+    // 1. Arrange
+    java::String notGif = writtenFile("vitral_not.gif", textBytes("GIF88a......"));
+    java::String truncated = writtenFile("vitral_truncated.gif", {
+        0x47, 0x49, 0x46, 0x38, 0x39, 0x61, 0x03, 0x00, 0x02, 0x00, 0xf2, 0x04, 0x00, 0x00});
+    java::String withoutImages = writtenFile("vitral_empty.gif", {
+        0x47, 0x49, 0x46, 0x38, 0x37, 0x61, 0x01, 0x00, 0x01, 0x00, 0x00, 0x00, 0x00, 0x3b});
+
+    // Action and assert
+    for ( const java::String &path : {notGif, truncated, withoutImages} ) {
+        EXPECT_EQ(nullptr, ImagePersistence::importRGBA(java::File(path))) << path.c_str();
+        RGBImageUncompressed *image = ImagePersistence::importRGB(java::File(path));
+        EXPECT_EQ(nullptr, image) << path.c_str();
+        delete image;
+        std::remove(path.c_str());
+    }
+}
+
+TEST(ImagePersistenceTest, given_indexedImage_when_exportingPng8bitIndexed_then_writesItsPaletteAndIndexes) {
+    // 1. Arrange
+    // The color i is (10 i, 255 - i, 7); the index 200 is beyond the palette
+#ifndef VITRAL_WITH_PNG
+    GTEST_SKIP() << "Built without PNG support";
+#endif
+    RGBColorPalette *palette = new RGBColorPalette();
+    palette->init(5);
+    for ( int i = 0; i < 5; i++ ) {
+        palette->setColorAt(i, 10 * i / 255.0, (255 - i) / 255.0, 7 / 255.0);
+    }
+    IndexedColorImageUncompressed image(palette);
+    image.init(3, 2);
+    const int indexes[] = {0, 1, 2, 3, 4, 200};
+    for ( int i = 0; i < 6; i++ ) {
+        image.putPixel(i % 3, i / 3, (char)indexes[i]);
+    }
+    java::String path = java::String(testing::TempDir().c_str()) + "vitral_indexed.png";
+    java::File file(path.c_str());
+    MemoryOutputStream os;
+
+    // Action
+    const bool exportedToFile = ImagePersistence::exportPNG_8bitIndexed(file, &image);
+    const bool exported = ImagePersistence::exportPNG_8bitIndexed(os, &image);
+    RGBImageUncompressed *imported = ImagePersistence::importRGB(file);
+    std::remove(path.c_str());
+
+    // Assert
+    // The signature, IHDR (8 bits, color type 3), then PLTE with its 5 colors
+    ASSERT_TRUE(exportedToFile);
+    ASSERT_TRUE(exported);
+    ASSERT_GT(os.bytes.size(), 60u);
+    EXPECT_EQ(8, os.bytes[24]);
+    EXPECT_EQ(3, os.bytes[25]);
+    EXPECT_EQ(15, os.bytes[36]);
+    EXPECT_EQ(0, std::memcmp("PLTE", os.bytes.data() + 37, 4));
+    for ( int i = 0; i < 5; i++ ) {
+        EXPECT_EQ(10 * i, os.bytes[41 + 3 * i]) << i;
+        EXPECT_EQ(255 - i, os.bytes[42 + 3 * i]) << i;
+        EXPECT_EQ(7, os.bytes[43 + 3 * i]) << i;
+    }
+    ASSERT_NE(nullptr, imported);
+    ASSERT_EQ(3, imported->getXSize());
+    ASSERT_EQ(2, imported->getYSize());
+    EXPECT_EQ("0 255 7", rgbOf(imported, 0, 0));
+    EXPECT_EQ("10 254 7", rgbOf(imported, 1, 0));
+    EXPECT_EQ("20 253 7", rgbOf(imported, 2, 0));
+    EXPECT_EQ("30 252 7", rgbOf(imported, 0, 1));
+    EXPECT_EQ("40 251 7", rgbOf(imported, 1, 1));
+    EXPECT_EQ("40 251 7", rgbOf(imported, 2, 1));
+    delete imported;
+}
+
+TEST(ImagePersistenceTest, given_grayPalettes_when_exportingPng8bitIndexed_then_keepsUpTo256Colors) {
+    // 1. Arrange
+    // Without a palette, the image has the 256 gray levels; the other one has 300 colors
+#ifndef VITRAL_WITH_PNG
+    GTEST_SKIP() << "Built without PNG support";
+#endif
+    IndexedColorImageUncompressed gray;
+    gray.init(1, 1);
+    RGBColorPalette *large = new RGBColorPalette();
+    large->init(300);
+    IndexedColorImageUncompressed image(large);
+    image.init(1, 1);
+
+    for ( IndexedColorImageUncompressed *each : {&gray, &image} ) {
+        MemoryOutputStream os;
+
+        // Action
+        const bool exported = ImagePersistence::exportPNG_8bitIndexed(os, each);
+
+        // Assert
+        ASSERT_TRUE(exported);
+        ASSERT_GT(os.bytes.size(), 41u);
+        EXPECT_EQ(3, os.bytes[25]);
+        EXPECT_EQ(768, os.bytes[35] * 256 + os.bytes[36]);
+    }
+}
+
+TEST(ImagePersistenceTest, given_noPixelsOrColors_when_exportingPng8bitIndexed_then_writesNothing) {
+    // 1. Arrange
+    IndexedColorImageUncompressed withoutPixels;
+    RGBColorPalette *empty = new RGBColorPalette();
+    empty->init(0);
+    IndexedColorImageUncompressed withoutColors(empty);
+    withoutColors.init(1, 1);
+    MemoryOutputStream os;
+
+    // Action and assert
+    EXPECT_FALSE(ImagePersistence::exportPNG_8bitIndexed(os, nullptr));
+    EXPECT_FALSE(ImagePersistence::exportPNG_8bitIndexed(os, &withoutPixels));
+    EXPECT_FALSE(ImagePersistence::exportPNG_8bitIndexed(os, &withoutColors));
+    EXPECT_TRUE(os.bytes.empty());
 }

@@ -440,6 +440,64 @@ TEST(ArrayListTest, AddAllAppendsAndHandlesSelf)
     EXPECT_TRUE(list.equals(list));
 }
 
+TEST(ArrayListTest, AddAllKeepsTheOrderGrowsAndCopiesItselfRepeatedly)
+{
+    // 1. Arrange: chars, whose stores may change any memory
+    java::ArrayList<char> list;
+    list.add('a');
+    list.add('b');
+    list.add('c');
+    java::ArrayList<char> other;
+    for ( int i = 0; i < 1000; i++ ) {
+        other.add(static_cast<char>('0' + i % 10));
+    }
+    const java::ArrayList<char> empty;
+
+    // Action
+    const bool changedByOther = list.addAll(other);
+    const bool changedByEmpty = list.addAll(empty);
+    java::ArrayList<char> doubled;
+    doubled.add('x');
+    doubled.add('y');
+    doubled.add('z');
+    for ( int i = 0; i < 5; i++ ) {
+        doubled.addAll(doubled);
+    }
+
+    // Assert
+    EXPECT_TRUE(changedByOther);
+    EXPECT_FALSE(changedByEmpty);
+    ASSERT_EQ(1003, list.size());
+    EXPECT_EQ('c', list.get(2));
+    for ( int i = 0; i < 1000; i++ ) {
+        EXPECT_EQ(static_cast<char>('0' + i % 10), list.get(3 + i));
+    }
+    ASSERT_EQ(96, doubled.size());
+    for ( int i = 0; i < 96; i++ ) {
+        EXPECT_EQ(static_cast<char>('x' + i % 3), doubled.get(i));
+    }
+}
+
+TEST(ArrayListTest, AddAllOfStringsCopiesEachElement)
+{
+    // 1. Arrange
+    java::ArrayList<java::String> list;
+    list.add("first");
+    java::ArrayList<java::String> other;
+    other.add("second");
+
+    // Action
+    list.addAll(other);
+    list.addAll(list);
+    other.set(0, "changed");
+
+    // Assert
+    ASSERT_EQ(4, list.size());
+    EXPECT_TRUE(list.get(1).equals("second"));
+    EXPECT_TRUE(list.get(2).equals("first"));
+    EXPECT_TRUE(list.get(3).equals("second"));
+}
+
 TEST(ArrayListTest, SortIsStable)
 {
     // 1. Arrange

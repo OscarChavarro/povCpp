@@ -70,6 +70,7 @@ private:
         double endX;
         double endY;
 
+        // Only used by ArrayList
         Cut() : startX(0), startY(0), endX(0), endY(0) {}
 
         Cut(double startX, double startY, double endX, double endY)

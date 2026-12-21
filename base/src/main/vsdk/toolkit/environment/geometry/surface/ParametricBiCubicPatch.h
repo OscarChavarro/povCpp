@@ -87,6 +87,8 @@ public:
     Vector3Dd evaluateBinormal(double s, double t);
     Vector3Dd evaluateNormal(double s, double t);
 
+    // The other overloads of the base (the one with the workspace) stay visible
+    using Surface::doIntersectionFirstHit;
     Ray* doIntersectionFirstHit(const Ray& r) const;
     virtual bool doIntersectionFirstHit(const Ray& inRay, RayHit* outHit) const;
     virtual void doExtraInformation(const Ray& inRay, double intT, RayHit* outData) const;

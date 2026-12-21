@@ -56,6 +56,7 @@ public:
     Box6 boxB;
     bool overlap;
 
+    // Only used by ArrayList
     Case() : overlap(false) {}
     Case(const java::String& name, const Box6& a, const Box6& b,
         bool overlap) : name(name), boxA(a), boxB(b), overlap(overlap) {}

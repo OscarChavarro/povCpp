@@ -215,6 +215,13 @@ Vector3Dd transformToLocal(SimpleBody* body, const Vector3Dd& worldPoint)
     if (body == 0) {
         return worldPoint;
     }
+    if (!body->supportsDecomposedPlacement()) {
+        // An affine placement with a shear: it has no rotation nor scale
+        Matrix4x4d forward;
+        Matrix4x4d inverse;
+        body->queryAffinePlacement(forward, inverse);
+        return inverse.multiply(worldPoint);
+    }
 
     Vector3Dd translatedPoint = worldPoint.subtract(body->getPosition());
     Vector3Dd rotatedPoint = body->getRotationInverse().multiply(translatedPoint);

@@ -14,6 +14,7 @@ class CompositeBox
 public:
     double v[6];
 
+    // Only used by ArrayList
     CompositeBox();
     CompositeBox(double x0, double y0, double z0, double x1, double y1,
         double z1);

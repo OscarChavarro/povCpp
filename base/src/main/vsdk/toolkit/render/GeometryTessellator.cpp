@@ -1,7 +1,6 @@
 #include "vsdk/toolkit/render/GeometryTessellator.h"
 
 #include <cstdio>
-#include <limits>
 #include <typeinfo>
 
 #include "java/lang/Double.h"
@@ -1079,8 +1078,8 @@ void GeometryTessellator::calculateInfinitePlaneShownMinMax(
     Vector3Dd frame[4];
     calculateInfinitePlaneFrame(plane, frame);
     for ( int k = 0; k < 3; k++ ) {
-        outMinMax[k] = std::numeric_limits<double>::max();
-        outMinMax[k + 3] = -std::numeric_limits<double>::max();
+        outMinMax[k] = java::Double::MAX_VALUE;
+        outMinMax[k + 3] = -java::Double::MAX_VALUE;
     }
     double h = INFINITE_PLANE_SIZE / 2;
 

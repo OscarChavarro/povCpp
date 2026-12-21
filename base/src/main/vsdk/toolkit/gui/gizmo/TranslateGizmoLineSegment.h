@@ -14,6 +14,7 @@ private:
     ColorRgb segmentColor;
 
 public:
+    // Only used by ArrayList
     TranslateGizmoLineSegment() {}
     TranslateGizmoLineSegment(const Vector3Dd& start, const Vector3Dd& end,
                               const ColorRgb& color)

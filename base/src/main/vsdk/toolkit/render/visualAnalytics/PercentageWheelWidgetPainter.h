@@ -55,6 +55,7 @@ public:
         ColorRgb color;
 
     public:
+        // Only used by ArrayList
         TextPlacement();
         TextPlacement(const java::String& text, double x, double y,
                       double rotation, double scale, bool big,

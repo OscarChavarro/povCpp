@@ -14,7 +14,7 @@
 #include "vsdk/toolkit/environment/scene/SimpleBody.h"
 #include "vsdk/toolkit/environment/scene/SimpleScene.h"
 #include "vsdk/toolkit/io/geometry/EnvironmentPersistence.h"
-#include "vsdk/toolkit/io/geometry/WriterObj.h"
+#include "vsdk/toolkit/io/geometry/obj/WriterObj.h"
 
 namespace {
 

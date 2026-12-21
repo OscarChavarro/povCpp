@@ -86,6 +86,20 @@ void Gizmo2DDrawList::addOverlayRectangle(double x, double y, double width,
         java::String(), 0, Alignment::LOWER_LEFT));
 }
 
+void Gizmo2DDrawList::addOverlayPolygon(const double* x, const double* y,
+    int vertexCount, const ColorRgb& color)
+{
+    java::ArrayList<double> xs;
+    java::ArrayList<double> ys;
+
+    for ( int i = 0; i < vertexCount; i++ ) {
+        xs.add(x[i]);
+        ys.add(y[i]);
+    }
+    primitives.add(Primitive(Kind::POLYGON, xs, ys, color, 1.0, 0, 0, true,
+        java::String(), 0, Alignment::LOWER_LEFT));
+}
+
 void Gizmo2DDrawList::addOverlayLabel(double x, double y,
     const java::String& text, const ColorRgb& color, int fontSize,
     Alignment alignment)

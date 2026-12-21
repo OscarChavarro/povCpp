@@ -161,7 +161,7 @@ TEST(ConeTest, ExportsTheVolumeOfTheCone) {
         PolyhedralBoundedSolid *solid = cone.exportToPolyhedralBoundedSolid(60, i < CASES ? 1 : 3);
 
         // Assert
-        EXPECT_TRUE(PolyhedralBoundedSolidValidationEngine::validateIntermediate(solid));
+        EXPECT_TRUE(PolyhedralBoundedSolidValidationEngine::validateIntermediate(solid, false));
         EXPECT_NEAR(volume, brepVolume(solid, &maximumZ), 0.01*volume);
         EXPECT_NEAR(3.0, maximumZ, EPSILON);
         delete solid;

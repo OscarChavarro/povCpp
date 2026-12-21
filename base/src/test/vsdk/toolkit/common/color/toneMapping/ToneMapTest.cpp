@@ -9,7 +9,7 @@
 
 TEST(ToneMapTest, LightnessMapsReferenceWhiteAndKeepsChannelRatios) {
     ToneMappingContext context(1e-6);
-    context.referenceLuminance = context.getColorSpace().getLuminousEfficacy();
+    context.referenceLuminance = context.getColorSpace().getEfficacyInLumensPerWatt();
     LightnessToneMap toneMap;
     toneMap.init(context);
     for (const ColorRgb& input : {ColorRgb(1, 0.5, 0.25), ColorRgb(0.25, 1, 0.5),
@@ -23,7 +23,7 @@ TEST(ToneMapTest, LightnessMapsReferenceWhiteAndKeepsChannelRatios) {
 
 TEST(ToneMapTest, LightnessUsesLinearToeAndReadsUpdatedReferenceLuminance) {
     ToneMappingContext context(1e-6);
-    const double efficacy = context.getColorSpace().getLuminousEfficacy();
+    const double efficacy = context.getColorSpace().getEfficacyInLumensPerWatt();
     context.referenceLuminance = efficacy;
     LightnessToneMap toneMap;
     toneMap.init(context);
@@ -91,7 +91,7 @@ TEST(ToneMapTest, WardMatchesTheGemScalefactor) {
     const double lwa = context.realWorldAdaptionLuminance;
     const double sf = java::Math::pow((1.219 + java::Math::pow(ldMax / 2.0, 0.4)) /
                                       (1.219 + java::Math::pow(lwa, 0.4)), 2.5) / ldMax;
-    const double expected = 0.01 * context.getColorSpace().getLuminousEfficacy() * sf;
+    const double expected = 0.01 * context.getColorSpace().getEfficacyInLumensPerWatt() * sf;
 
     // Action
     const ColorRgb display = ward.scaleForDisplay(ColorRgb(0.01, 0.01, 0.01));

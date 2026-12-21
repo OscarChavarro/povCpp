@@ -70,6 +70,7 @@ protected:
 
 public:
     /// A future that is never completed (an element of a new container)
+    // Only used by ArrayList
     Future() : state_(new _FutureState<T>()) {}
 
     Future(const Future<T>& other) : state_(other.state_) { state_->retain(); }

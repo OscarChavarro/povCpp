@@ -1,7 +1,6 @@
 #include "vsdk/toolkit/render/ParametricCurvePainter.h"
 
-#include <limits>
-
+#include "java/lang/Double.h"
 #include "java/lang/Math.h"
 #include "java/util/ArrayList.txx"
 #include "vsdk/toolkit/common/VSDK.h"
@@ -64,12 +63,12 @@ void ParametricCurvePainter::paintVertexCrosses(GizmoPrimitiveSink* out,
         return;
     }
     double minmax[6] = {
-        std::numeric_limits<double>::max(),
-        std::numeric_limits<double>::max(),
-        std::numeric_limits<double>::max(),
-        -std::numeric_limits<double>::max(),
-        -std::numeric_limits<double>::max(),
-        -std::numeric_limits<double>::max()
+        java::Double::MAX_VALUE,
+        java::Double::MAX_VALUE,
+        java::Double::MAX_VALUE,
+        -java::Double::MAX_VALUE,
+        -java::Double::MAX_VALUE,
+        -java::Double::MAX_VALUE
     };
     for ( long i = 0; i < vertices.size(); i++ ) {
         const Vector3Dd& v = vertices.get(i);

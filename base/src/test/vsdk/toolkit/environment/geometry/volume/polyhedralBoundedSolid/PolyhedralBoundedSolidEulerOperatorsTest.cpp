@@ -107,6 +107,6 @@ TEST(PolyhedralBoundedSolidEulerOperatorsTest, FaceWithTwoRingsLmekrMergesTheOut
     EXPECT_EQ(face->boundariesList.get(0), loopThrough(face, 1));
     EXPECT_EQ(face->boundariesList.get(0), loopThrough(face, 3));
     EXPECT_TRUE(PolyhedralBoundedSolidValidationEngine::validateIntermediate(
-        solid));
+        solid, false));
     delete solid;
 }

@@ -41,7 +41,7 @@ private:
 public:
     _PolyhedralBoundedSolidEdge* e;
 
-    // Default constructible, as the elements of `java::ArrayList`
+    // Only used by ArrayList
     _PolyhedralBoundedSolidSplitterNullEdge() : e(nullptr) {}
 
     /**

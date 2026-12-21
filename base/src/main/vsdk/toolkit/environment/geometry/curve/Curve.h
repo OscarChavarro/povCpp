@@ -10,6 +10,8 @@ class Curve : public Geometry {
 public:
     virtual ~Curve() override {}
 
+    // The other overloads of the base (the one with the workspace) stay visible
+    using Geometry::doIntersectionFirstHit;
     virtual Ray* doIntersectionFirstHit(const Ray& r) const;
     virtual bool doIntersectionFirstHit(const Ray& inRay, RayHit* outHit) const override;
     virtual void doExtraInformation(const Ray& inRay, double inT, RayHit* outData) const override;

@@ -60,6 +60,8 @@
  * @param maxIterations limit on the number of performed iterations, at least 1
  * @param seeds points used to define the domain to mesh: the union of the
  * bounded connected components including at least one seed
+ * @param frozenPoints positions of vertices that do not move, besides the ones
+ * with incident constraints (not in CGAL)
  *
  * A vertex whose displacement is less than 0.001 times the length of its
  * shortest incident edge is frozen, and the process stops when that happens to
@@ -71,7 +73,8 @@ template<typename CDT>
 void
 optimizeWithLloydMethod(CDT& cdt,
                         const long maxIterations,
-                        const java::ArrayList<typename CDT::Point>& seeds)
+                        const java::ArrayList<typename CDT::Point>& seeds,
+                        const java::ArrayList<typename CDT::Point>& frozenPoints)
 {
   typedef _MeshSizingField<CDT>           Sizing;
   typedef _CentroidRelocation<CDT, Sizing>        Mv;
@@ -82,6 +85,7 @@ optimizeWithLloydMethod(CDT& cdt,
 
   Optimizer lloyd(cdt, convergenceRatio, freezeBound);
   lloyd.setSeeds(seeds, true);
+  lloyd.setFrozenPoints(frozenPoints);
   lloyd(maxIterations);
 }
 

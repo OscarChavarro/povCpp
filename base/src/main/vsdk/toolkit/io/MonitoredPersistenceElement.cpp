@@ -792,6 +792,8 @@ MonitoredPersistenceElement::reportLabelEnd(MonitoredPersistenceOpenLabel *open,
     event.parentLabelId = parentLabelId();
     event.labelType = open->label->getTypeName();
     event.labelName = open->label->getName();
+    event.hasValue = open->label->getText().length() > 0;
+    event.value = open->label->getText();
     if ( error != nullptr ) {
         event.hasError = true;
         event.error = error;

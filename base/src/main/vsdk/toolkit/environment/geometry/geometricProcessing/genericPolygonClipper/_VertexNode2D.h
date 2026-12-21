@@ -19,6 +19,15 @@ public:
     _VertexNode2D(const _VertexNode2D& other)
         : x(other.x), y(other.y), color(other.color.r(), other.color.g(), other.color.b()),
           flags(other.flags), pairNode(other.pairNode) {}
+    // Declared, as the copy constructor is: field by field
+    _VertexNode2D& operator=(const _VertexNode2D& other) {
+        x = other.x;
+        y = other.y;
+        color = other.color;
+        flags = other.flags;
+        pairNode = other.pairNode;
+        return *this;
+    }
 };
 
 #endif

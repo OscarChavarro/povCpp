@@ -15,13 +15,31 @@
 #include "java/util/ArrayDeque.h"
 #include "vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/basicTriangulationRoutines/triangulationDataStructure/_HandleMap.h"
 
+/**
+ * Tells whether an edge separates the domain from the outside: in CGAL, every constrained edge.
+ */
 template <typename CT>
+class _ConstrainedEdgeBorder
+{
+  const CT& triangulation;
+
+public:
+  explicit _ConstrainedEdgeBorder(const CT& triangulation) : triangulation(triangulation) {}
+
+  bool isBorder(const typename CT::Edge& e) const
+  {
+    return triangulation.isConstrained(e);
+  }
+};
+
+template <typename CT, typename Border>
 void
-markDomainInTriangulation(CT& ct,
+markDomainInTriangulation(CT& /*ct*/,
                           _HandleMap<typename CT::FaceHandle,int>& nestingLevel,
                           typename CT::FaceHandle start,
                           int index,
-                          java::ArrayDeque<typename CT::Edge>& border)
+                          java::ArrayDeque<typename CT::Edge>& border,
+                          const Border& borders)
 {
   typedef typename CT::FaceHandle FaceHandle;
   typedef typename CT::Edge Edge;
@@ -43,7 +61,7 @@ markDomainInTriangulation(CT& ct,
         Edge e(fh,i);
         FaceHandle n = fh->neighbor(i);
         if(nestingLevel.get(n) == -1){
-          if(ct.isConstrained(e)) border.addLast(e);
+          if(borders.isBorder(e)) border.addLast(e);
           else queue.addLast(n);
         }
       }
@@ -57,9 +75,14 @@ markDomainInTriangulation(CT& ct,
 //level of 0. Then we recursively consider the non-explored facets incident
 //to constrained edges bounding the former set and increase the nesting level by 1.
 //Facets in the domain are those with an odd nesting level.
-template <typename CT>
+/**
+ * Only the edges that `borders` tells are borders of the domain; `markDomainInTriangulation(cdt)`
+ * takes every constrained edge, as CGAL does. The predicate is not in CGAL: the triangulators use
+ * it when there are constrained edges inside of the domain.
+ */
+template <typename CT, typename Border>
 void
-markDomainInTriangulation(CT& cdt)
+markDomainInTriangulation(CT& cdt, const Border& borders)
 {
   typedef typename CT::FaceHandle FaceHandle;
   typedef typename CT::Edge Edge;
@@ -71,14 +94,21 @@ markDomainInTriangulation(CT& cdt)
   }
 
   java::ArrayDeque<Edge> border;
-  markDomainInTriangulation(cdt, nestingLevel, cdt.infiniteFace(), 0, border);
+  markDomainInTriangulation(cdt, nestingLevel, cdt.infiniteFace(), 0, border, borders);
   while(! border.isEmpty()){
     Edge e = border.removeFirst();
     FaceHandle n = e.first->neighbor(e.second);
     if(nestingLevel.get(n) == -1){
-      markDomainInTriangulation(cdt, nestingLevel, n, nestingLevel.get(e.first)+1, border);
+      markDomainInTriangulation(cdt, nestingLevel, n, nestingLevel.get(e.first)+1, border, borders);
     }
   }
+}
+
+template <typename CT>
+void
+markDomainInTriangulation(CT& cdt)
+{
+  markDomainInTriangulation(cdt, _ConstrainedEdgeBorder<CT>(cdt));
 }
 
 #endif // CGAL_MARK_DOMAIN_IN_TRIANGULATION_H

@@ -25,10 +25,12 @@ double RefinedTriangulator::chooseEdgeLength(const java::ArrayList<_BoundaryEdge
     return java::Math::sqrt(4.0 * triangleArea / java::Math::sqrt(3.0));
 }
 
-void RefinedTriangulator::buildMesh(const java::ArrayList<_BoundaryEdge>& boundary, _ConstrainedMesh& mesh) const
+void RefinedTriangulator::buildMesh(const java::ArrayList<_BoundaryEdge>& boundary,
+    const _InteriorConstraints& interior, _ConstrainedMesh& mesh) const
 {
     const double desiredEdgeLength = chooseEdgeLength(boundary);
     insertBoundary(boundary, desiredEdgeLength, mesh);
-    markDomainInTriangulation(mesh);
+    insertInteriorConstraints(interior, desiredEdgeLength, mesh);
+    markDomain(boundary, interior, mesh);
     refineDelaunayMesh(mesh, MeshCriteria(MINIMUM_ANGLE_BOUND, EDGE_LENGTH_TOLERANCE * desiredEdgeLength));
 }

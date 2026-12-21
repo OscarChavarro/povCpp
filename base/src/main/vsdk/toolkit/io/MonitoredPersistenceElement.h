@@ -125,7 +125,8 @@ class MonitoredPersistenceElement : public PersistenceElement {
     /**
     Ends the label and the ones started after it, and deletes them. Labels
     that are not open in this element, such as `&PersistenceLabel::NONE`,
-    are ignored. The label end event gives the range of the whole label.
+    are ignored. The label end event gives the range of the whole label,
+    and its text as the value.
     */
     virtual void endLabel(PersistenceLabel *label);
     virtual int close();

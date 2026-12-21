@@ -14,6 +14,7 @@ private:
     bool entering;
     Payload payload;
 public:
+    // Only used by ArrayList
     CsgSegmentEvent() : t(0.0), entering(false), payload() {}
     CsgSegmentEvent(double t, bool entering, const Payload& payload) :
         t(t), entering(entering), payload(payload) {}

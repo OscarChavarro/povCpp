@@ -226,7 +226,7 @@ TEST(StlWriterTest, given_rotatedSolid_when_exporting_then_preservesOriginalVert
     Matrix4x4d rotation;
     rotation = rotation.eulerAnglesRotation(0.37, 0.41, 0.19);
     PolyhedralBoundedSolidModeler::applyTransformation(solid, rotation);
-    ASSERT_TRUE(PolyhedralBoundedSolidValidationEngine::validateIntermediate(solid));
+    ASSERT_TRUE(PolyhedralBoundedSolidValidationEngine::validateIntermediate(solid, false));
 
     java::ByteArrayOutputStream output;
 

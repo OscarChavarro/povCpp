@@ -27,7 +27,7 @@ private:
     java::ArrayList<WidgetDialogElement> children;
 
 public:
-    // Default constructible, as the elements of `java::ArrayList`
+    // Only used by ArrayList
     WidgetDialogElement() {}
     WidgetDialogElement(const java::String& kind, const java::String& id,
                         const java::String& labelKey,

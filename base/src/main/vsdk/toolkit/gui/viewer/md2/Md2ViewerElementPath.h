@@ -48,6 +48,7 @@ private:
         java::String name;
         int index;
 
+        // Only used by ArrayList
         Segment();
         Segment(const java::String& name, int index);
     };

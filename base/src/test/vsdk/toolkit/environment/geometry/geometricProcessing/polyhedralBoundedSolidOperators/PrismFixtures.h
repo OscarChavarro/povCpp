@@ -11,6 +11,7 @@ class PrismPoint
 public:
     double v[2];
 
+    // Only used by ArrayList
     PrismPoint();
     PrismPoint(double x, double y);
     double& operator[](int i);

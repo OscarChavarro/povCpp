@@ -12,6 +12,7 @@ private:
     int height;
 
 public:
+    // Only used by ArrayList
     RasterTileArea();
     RasterTileArea(Image* image, int startX, int startY, int width, int height);
 

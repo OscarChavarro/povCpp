@@ -33,7 +33,8 @@ public:
     explicit RefinedTriangulator(double edgeLength = 0.0, int targetTriangleCount = DEFAULT_TRIANGLE_COUNT);
 
 protected:
-    void buildMesh(const java::ArrayList<_BoundaryEdge>& boundary, _ConstrainedMesh& mesh) const override;
+    void buildMesh(const java::ArrayList<_BoundaryEdge>& boundary, const _InteriorConstraints& interior,
+        _ConstrainedMesh& mesh) const override;
 
 private:
     // Squared sine of the smallest angle (20.7 degrees). It is the largest bound for which the

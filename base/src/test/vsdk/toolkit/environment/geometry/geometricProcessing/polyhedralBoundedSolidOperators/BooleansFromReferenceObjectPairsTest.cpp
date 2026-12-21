@@ -180,7 +180,7 @@ PolyhedralBoundedSolid* createTranslatedBox(double sx, double sy, double sz,
     Matrix4x4d translation;
     translation = translation.translation(tx, ty, tz);
     Modeler::applyTransformation(solid, translation);
-    PolyhedralBoundedSolidValidationEngine::validateIntermediate(solid);
+    PolyhedralBoundedSolidValidationEngine::validateIntermediate(solid, false);
     return solid;
 }
 
@@ -191,7 +191,7 @@ PolyhedralBoundedSolid* createTranslatedCylinder(double radius, double height)
     Matrix4x4d translation;
     translation = translation.translation(0.55, 0.55, 0.05);
     Modeler::applyTransformation(solid, translation);
-    PolyhedralBoundedSolidValidationEngine::validateIntermediate(solid);
+    PolyhedralBoundedSolidValidationEngine::validateIntermediate(solid, false);
     return solid;
 }
 
@@ -237,8 +237,8 @@ java::ArrayList<PolyhedralBoundedSolid*> createPair(const java::String& sample)
         Matrix4x4d translation;
         translation = translation.translation(0.275, 0.0, -0.5);
         Modeler::applyTransformation(cylinderB, translation);
-        PolyhedralBoundedSolidValidationEngine::validateIntermediate(cylinderA);
-        PolyhedralBoundedSolidValidationEngine::validateIntermediate(cylinderB);
+        PolyhedralBoundedSolidValidationEngine::validateIntermediate(cylinderA, false);
+        PolyhedralBoundedSolidValidationEngine::validateIntermediate(cylinderB, false);
         operands.add(cylinderA);
         operands.add(cylinderB);
     }
@@ -396,7 +396,7 @@ TEST(BooleansFromReferenceObjectPairsTest, ReferencePairsMatchJavaTopologySummar
         PolyhedralBoundedSolid* result =
             runBooleanOperation(c.operation, operands.get(0), operands.get(1));
 
-        EXPECT_TRUE(PolyhedralBoundedSolidValidationEngine::validateIntermediate(result));
+        EXPECT_TRUE(PolyhedralBoundedSolidValidationEngine::validateIntermediate(result, false));
         EXPECT_EQ(c.expected(), summaryFrom(result));
         delete result;
         delete operands.get(0);
@@ -410,7 +410,7 @@ TEST(BooleansFromReferenceObjectPairsTest, CsgLampShellMatchesJavaTopologySummar
 
     // Action
     const bool intermediatelyValid =
-        PolyhedralBoundedSolidValidationEngine::validateIntermediate(result);
+        PolyhedralBoundedSolidValidationEngine::validateIntermediate(result, false);
     const TopologicalSummary actualSummary = summaryFrom(result);
 
     // Assert
@@ -425,7 +425,7 @@ TEST(BooleansFromReferenceObjectPairsTest, FeaturedObjectMatchesJavaTopologySumm
 
     // Action
     const bool intermediatelyValid =
-        PolyhedralBoundedSolidValidationEngine::validateIntermediate(result);
+        PolyhedralBoundedSolidValidationEngine::validateIntermediate(result, false);
     const TopologicalSummary actualSummary = summaryFrom(result);
 
     // Assert

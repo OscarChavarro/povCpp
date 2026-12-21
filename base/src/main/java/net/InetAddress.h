@@ -53,6 +53,12 @@ class InetAddress {
     /// @return true for 127.x.x.x
     bool isLoopbackAddress() const { return address[0] == 127; }
 
+    /**
+    @return true for an address of a private network (RFC 1918): 10.x.x.x,
+    172.16.x.x to 172.31.x.x and 192.168.x.x
+    */
+    bool isSiteLocalAddress() const;
+
     bool equals(const InetAddress &other) const { return hashCode() == other.hashCode(); }
 
     /// @return the address as an integer, as `java.net.Inet4Address`

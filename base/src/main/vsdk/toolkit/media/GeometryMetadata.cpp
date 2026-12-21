@@ -181,7 +181,7 @@ java::String* GeometryMetadata::toString() const {
     const char* filename_str = filename != nullptr ? filename->c_str() : "nullptr";
 
     offset += snprintf(fullBuffer + offset, sizeof(fullBuffer) - offset,
-        "%s\n    . %zu shape descriptors\n",
+        "%s\n    . %ld shape descriptors\n",
         filename_str, descriptors.size());
 
     for (long int i = 0; i < descriptors.size(); i++) {
