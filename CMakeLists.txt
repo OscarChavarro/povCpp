@@ -13,11 +13,12 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 # build" still produces build/povray (matching every script that hardcodes
 # that path) while any other -B tree keeps its binary to itself.
 
-# vitral_base comes from the checkout of Vitral given by VITRAL_HOME, cloned
-# from GitHub when it is missing (cmake/Vitral.cmake)
+# vitral_base is the one libvitral_base.so of the shared build tree of the
+# checkout of Vitral given by VITRAL_HOME, cloned from GitHub when it is
+# missing (cmake/Vitral.cmake); this project never compiles a copy of it
 list(APPEND CMAKE_MODULE_PATH "${CMAKE_CURRENT_SOURCE_DIR}/cmake")
 include(Vitral)
-vitral_checkout(cpp/base pkgs)
+vitral_checkout(cpp pkgs)
 vitral_add_module(base)
 
 add_library(povray_core OBJECT
@@ -177,22 +178,22 @@ if(POVRAY_BUILD_INTEGRATION_TESTS)
 endif()
 
 # LTO measured at -2.6% (drums) / -3.5% (iortest) wall-clock, byte-identical
-# output, in doc/performanceReviewPlan11.md Section 3. Applied to both
-# targets so cross-TU calls between povray and vitral_base can also be
-# inlined/specialized. Falls back to a warning (not a hard error) if the
+# output, in doc/performanceReviewPlan11.md Section 3, when it also applied
+# to the copy of vitral_base this project used to build; it now applies to
+# the targets of this project only. Falls back to a warning (not a hard error) if the
 # toolchain lacks IPO support, so the build still succeeds without it.
 include(CheckIPOSupported)
 check_ipo_supported(RESULT ipo_supported OUTPUT ipo_error LANGUAGES CXX)
 if(ipo_supported)
     set_property(TARGET povray_core PROPERTY INTERPROCEDURAL_OPTIMIZATION ON)
     set_property(TARGET povray PROPERTY INTERPROCEDURAL_OPTIMIZATION ON)
-    set_property(TARGET vitral_base PROPERTY INTERPROCEDURAL_OPTIMIZATION ON)
+    # vitral_base is the library of the shared tree of Vitral, built there with
+    # the options of Vitral: no LTO of this project reaches it
     # CMake 3.22 passes a bare -flto, which makes GCC warn about running the
     # LTRANS jobs serially; "auto" runs them in parallel, same generated code.
     if(CMAKE_CXX_COMPILER_ID STREQUAL "GNU" AND CMAKE_CXX_COMPILER_VERSION VERSION_GREATER_EQUAL 10)
         target_link_options(povray_core INTERFACE -flto=auto)
         target_link_options(povray PRIVATE -flto=auto)
-        target_link_options(vitral_base PRIVATE -flto=auto)
     endif()
 else()
     message(WARNING "IPO/LTO not supported by this toolchain, building without it: ${ipo_error}")

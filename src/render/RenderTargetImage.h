@@ -1,8 +1,8 @@
 #ifndef __RENDER_TARGET_IMAGE__
 #define __RENDER_TARGET_IMAGE__
 
-#include "vsdk/toolkit/media/Image.h"
-#include "vsdk/toolkit/media/RGBPixel.h"
+#include "vsdk/toolkit/media/image/Image.h"
+#include "vsdk/toolkit/media/image/RGBPixel.h"
 #include "vsdk/toolkit/common/color/ColorRgba.h"
 
 class RenderTargetImage : public Image {

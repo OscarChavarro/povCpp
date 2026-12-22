@@ -2,7 +2,7 @@
 #define __GIF_FORMAT__
 
 #include "java/io/FileInputStream.h"
-#include "vsdk/toolkit/media/IndexedColorImageHDRUncompressed.h"
+#include "vsdk/toolkit/media/image/IndexedColorImageHDRUncompressed.h"
 #include "vsdk/toolkit/io/FileLocator.h"
 #include "io/image/GifReadContext.h"
 

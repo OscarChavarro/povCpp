@@ -3,7 +3,7 @@
 
 #include "java/io/FileInputStream.h"
 #include "java/io/OutputStream.h"
-#include "vsdk/toolkit/media/RGBAImageHDRUncompressed.h"
+#include "vsdk/toolkit/media/image/RGBAImageHDRUncompressed.h"
 #include "io/image/ImageOutput.h"
 
 class RawDumpFormat : public ImageOutput {

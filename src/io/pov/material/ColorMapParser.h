@@ -1,7 +1,7 @@
 #ifndef __COLOR_MAP_PARSER__
 #define __COLOR_MAP_PARSER__
 
-#include "vsdk/toolkit/media/RGBAColorPalette.h"
+#include "vsdk/toolkit/media/palette/RGBAColorPalette.h"
 #include "io/pov/context/ParserContext.h"
 #include "io/pov/material/PovColorMap.h"
 

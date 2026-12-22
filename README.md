@@ -189,9 +189,10 @@ headers come from a checkout of [Vitral](https://github.com/OscarChavarro/vitral
 `VITRAL_HOME` (given with `-DVITRAL_HOME=<folder>` or as an environment
 variable), by default `~/VITRAL/vitral`. When the folder does not exist, CMake
 clones it there with git, as a partial clone of the folders the build needs
-(`cmake/Vitral.cmake`); an existing checkout is used as it is and never
-updated. `VITRAL_VERSION` holds the commit of Vitral this project was last
-built with, and CMake warns when the checkout does not contain it. The library
+(`cmake/Vitral.cmake`). No Vitral version is pinned: a clean build (a new
+build folder) brings the checkout to the latest commit of Vitral's `main`
+when that is a fast-forward of a checkout on `main` without local changes
+(`-DVITRAL_UPDATE=OFF` turns it off); any other checkout is used as it is. The library
 is built inside the PovRay build tree, so building PovRay does not overwrite
 VITRAL's own library.
 See [the convergence plan](doc/vitralPlan.md) for the migration sequence.

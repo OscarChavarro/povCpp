@@ -2,7 +2,7 @@
 #define __GIF_READ_CONTEXT__
 
 #include "java/io/FileInputStream.h"
-#include "vsdk/toolkit/media/IndexedColorImageHDRUncompressed.h"
+#include "vsdk/toolkit/media/image/IndexedColorImageHDRUncompressed.h"
 
 // Scratch state threaded through the GifDecoder C-style callbacks
 // (GifFormat::outLine/getByte) via a void* context pointer.

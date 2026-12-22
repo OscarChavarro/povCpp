@@ -2,8 +2,8 @@
 #define __IFF_FORMAT__
 
 #include "java/io/FileInputStream.h"
-#include "vsdk/toolkit/media/IndexedColorImageHDRUncompressed.h"
-#include "vsdk/toolkit/media/RGBAImageHDRUncompressed.h"
+#include "vsdk/toolkit/media/image/IndexedColorImageHDRUncompressed.h"
+#include "vsdk/toolkit/media/image/RGBAImageHDRUncompressed.h"
 #include "vsdk/toolkit/io/FileLocator.h"
 #include "io/image/ChunkHeader.h"
 

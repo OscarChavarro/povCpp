@@ -2,8 +2,8 @@
 #define __HEIGHT_FIELD_PARSER__
 
 #include "io/pov/context/ParserContext.h"
-#include "vsdk/toolkit/media/IndexedColorImageHDRUncompressed.h"
-#include "vsdk/toolkit/media/RGBAImageHDRUncompressed.h"
+#include "vsdk/toolkit/media/image/IndexedColorImageHDRUncompressed.h"
+#include "vsdk/toolkit/media/image/RGBAImageHDRUncompressed.h"
 #include "vsdk/toolkit/environment/geometry/volume/HeightFieldSolid.h"
 
 class HeightFieldParser {
