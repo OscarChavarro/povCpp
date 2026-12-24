@@ -92,64 +92,6 @@ BakedTrace::traceSimpleBodyAllCrossings(
         return false;
     }
 
-    // Fast path: direct quadric simple body with no bounding/clipping shapes
-    // and no CSG - ported verbatim from BakedSimpleBodyTracing::traceAllCrossings.
-    if (!baked->getHasBoundingShapes() && !baked->getHasClippingShapes() &&
-        baked->getCsgProgramIndex() < 0 && baked->getQuadricGeometry() != nullptr) {
-        const Vector3Dd worldOrigin = ray->getOrigin();
-        const Vector3Dd worldDir = ray->getDirection();
-        const Vector3Dd localOrigin = baked->getHasObjectTransform() ?
-            baked->getWorldToObject().transformPoint(worldOrigin) : worldOrigin;
-        const Vector3Dd localDir = baked->getHasObjectTransform() ?
-            baked->getWorldToObject().transformDirection(worldDir) : worldDir;
-        const Vector3Dd geomOrigin = baked->getHasGeometryTransform() ?
-            baked->getObjectToGeometry().transformPoint(localOrigin) : localOrigin;
-        const Vector3Dd geomDir = baked->getHasGeometryTransform() ?
-            baked->getObjectToGeometry().transformDirection(localDir) : localDir;
-        const bool sharesRaySpace =
-            !baked->getHasObjectTransform() && !baked->getHasGeometryTransform();
-
-        double depth1;
-        double depth2;
-        if (!BakedQuadricIntersector::intersectBakedQuadric(
-                *baked->getQuadricGeometry(), baked->getQuadricSquareTerm(), ray, geomOrigin, geomDir,
-                sharesRaySpace, cache, baked->getQuadricViewpointSlot(),
-                &depth1, &depth2)) {
-            return false;
-        }
-
-        const auto offerQuadricCandidate = [&](double depth) {
-            IntersectionCandidate candidate;
-            candidate.getIntersection().point = geomOrigin.add(geomDir.multiply(depth));
-            candidate.getAttributes().setHitSurface(
-                baked->getQuadricGeometry(), SurfaceDetailFamily::Quadric);
-            candidate.getAttributes().setMaterial(baked->getGeometryMaterial());
-            if (baked->getHasGeometryTransform()) {
-                candidate.getIntersection().point =
-                    baked->getGeometryToObject().transformPoint(candidate.getIntersection().point);
-            }
-            candidate.getAttributes().setObjectTexture(baked->getObjectTexture());
-            candidate.getAttributes().setObjectColor(baked->getObjectColor());
-            candidate.getAttributes().setNoShadowFlag(baked->getNoShadowFlag());
-            candidate.getAttributes().setHitBody(baked->getObject());
-            if (baked->getHasObjectTransform()) {
-                candidate.getIntersection().point =
-                    baked->getObjectToWorld().transformPoint(candidate.getIntersection().point);
-            }
-            candidate.getIntersection().t =
-                candidate.getIntersection().point
-                    .subtract(worldOrigin).dotProduct(worldDir) /
-                worldDir.dotProduct(worldDir);
-            depthQueue->offer(candidate);
-        };
-
-        offerQuadricCandidate(depth1);
-        if (depth2 != depth1) {
-            offerQuadricCandidate(depth2);
-        }
-        return true;
-    }
-
     auto traceInObjectSpace = [&](RayWithTracingState *objectRayPtr) -> bool {
 
     if (!passesBoundingShapes(scene, baked, objectRayPtr, cache)) {
@@ -555,6 +497,16 @@ BakedTrace::traceFirstHit(
     RaySharedCache &cache)
 {
     const TraceableObject *baked = scene.traceableObjects.get(objectIndex);
+    const DirectSurfaceRecord &surface = scene.directSurfaces.get(objectIndex);
+    if (surface.getType() != DirectSurfaceRecord::Type::None) {
+        Vector3Dd point;
+        double t;
+        if (!surface.firstHit(ray, point, t)) {
+            return false;
+        }
+        DirectSurfaceRecord::makeCandidate(*baked, point, t, out);
+        return true;
+    }
     switch (baked->getKind()) {
     case BakedScene::TraceKind::Empty:
         return false;
@@ -578,6 +530,17 @@ BakedTrace::traceAllCrossings(
     RaySharedCache &cache)
 {
     const TraceableObject *baked = scene.traceableObjects.get(objectIndex);
+    const DirectSurfaceRecord &surface = scene.directSurfaces.get(objectIndex);
+    if (surface.getType() != DirectSurfaceRecord::Type::None) {
+        DirectSurfaceRecord::Crossings crossings;
+        surface.allCrossings(ray, crossings);
+        for (int i = 0; i < crossings.count; i++) {
+            IntersectionCandidate candidate;
+            DirectSurfaceRecord::makeCandidate(*baked, crossings.point[i], crossings.t[i], candidate);
+            depthQueue->offer(candidate);
+        }
+        return crossings.count > 0;
+    }
     switch (baked->getKind()) {
     case BakedScene::TraceKind::Empty:
         return false;

@@ -7,7 +7,7 @@
 #include "environment/material/povray/PovRayMaterial.h"
 #include "render/ColorOperations.h"
 #include "render/bakedScene/BakedSceneBuilder.h"
-#include "render/bakedScene/BakedTrace.h"
+#include "render/bakedScene/BakedFirstHitTest.h"
 #include "render/RayShaderPipeline.h"
 #include "render/RenderEngine.h"
 #include "render/RenderTask.h"
@@ -15,6 +15,7 @@
 #include "java/util/ArrayList.txx"
 #include "java/util/PriorityQueue.txx"
 #include "vsdk/toolkit/common/memoryManagement/MemoryPool.txx"
+#include "vsdk/toolkit/environment/scene/SceneRayQuery.h"
 
 java::Void *
 RenderTileCallable::call()
@@ -388,14 +389,8 @@ RenderEngine::initializeRenderer()
 void
 RenderEngine::trace(RenderWorker &localWorker, RayWithTracingState *localRay, ColorRgba *color)
 {
-    IntersectionCandidate localIntersection;
-    IntersectionCandidate newIntersection;
-    bool intersectionFound;
-
     localWorker.getTraceService()->getStatistics()->getRayStatistics()->recordRay();
     color->setR(0.0); color->setG(0.0); color->setB(0.0); color->setA(0);
-
-    intersectionFound = false;
 
     if (localWorker.getTraceLevel() > (int)this->getMaxTraceLevel()) {
         return;
@@ -412,43 +407,14 @@ RenderEngine::trace(RenderWorker &localWorker, RayWithTracingState *localRay, Co
     raySharedCache.ensureCapacity(
         (int)bakedScene.statistics->getQuadricViewpointSlotCount(),
         (int)bakedScene.statistics->getPlaneViewpointSlotCount());
-    const java::ArrayList<int> &boundedObjects = bakedScene.boundedObjectIndices;
-    const java::ArrayList<int> &unboundedObjects = bakedScene.unboundedObjectIndices;
-    for (long int i = boundedObjects.size() - 1; i >= 0; i--) {
-        const int objectIndex = boundedObjects.get(i);
-        const double currentBestT =
-            (intersectionFound && localIntersection.getIntersection().t > 0.0) ?
-                localIntersection.getIntersection().t : 1e30;
-        if (!bakedScene.traceableObjects.get(objectIndex)->getWorldBounds()
-                .intersectsRayBefore(*localRay, currentBestT)) {
-            continue;
-        }
-        const bool hit = BakedTrace::traceFirstHit(
-            bakedScene, objectIndex, localRay, newIntersection, raySharedCache);
-        if (hit) {
-            if (!intersectionFound ||
-                newIntersection.getIntersection().t <
-                    localIntersection.getIntersection().t) {
-                localIntersection = newIntersection;
-            }
-            intersectionFound = true;
-        }
-    }
-    for (long int i = unboundedObjects.size() - 1; i >= 0; i--) {
-        const int objectIndex = unboundedObjects.get(i);
-        const bool hit = BakedTrace::traceFirstHit(
-            bakedScene, objectIndex, localRay, newIntersection, raySharedCache);
-        if (hit) {
-            if (!intersectionFound ||
-                newIntersection.getIntersection().t <
-                    localIntersection.getIntersection().t) {
-                localIntersection = newIntersection;
-            }
-            intersectionFound = true;
-        }
-    }
+    BakedFirstHitTest firstHitTest(bakedScene, localRay, raySharedCache);
+    SceneRayQuery::closestHitInRanges(
+        *bakedScene.preparedScene, *localRay, 0.0, 1e30,
+        firstHitTest, raySharedCache.getQueryWorkspace());
 
-    if (intersectionFound) {
+    if (firstHitTest.hasHit()) {
+        IntersectionCandidate &localIntersection = firstHitTest.getNearest();
+
         // Compute the surface normal once, here, for the single winning hit
         // only - never per-candidate, never for shadow rays at this call site -
         // then carry it by value inside Intersection so both shading read

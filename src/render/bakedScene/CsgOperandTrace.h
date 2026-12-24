@@ -69,6 +69,39 @@ public:
         depthQueue->offer(candidate);
     }
 
+    // Point and parameter of a crossing of a transformed operand: what
+    // offerTransformedPrimitiveCandidate computes, without the candidate.
+    static void transformedCrossing(
+        const CsgOperandRecord *operand,
+        RayWithTracingState *ray,
+        const Vector3Dd &localOrigin,
+        const Vector3Dd &localDirection,
+        double depth,
+        Vector3Dd &point,
+        double &t)
+    {
+        point = operand->getObjectToLocal().transformPoint(localOrigin.add(localDirection.multiply(depth)));
+        const Vector3Dd rayDir = ray->getDirection();
+        t = point.subtract(ray->getOrigin()).dotProduct(rayDir) / rayDir.dotProduct(rayDir);
+    }
+
+    // The candidate of a crossing given by transformedCrossing.
+    static void makeTransformedCandidate(
+        const CsgOperandRecord *operand,
+        Material *effectiveMaterial,
+        const Vector3Dd &point,
+        double t,
+        IntersectionCandidate &out)
+    {
+        out = IntersectionCandidate();
+        out.getIntersection().point = point;
+        out.getIntersection().t = t;
+        out.getAttributes().setHitSurface(operand->getDetailSurface(), operand->getDetailFamily());
+        out.getAttributes().setMaterial(effectiveMaterial);
+        out.getAttributes().pushDetailOwner(operand->getOperand());
+        out.getAttributes().setMaterialUsesObjectLocalPoint(true);
+    }
+
     static bool annotateDirectCandidates(
         java::PriorityQueue<IntersectionCandidate> *depthQueue,
         const CsgOperandRecord *operand)

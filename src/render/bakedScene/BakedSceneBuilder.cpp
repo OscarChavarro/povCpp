@@ -1027,27 +1027,54 @@ BakedSceneBuilder::accumulateStatistics(BakedScene &scene, long quadricViewpoint
 }
 
 void
+BakedSceneBuilder::addPrimitives(BakedScene &out, bool bounded)
+{
+    for (long int i = out.topLevelObjectIndices.size() - 1; i >= 0; i--) {
+        const int index = out.topLevelObjectIndices.get(i);
+        const TraceableObject *entry = out.traceableObjects.get(index);
+        if (entry->getBounded() != bounded) {
+            continue;
+        }
+        const Vector3Dd &min = entry->getWorldBounds().getMin();
+        const Vector3Dd &max = entry->getWorldBounds().getMax();
+        const double box[6] = {min.x(), min.y(), min.z(), max.x(), max.y(), max.z()};
+        out.preparedScene->addPrimitive(
+            static_cast<int>(out.directSurfaces.get(index).getType()), bounded ? box : nullptr, index);
+    }
+}
+
+// The bounds cull stays in the exact tests, so the kernel needs no index of
+// its own: BRUTE_FORCE visits the objects in the order they are added here.
+void
+BakedSceneBuilder::prepareScene(BakedScene &out)
+{
+    for (long int i = 0; i < out.traceableObjects.size(); i++) {
+        out.directSurfaces.add(DirectSurfaceRecord(*out.traceableObjects.get(i)));
+    }
+    for (long int i = 0; i < out.csgPrograms.size(); i++) {
+        out.csgPrograms.get(i)->compileContainment(out.csgPrograms);
+    }
+    out.preparedScene = new PreparedScene();
+    addPrimitives(out, true);
+    addPrimitives(out, false);
+    out.preparedScene->buildIndex(SceneIndexMethod::BRUTE_FORCE);
+    for (int i = 0; i < out.preparedScene->getNumberOfPrimitives(); i++) {
+        out.primitiveSurfaces.add(out.directSurfaces.get(out.getObjectIndex(i)));
+    }
+}
+
+void
 BakedSceneBuilder::build(const java::ArrayList<PovrayBody*> &objects, BakedScene &out)
 {
     out.clearOwnedContents();
     delete out.statistics;
     out.statistics = nullptr;
     out.topLevelObjectIndices.clear();
-    out.boundedObjectIndices.clear();
-    out.unboundedObjectIndices.clear();
-    out.shadowCastingObjectIndices.clear();
-    out.boundedShadowCastingObjectIndices.clear();
-    out.unboundedShadowCastingObjectIndices.clear();
 
     out.traceableObjects.ensureCapacity(objects.size());
     out.csgPrograms.ensureCapacity(objects.size());
     out.composites.ensureCapacity(objects.size());
     out.topLevelObjectIndices.ensureCapacity(objects.size());
-    out.boundedObjectIndices.ensureCapacity(objects.size());
-    out.unboundedObjectIndices.ensureCapacity(objects.size());
-    out.shadowCastingObjectIndices.ensureCapacity(objects.size());
-    out.boundedShadowCastingObjectIndices.ensureCapacity(objects.size());
-    out.unboundedShadowCastingObjectIndices.ensureCapacity(objects.size());
 
     for (long int i = 0; i < objects.size(); i++) {
         PovrayBody *object = objects.get(i);
@@ -1057,21 +1084,6 @@ BakedSceneBuilder::build(const java::ArrayList<PovrayBody*> &objects, BakedScene
 
         const int index = compileTracingObject(object, out);
         out.topLevelObjectIndices.add(index);
-
-        const TraceableObject *entry = out.traceableObjects.get(index);
-        if (entry->getBounded()) {
-            out.boundedObjectIndices.add(index);
-        } else {
-            out.unboundedObjectIndices.add(index);
-        }
-        if (entry->getCastsShadow()) {
-            out.shadowCastingObjectIndices.add(index);
-            if (entry->getBounded()) {
-                out.boundedShadowCastingObjectIndices.add(index);
-            } else {
-                out.unboundedShadowCastingObjectIndices.add(index);
-            }
-        }
     }
 
     // Sequential viewpoint-slot assignment across every CsgProgram's
@@ -1115,5 +1127,6 @@ BakedSceneBuilder::build(const java::ArrayList<PovrayBody*> &objects, BakedScene
         }
     }
 
+    prepareScene(out);
     accumulateStatistics(out, nextQuadricSlot, nextPlaneSlot);
 }

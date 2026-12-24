@@ -77,10 +77,10 @@ CsgContainmentTest::candidateInsideOperandsCoreFirst(
     long int skipIndex,
     long int coreIndex)
 {
+    (void)bakedCsgs;
     const java::ArrayList<CsgOperandRecord> &operands = bakedCsg->getOperands();
-    auto inside = [&operands, &bakedCsgs, &point](long int j) {
-        return containmentTestOperand(&operands.get(j), bakedCsgs, point,
-            IntersectionTolerances::SMALL_TOLERANCE) != RayCastingContainment::OUTSIDE;
+    auto inside = [bakedCsg, &point](long int j) {
+        return bakedCsg->isInsideOperand(j, point, IntersectionTolerances::SMALL_TOLERANCE);
     };
     return CsgCrossingSelection<decltype(inside)>::isSelected(
         CsgOperation::INTERSECTION, skipIndex, operands.size(), coreIndex, inside);

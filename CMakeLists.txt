@@ -88,6 +88,7 @@ add_library(povray_core OBJECT
     src/render/shaders/BumpNormalShader.cpp
     src/render/shaders/AmbientLightShader.cpp
     src/render/shaders/DirectLightShader.cpp
+    src/render/shaders/ShadowRayTest.cpp
     src/render/shaders/MirrorReflectionShader.cpp
     src/render/shaders/TransmissionRefractionShader.cpp
     src/render/shaders/LocalSurfaceShader.cpp
@@ -98,6 +99,7 @@ add_library(povray_core OBJECT
     src/render/bakedScene/BakedTrace.cpp
     src/render/bakedScene/BakedQuadricIntersector.cpp
     src/render/bakedScene/BakedPlaneIntersector.cpp
+    src/render/bakedScene/CsgContainmentCode.cpp
     src/render/bakedScene/CsgContainmentTest.cpp
     src/render/bakedScene/CsgOperandTrace.cpp
     src/render/bakedScene/SingleCorePlaneCsgTrace.cpp

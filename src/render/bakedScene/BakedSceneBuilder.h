@@ -118,6 +118,8 @@ class BakedSceneBuilder {
         ConstructiveSolidGeometry *geometry, BakedScene &out);
     static CompositeRecord *bakeComposite(RayCastingComposite *object, BakedScene &out);
     static int compileTracingObject(PovrayBody *object, BakedScene &out);
+    static void addPrimitives(BakedScene &out, bool bounded);
+    static void prepareScene(BakedScene &out);
     static void accumulateStatistics(
         BakedScene &scene, long quadricViewpointSlotCount, long planeViewpointSlotCount);
 };

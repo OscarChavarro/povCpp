@@ -1,4 +1,3 @@
-#include "environment/intersection/ray/IntersectionTolerances.h"
 #include "render/shaders/PovRayRenderStatistics.h"
 #include "render/PovRayRendererConfiguration.h"
 #include "render/shaders/BlinnPhongSpecularShader.h"
@@ -6,78 +5,12 @@
 #include "render/shaders/LambertShader.h"
 #include "render/shaders/LightSamplerShader.h"
 #include "render/shaders/PhongSpecularShader.h"
-#include "render/shaders/ShadowShader.h"
-#include "render/bakedScene/BakedTrace.h"
+#include "render/shaders/ShadowRayTest.h"
 #include "java/util/ArrayList.txx"
 #include "java/util/PriorityQueue.txx"
 #include "vsdk/toolkit/common/memoryManagement/MemoryPool.txx"
+#include "vsdk/toolkit/environment/scene/SceneRayQuery.h"
 #include "environment/intersection/ray/PriorityQueuePool.txx"
-
-static constexpr double SHADOW_TOLERANCE = 0.05;
-
-bool
-DirectLightShader::canUseCsgFirstHitForShadow(const BakedScene &bakedScene, int objectIndex)
-{
-    const TraceableObject *object = bakedScene.traceableObjects.get(objectIndex);
-    return object->getKind() != BakedScene::TraceKind::RayCastingComposite && object->getCsgProgramIndex() >= 0;
-}
-
-bool
-DirectLightShader::traceShadowObject(
-    const BakedScene &bakedScene,
-    int objectIndex,
-    RayWithTracingState *lightSourceRay,
-    java::PriorityQueue<IntersectionCandidate> *localDepthQueue,
-    double lightSourceDepth,
-    ColorRgba *lightColor,
-    const TraceService *traceService)
-{
-    RaySharedCache &cache = traceService->getRaySharedCache();
-    if (!static_cast<const PovRayRendererConfiguration *>(
-            lightSourceRay->getConfig())->withFilteredShadows() &&
-        canUseCsgFirstHitForShadow(bakedScene, objectIndex)) {
-        IntersectionCandidate firstHit;
-        if (!BakedTrace::traceFirstHit(
-                bakedScene, objectIndex, lightSourceRay, firstHit, cache)) {
-            return false;
-        }
-
-        const double t = firstHit.getIntersection().t;
-        if (t > SHADOW_TOLERANCE &&
-            t < lightSourceDepth - IntersectionTolerances::SMALL_TOLERANCE &&
-            !firstHit.getAttributes().getNoShadowFlag()) {
-            return true;
-        }
-    }
-
-    BakedTrace::traceAllCrossings(
-        bakedScene, objectIndex, lightSourceRay, localDepthQueue, cache);
-
-    while (localDepthQueue->size() > 0) {
-        IntersectionCandidate localIntersection = localDepthQueue->poll();
-        const double t = localIntersection.getIntersection().t;
-        if (t >= lightSourceDepth - IntersectionTolerances::SMALL_TOLERANCE ||
-            t <= SHADOW_TOLERANCE) {
-            continue;
-        }
-
-        if (localIntersection.getAttributes().getNoShadowFlag()) {
-            continue;
-        }
-
-        if (!static_cast<const PovRayRendererConfiguration *>(
-                lightSourceRay->getConfig())->withFilteredShadows()) {
-            localDepthQueue->clear();
-            return true;
-        }
-
-        if (ShadowShader::shade(&localIntersection, lightColor,
-                localDepthQueue, traceService)) {
-            return true;
-        }
-    }
-    return false;
-}
 
 void
 DirectLightShader::shade(const PovRayMaterial *texture, const Vector3Dd *intersectionPoint,
@@ -129,51 +62,12 @@ DirectLightShader::shade(const PovRayMaterial *texture, const Vector3Dd *interse
 
         // What objects does this ray intersect?
         if (static_cast<const PovRayRendererConfiguration *>(eye->getConfig())->withShadows()) {
-            PovRayRenderStatistics &stats = *traceService->getStatistics();
-            const java::ArrayList<int> &boundedShadowObjects =
-                bakedScene.boundedShadowCastingObjectIndices;
-            const java::ArrayList<int> &unboundedShadowObjects =
-                bakedScene.unboundedShadowCastingObjectIndices;
-            for (long int i = boundedShadowObjects.size() - 1; i >= 0; i--) {
-                const int objectIndex = boundedShadowObjects.get(i);
-                const TraceableObject *entry = bakedScene.traceableObjects.get(objectIndex);
-                if (entry->getBounded() &&
-                    !entry->getWorldBounds().intersectsRayBefore(
-                        lightSourceRay,
-                        lightSourceDepth - IntersectionTolerances::SMALL_TOLERANCE)) {
-                    continue;
-                }
-
-                stats.getRayStatistics()->recordShadowRay();
-                if (traceShadowObject(
-                    bakedScene,
-                    objectIndex,
-                    &lightSourceRay,
-                    localDepthQueue,
-                    lightSourceDepth,
-                    &lightColor,
-                    traceService)) {
-                    intersectionFound = true;
-                    break;
-                }
-            }
-            for (long int i = unboundedShadowObjects.size() - 1;
-                !intersectionFound && i >= 0;
-                i--) {
-                const int objectIndex = unboundedShadowObjects.get(i);
-                stats.getRayStatistics()->recordShadowRay();
-                if (traceShadowObject(
-                    bakedScene,
-                    objectIndex,
-                    &lightSourceRay,
-                    localDepthQueue,
-                    lightSourceDepth,
-                    &lightColor,
-                    traceService)) {
-                    intersectionFound = true;
-                    break;
-                }
-            }
+            ShadowRayTest shadowTest(
+                bakedScene, &lightSourceRay, localDepthQueue,
+                lightSourceDepth, &lightColor, traceService);
+            intersectionFound = SceneRayQuery::anyHitInRanges(
+                *bakedScene.preparedScene, lightSourceRay, 0.0, lightSourceDepth,
+                shadowTest, traceService->getRaySharedCache().getQueryWorkspace()).hasHit();
         }
 
         // If light source was not blocked by any intervening object, then

@@ -2,6 +2,7 @@
 #define __CSG_PROGRAM__
 
 #include "render/bakedScene/BakedSceneKinds.h"
+#include "render/bakedScene/CsgContainmentCode.h"
 #include "render/bakedScene/CsgOperandRecord.h"
 #include "render/bakedScene/OperandCullBins.h"
 #include "vsdk/toolkit/environment/scene/csg/CsgOperation.h"
@@ -51,6 +52,17 @@ class CsgProgram {
     CsgProgram(const CsgProgram &) = delete;
     CsgProgram &operator=(const CsgProgram &) = delete;
 
+    // Called once, when every program of the scene has its final operands.
+    void compileContainment(const java::ArrayList<CsgProgram *> &programs)
+    {
+        containmentCode.compile(*this, programs);
+    }
+    // Whether a point is not outside one of the operands.
+    bool isInsideOperand(long int operand, const Vector3Dd &point, double tolerance) const
+    {
+        return containmentCode.isInside(operand, point, tolerance);
+    }
+
     BakedSceneCsgAlgorithm getAlgorithm() const { return algorithm; }
     BakedSceneCsgPlanKind getPlanKind() const { return planKind; }
     CsgOperation getGeometryType() const { return geometryType; }
@@ -85,6 +97,7 @@ class CsgProgram {
     java::ArrayList<CsgOperandRecord> operands;
     const OperandCullBins *directPrimitiveCullBins;
     const OperandCullBins *transformedPrimitiveCullBins;
+    CsgContainmentCode containmentCode;
 };
 
 #endif

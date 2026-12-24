@@ -92,17 +92,30 @@ public:
                 if (cachedHit[i]) {
                     Material *effectiveMaterial =
                         localShape->getMaterial() != nullptr ? localShape->getMaterial() : materialOverride;
-                    CsgOperandTrace::offerTransformedPrimitiveCandidate(
-                        localShape, ray, effectiveMaterial,
-                        cachedLocalOrigin[i], cachedLocalDirection[i],
-                        cachedDepth1[i], localDepthQueue);
-                    if (cachedDepth2[i] != cachedDepth1[i]) {
-                        CsgOperandTrace::offerTransformedPrimitiveCandidate(
-                            localShape, ray, effectiveMaterial,
+                    // Only the crossings inside the other operands become
+                    // candidates, in the order of a queue with both.
+                    const int count = cachedDepth2[i] != cachedDepth1[i] ? 2 : 1;
+                    Vector3Dd points[2];
+                    double t[2] = {0.0, 0.0};
+                    for (int k = 0; k < count; k++) {
+                        CsgOperandTrace::transformedCrossing(localShape, ray,
                             cachedLocalOrigin[i], cachedLocalDirection[i],
-                            cachedDepth2[i], localDepthQueue);
+                            k == 0 ? cachedDepth1[i] : cachedDepth2[i], points[k], t[k]);
+                    }
+                    const bool swapped = count == 2 && t[1] < t[0];
+                    for (int k = 0; k < count; k++) {
+                        const int c = swapped ? 1 - k : k;
+                        if (CsgContainmentTest::candidateInsideAllOtherOperands(
+                                bakedCsg, bakedCsgs, points[c], i)) {
+                            IntersectionCandidate candidate;
+                            CsgOperandTrace::makeTransformedCandidate(
+                                localShape, effectiveMaterial, points[c], t[c], candidate);
+                            depthQueue->offer(candidate);
+                            anyIntersectionFound = true;
+                        }
                     }
                 }
+                continue;
             } else {
                 CsgOperandTrace::tracePlanOperandAllCrossings(
                     localShape, bakedCsgs, scratch, ray, localDepthQueue, materialOverride);

@@ -1,6 +1,8 @@
 #ifndef __RAY_SHARED_CACHE__
 #define __RAY_SHARED_CACHE__
 
+#include "vsdk/toolkit/environment/geometry/spatialIndex/SpatialIndexWorkspace.h"
+
 class RaySharedCache {
   public:
     RaySharedCache() :
@@ -81,6 +83,9 @@ class RaySharedCache {
         planeComputed[slot] = true;
     }
 
+    // Traversal scratch of this worker's scene queries
+    SpatialIndexWorkspace &getQueryWorkspace() { return queryWorkspace; }
+
   private:
     void release()
     {
@@ -102,6 +107,7 @@ class RaySharedCache {
     double *quadricValue;
     bool *planeComputed;
     double *planeValue;
+    SpatialIndexWorkspace queryWorkspace;
 };
 
 #endif

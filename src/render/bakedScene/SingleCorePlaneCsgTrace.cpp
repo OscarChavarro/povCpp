@@ -33,12 +33,9 @@ SingleCorePlaneCsgTrace::candidateInsideCompiledSingleCorePlaneOperands(
     long int skipIndex,
     long int coreIndex)
 {
+    (void)bakedCsgs;
     if (coreIndex >= 0 && coreIndex != skipIndex) {
-        if (CsgContainmentTest::containmentTestOperand(
-                &bakedCsg->getOperands().get(coreIndex),
-                bakedCsgs,
-                point,
-                IntersectionTolerances::SMALL_TOLERANCE) == RayCastingContainment::OUTSIDE) {
+        if (!bakedCsg->isInsideOperand(coreIndex, point, IntersectionTolerances::SMALL_TOLERANCE)) {
             return false;
         }
     }
@@ -49,11 +46,7 @@ SingleCorePlaneCsgTrace::candidateInsideCompiledSingleCorePlaneOperands(
         if (operandIndex == skipIndex) {
             continue;
         }
-        if (CsgContainmentTest::containmentTestOperand(
-                &bakedCsg->getOperands().get(operandIndex),
-                bakedCsgs,
-                point,
-                IntersectionTolerances::SMALL_TOLERANCE) == RayCastingContainment::OUTSIDE) {
+        if (!bakedCsg->isInsideOperand(operandIndex, point, IntersectionTolerances::SMALL_TOLERANCE)) {
             return false;
         }
     }
@@ -68,6 +61,7 @@ SingleCorePlaneCsgTrace::candidateInsideCompiledNestedContainmentSequence(
     const Vector3Dd &point,
     long int skipIndex)
 {
+    (void)bakedCsgs;
     for (long int s =
              parentOperand->getCompiledNestedContainmentOperandIndices().size() - 1;
          s >= 0; s--) {
@@ -76,11 +70,7 @@ SingleCorePlaneCsgTrace::candidateInsideCompiledNestedContainmentSequence(
         if (operandIndex == skipIndex) {
             continue;
         }
-        if (CsgContainmentTest::containmentTestOperand(
-                &nestedCsg->getOperands().get(operandIndex),
-                bakedCsgs,
-                point,
-                IntersectionTolerances::SMALL_TOLERANCE) == RayCastingContainment::OUTSIDE) {
+        if (!nestedCsg->isInsideOperand(operandIndex, point, IntersectionTolerances::SMALL_TOLERANCE)) {
             return false;
         }
     }

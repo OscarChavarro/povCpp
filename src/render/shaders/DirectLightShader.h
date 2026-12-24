@@ -12,17 +12,6 @@ public:
         const ColorRgba *surfaceColor, ColorRgba *color, double attenuation,
         const TraceService *traceService, const java::ArrayList<Light*> &lightSources,
         const BakedScene &bakedScene);
-
-private:
-    static bool canUseCsgFirstHitForShadow(const BakedScene &bakedScene, int objectIndex);
-    static bool traceShadowObject(
-        const BakedScene &bakedScene,
-        int objectIndex,
-        RayWithTracingState *lightSourceRay,
-        java::PriorityQueue<IntersectionCandidate> *localDepthQueue,
-        double lightSourceDepth,
-        ColorRgba *lightColor,
-        const TraceService *traceService);
 };
 
 #endif

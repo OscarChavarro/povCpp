@@ -29,6 +29,14 @@ public:
         Material *materialOverride);
 
 private:
+    static bool flatCrossings(
+        const CsgOperandRecord *operand,
+        CsgScratchContext &scratch,
+        RayWithTracingState *ray,
+        int &count,
+        Vector3Dd *points,
+        double *t);
+
     static bool traceFirstHitByIntersectionMembership(
         const CsgProgram *bakedCsg,
         const java::ArrayList<CsgProgram *> &bakedCsgs,
