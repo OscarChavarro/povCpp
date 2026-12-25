@@ -13,6 +13,8 @@ class GradientPigment : public SolidTexturePigment {
     SolidTexturePigment *copy() const override;
     int getOctaves() const;
     const Vector3Dd &getTextureGradient() const;
+    double getTurbulence() const;
+    const RGBAColorPalette *getColorMap() const;
 
   private:
     double turbulence;

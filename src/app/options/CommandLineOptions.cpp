@@ -28,7 +28,7 @@ CommandLineOptions::usage()
     Logger::reportMessage("CommandLineOptions", Logger::WARNING, "", "\n     p  = pause before exit");
     Logger::reportMessage("CommandLineOptions", Logger::WARNING, "", "\n     x  = enable early exit by key hit");
     Logger::reportMessage("CommandLineOptions", Logger::WARNING, "", "\n     fx = write output file in format x");
-    Logger::reportMessage("CommandLineOptions", Logger::WARNING, "", "\n            ft - Uncompressed Targa-24  fd - DKB/QRT "                     "Dump  fr - 3 Raw Files");
+    Logger::reportMessage("CommandLineOptions", Logger::WARNING, "", "\n            ft - Uncompressed Targa-24  fd - DKB/QRT "                     "Dump  fr - 3 Raw Files  fn - PNG");
     Logger::reportMessage("CommandLineOptions", Logger::WARNING, "", "\n     a  = perform antialiasing");
     Logger::reportMessage("CommandLineOptions", Logger::WARNING, "", "\n     c  = continue aborted trace");
     Logger::reportMessage("CommandLineOptions", Logger::WARNING, "", "\n     qx = image quality 0=rough, 9=full");
@@ -41,6 +41,7 @@ CommandLineOptions::usage()
     Logger::reportMessage("CommandLineOptions", Logger::WARNING, "", "\n     bxxx = Use xxx kilobytes for output file buffer space");
     Logger::reportMessage("CommandLineOptions", Logger::WARNING, "", "\n     i<filename> = input file name");
     Logger::reportMessage("CommandLineOptions", Logger::WARNING, "", "\n     o<filename> = output file name");
+    Logger::reportMessage("CommandLineOptions", Logger::WARNING, "", "\n     --vulkan = render in the GPU, without a window, to a PNG"                     " image unless other format is given (without +a nor +c)");
     Logger::reportMessage("CommandLineOptions", Logger::WARNING, "", "\n  Ex: +l\\povray\\include +iscene.pov +oscene.tga +w320 "                     "+h200 +d -v +x");
     Logger::reportMessage("CommandLineOptions", Logger::WARNING, "", "\n  Ex: +iscene.pov +oscene.tga +w160 +h200 +v -d +x");
     IntersectionTolerances::print();
@@ -53,7 +54,6 @@ CommandLineOptions::loadDefaults(PovRayRendererConfiguration &config, FileLocato
     Scene &scene)
 {
     config.setOptionFlags(PovRayRendererConfiguration::DISK_WRITE);
-    config.setOutputFormat(PovRayRendererConfiguration::DEFAULT_OUTPUT_FORMAT);
 }
 
 void
@@ -69,6 +69,11 @@ CommandLineOptions::parseArguments(int argc, char *argv[], PovRayRendererConfigu
         } else {
             parseFileName(argv[i], config, fileLocator, scene, numberOfFiles, inFlag, outFlag);
         }
+    }
+    if (config.getOutputFormat() == '\0') {
+        config.setOutputFormat(config.hasOptionFlags(PovRayRendererConfiguration::VULKAN) ?
+            PovRayRendererConfiguration::DEFAULT_VULKAN_OUTPUT_FORMAT :
+            PovRayRendererConfiguration::DEFAULT_OUTPUT_FORMAT);
     }
 }
 
@@ -87,6 +92,23 @@ CommandLineOptions::parseOption(const char *optionString, PovRayRendererConfigur
         addOption = false;
     } else {
         addOption = true;
+    }
+
+    // "--vulkan": render in the GPU (the sign was already taken from the
+    // text). "--vulkan=double" uses the double precision variant of the
+    // shaders, to tell the errors of precision from the other ones.
+    if (strcasecmp(optionString, "-vulkan") == 0 || strcasecmp(optionString, "-vulkan=double") == 0) {
+        config.setOptionFlags(PovRayRendererConfiguration::VULKAN);
+        config.setOptionEnabled(PovRayRendererConfiguration::VULKAN_DOUBLE, optionString[7] == '=');
+        return;
+    }
+
+    if (strncasecmp(optionString, "-vulkan", 7) == 0) {
+        // Never the CPU instead of what was asked
+        char text[1024];
+        snprintf(text, sizeof(text), "\nInvalid option: -%s: it is --vulkan or --vulkan=double\n", optionString);
+        Logger::reportMessage("CommandLineOptions", Logger::FATAL_ERROR, "", text);
+        return;
     }
 
     // Multi-character option: parallel rendering. Both "-parallel" and
@@ -218,11 +240,6 @@ CommandLineOptions::parseOption(const char *optionString, PovRayRendererConfigur
             config.setOutputFormat((char)tolower(optionString[1]));
         } else {
             config.setOutputFormat(optionString[1]);
-        }
-
-        // Default the output format to the default in the config file
-        if (config.getOutputFormat() == '\0') {
-            config.setOutputFormat(PovRayRendererConfiguration::DEFAULT_OUTPUT_FORMAT);
         }
         break;
 

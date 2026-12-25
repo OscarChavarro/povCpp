@@ -12,6 +12,8 @@ class OnionPigment : public SolidTexturePigment {
         const ColorTextureFixture &colorFixture, const ImageTexture &mapFixture) const override;
     SolidTexturePigment *copy() const override;
     int getOctaves() const;
+    double getTurbulence() const;
+    const RGBAColorPalette *getColorMap() const;
 
   private:
     double turbulence;

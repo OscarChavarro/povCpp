@@ -40,3 +40,15 @@ GradientPigment::getTextureGradient() const
 {
     return textureGradient;
 }
+
+double
+GradientPigment::getTurbulence() const
+{
+    return turbulence;
+}
+
+const RGBAColorPalette *
+GradientPigment::getColorMap() const
+{
+    return colorMap;
+}

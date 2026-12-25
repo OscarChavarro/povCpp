@@ -1,0 +1,353 @@
+#version 460
+#extension GL_GOOGLE_include_directive : require
+
+// variant: double DOUBLE_PRECISION
+//
+// The raytracer of POV-Ray 1.0: `RenderEngine`, `RayShaderPipeline` and the
+// shaders of src/render/shaders. The recursion is a list of pending rays,
+// each one with the part of the color of the pixel that it gives.
+
+#include "povraySurfaces.glsl"
+
+layout(local_size_x = 8, local_size_y = 8) in;
+
+layout(push_constant) uniform TileConstants {
+    ivec2 origin;
+    ivec2 size;
+    ivec2 imageSize;
+} tile;
+
+layout(std430, set = 0, binding = 8) writeonly buffer OutputPixels {
+    uint outputPixels[];
+};
+
+const int MAXIMUM_PENDING_RAYS = 32;
+// 16 bits for each material
+const int MAXIMUM_MEDIA = 8;
+
+struct PendingRay {
+    rvec3 origin;
+    rvec3 direction;
+    rvec3 weight;
+    int level;
+    uvec4 media; // Identifiers of the materials that contain it
+    int mediaCount;
+};
+
+PendingRay pendingRays[MAXIMUM_PENDING_RAYS];
+int pendingCount;
+bool isIncomplete;
+
+void addRay(PendingRay ray)
+{
+    if ( ray.level > textureIntegers[SCENE_MAXIMUM_LEVEL] ) return;
+    if ( pendingCount == MAXIMUM_PENDING_RAYS ) {
+        isIncomplete = true;
+        return;
+    }
+    pendingRays[pendingCount++] = ray;
+}
+
+int readMedium(PendingRay ray, int i)
+{
+    return int((ray.media[i >> 1] >> (16 * (i & 1))) & 0xFFFFu);
+}
+
+void enterMedium(inout PendingRay ray, int id)
+{
+    int i = ray.mediaCount++;
+    if ( i >= MAXIMUM_MEDIA ) {
+        isIncomplete = true;
+        return;
+    }
+    int shift = 16 * (i & 1);
+    ray.media[i >> 1] = (ray.media[i >> 1] & ~(0xFFFFu << shift)) | (uint(id) << shift);
+}
+
+// Of the medium that contains a ray. The materials begin with a list of
+// their numbers by identifier
+real readIndexOfRefraction(PendingRay ray, int count)
+{
+    int atmosphere = textureIntegers[SCENE_ATMOSPHERE];
+    if ( count == 0 || count > MAXIMUM_MEDIA ) return textureNumbers[atmosphere];
+    return textureNumbers[atmosphere + 1 + readMedium(ray, count - 1)];
+}
+
+// Pseudorandom number of [0, 1], for `texture_randomness`
+uint randomState;
+
+real nextRandom()
+{
+    randomState = randomState * 747796405u + 2891336453u;
+    uint word = ((randomState >> ((randomState >> 28) + 4u)) ^ randomState) * 277803737u;
+    return real(((word >> 22) ^ word) & 0x7FFFu) / real(32767.0);
+}
+
+real cubicSpline(real low, real high, real x)
+{
+    if ( x < low ) return real(0);
+    if ( x > high ) return real(1.0);
+    if ( high == low ) return real(0);
+    x = (x - low) / (high - low);
+    return (real(3.0) - real(2.0) * x) * x * x;
+}
+
+// `SpotLight::evaluateLightResponseFactor`; d goes to the light
+real evaluateLightResponse(int light, rvec3 d)
+{
+    if ( textureNumbers[light + 12] == real(0) ) return real(1.0);
+    real cosine = -dot(d, readTextureNumbers3(light + 6));
+    if ( !(cosine > real(0)) ) return real(0);
+    real response = rpow(cosine, textureNumbers[light + 9]);
+    real radius = textureNumbers[light + 10];
+    return radius > real(0) ? response * cubicSpline(textureNumbers[light + 11], radius, cosine) : response;
+}
+
+struct LayerNumbers {
+    real ambient;
+    real diffuse;
+    real brilliance;
+    real phong;
+    real phongSize;
+    real specular;
+    real roughness;
+    real reflection;
+    real randomness;
+};
+
+LayerNumbers readLayerNumbers(int layer)
+{
+    int n = textureIntegers[layer + LAYER_NUMBERS];
+    return LayerNumbers(textureNumbers[n], textureNumbers[n + 1], textureNumbers[n + 2], textureNumbers[n + 3],
+        textureNumbers[n + 4], textureNumbers[n + 5], textureNumbers[n + 6], textureNumbers[n + 7],
+        textureNumbers[n + 8]);
+}
+
+// `DirectLightShader`, for a light that arrives
+rvec3 shadeLight(LayerNumbers k, bool isMetallic, rvec3 d, rvec3 normal, rvec3 surface, real attenuation,
+    rvec3 toLight, rvec3 lightColor)
+{
+    rvec3 color = rvec3(0);
+    rvec3 highlight = isMetallic ? surface : lightColor;
+    if ( k.phong > real(0) ) {
+        real cosine = max(dot(reflect(d, normal), toLight), real(0));
+        color += k.phong * (k.phongSize != real(1.0) ? rpow(cosine, k.phongSize) : cosine) * highlight;
+    }
+    if ( k.specular > real(0) ) {
+        rvec3 halfway = toLight - d;
+        real size = length(halfway);
+        real cosine = size == real(0) ? real(0) : max(dot(halfway, normal) / size, real(0));
+        real shininess = real(1.0) / k.roughness;
+        color += k.specular * (shininess != real(1.0) ? rpow(cosine, shininess) : cosine) * highlight;
+    }
+    if ( k.diffuse > real(0) ) {
+        real intensity = abs(dot(normal, toLight));
+        if ( k.brilliance != real(1.0) ) intensity = rpow(intensity, k.brilliance);
+        intensity *= k.diffuse * attenuation;
+        if ( k.randomness != real(0) ) intensity -= nextRandom() * k.randomness;
+        color += intensity * surface * lightColor;
+    }
+    return color;
+}
+
+// `TransmissionRefractionShader`
+void addRefractedRay(PendingRay ray, int material, rvec3 p, rvec3 normal, rvec3 weight, real refraction)
+{
+    int id = textureIntegers[material + MATERIAL_ID];
+    real materialIndex = textureNumbers[textureIntegers[material + MATERIAL_NUMBERS]];
+    real cosine = -dot(ray.direction, normal);
+    int count = ray.mediaCount;
+    real ratio;
+    if ( count > 0 && count <= MAXIMUM_MEDIA && readMedium(ray, count - 1) == id ) {
+        ray.mediaCount--;
+        ratio = materialIndex / readIndexOfRefraction(ray, count - 1);
+    }
+    else {
+        ratio = readIndexOfRefraction(ray, count) / materialIndex;
+        enterMedium(ray, id);
+    }
+    real squared = real(1.0) + ratio * ratio * (cosine * cosine - real(1.0));
+    // Total internal reflection gives no light
+    if ( squared < real(0) ) return;
+    ray.direction = normalize((ratio * cosine - sqrt(squared)) * normal + ratio * ray.direction);
+    ray.origin = p;
+    ray.weight = weight * refraction;
+    ray.level++;
+    addRay(ray);
+}
+
+void addTransmittedRay(PendingRay ray, rvec3 p, rvec3 weight)
+{
+    ray.origin = p;
+    ray.weight = weight;
+    ray.level++;
+    addRay(ray);
+}
+
+// The color of the rays that are pending. Each turn follows one ray: to a
+// light, for the layer of the surface that is being shaded, or else the next
+// pending one. There is one call to each of the long functions, because the
+// compiler of the device copies them where they are called
+rvec3 traceRays()
+{
+    rvec3 color = rvec3(0);
+    int fog = textureIntegers[SCENE_ATMOSPHERE] - 4;
+    bool hasFog = textureNumbers[fog + 3] != real(0);
+    bool isLit = hasOption(OPTION_LIGHTING);
+    int lightsEnd = textureIntegers[SCENE_LIGHTS] + LIGHT_SIZE * textureIntegers[SCENE_LIGHT_COUNT];
+
+    // The surface that is being shaded
+    PendingRay ray;
+    BodyHit hit;
+    rvec3 p = rvec3(0);
+    rvec3 texturePoint = rvec3(0);
+    rvec3 normal = rvec3(0);
+    int appearance = 0;
+    int material = 0;
+    int layer = 0;
+    int layerEnd = 0;
+    rvec4 colorFilter = rvec4(0);
+    // Its layer
+    LayerNumbers k;
+    bool isMetallic = false;
+    rvec3 surface = rvec3(0);
+    rvec3 layerNormal = rvec3(0);
+    real attenuation = real(0);
+    int light = lightsEnd;
+
+    while ( true ) {
+        bool isToLight = light < lightsEnd;
+        rvec3 origin;
+        rvec3 direction;
+        rvec3 lightColor = rvec3(0);
+        real lightDistance = real(0);
+        if ( isToLight ) {
+            origin = p;
+            direction = readTextureNumbers3(light) - p;
+            lightDistance = length(direction);
+            direction /= lightDistance;
+            lightColor = readTextureNumbers3(light + 3) * evaluateLightResponse(light, direction);
+            light += LIGHT_SIZE;
+        }
+        else {
+            if ( pendingCount == 0 ) return color;
+            ray = pendingRays[--pendingCount];
+            origin = ray.origin;
+            direction = ray.direction;
+        }
+        BodyHit found;
+        bool isFound = (!isToLight || hasOption(OPTION_SHADOWS)) &&
+            traverseScene(isToLight, origin, direction, lightDistance, lightColor, found);
+
+        if ( isToLight ) {
+            if ( !isFound ) {
+                color += ray.weight * shadeLight(k, isMetallic, ray.direction, layerNormal, surface, attenuation,
+                    direction, lightColor);
+            }
+            if ( light < lightsEnd ) continue;
+        }
+        else {
+            if ( !isFound ) {
+                if ( hasFog ) color += ray.weight * readTextureNumbers3(fog);
+                continue;
+            }
+            hit = found;
+            if ( hasFog ) {
+                real clearness = rexp(-hit.hit.t / textureNumbers[fog + 3]);
+                color += ray.weight * (real(1.0) - clearness) * readTextureNumbers3(fog);
+                ray.weight *= clearness;
+            }
+            p = ray.origin + hit.hit.t * ray.direction;
+            appearance = bodyRecords[hit.body].appearance;
+            texturePoint = toTexturePoint(textureIntegers[appearance + APPEARANCE_TRANSFORMATION], p);
+            material = selectMaterial(textureIntegers[appearance + APPEARANCE_MATERIAL], texturePoint);
+            layer = textureIntegers[material + MATERIAL_LAYERS];
+            layerEnd = layer + LAYER_SIZE * textureIntegers[material + MATERIAL_LAYER_COUNT];
+            normal = isLit ? bodyNormal(hit, ray.origin, ray.direction) : rvec3(0);
+            colorFilter = rvec4(1);
+        }
+
+        // The next layer that needs the lights; after the last one, the rays
+        // that go through the surface
+        bool isSurfaceDone = false;
+        while ( !isSurfaceDone && light == lightsEnd ) {
+            bool isLayer = layer < layerEnd && colorFilter.a > MINIMUM_FILTER;
+            int numbersPlace = textureIntegers[material + MATERIAL_NUMBERS];
+            real refraction = textureNumbers[numbersPlace + 1];
+            isSurfaceDone = !isLayer;
+            if ( !isLayer ) {
+                if ( !(colorFilter.a > MINIMUM_FILTER) || !hasOption(OPTION_REFRACTION) ) break;
+                ray.weight *= colorFilter.rgb * colorFilter.a;
+                if ( !(refraction > real(0)) || textureNumbers[numbersPlace + 2] > real(0) ) {
+                    addTransmittedRay(ray, p, ray.weight);
+                }
+                if ( !(refraction > real(0)) ) break;
+            }
+            // The refraction bends at the bumps of the first layer, that POV
+            // evaluates in the point of the world also for an operand
+            int bumpLayer = isLayer ? layer : textureIntegers[material + MATERIAL_LAYERS];
+            rvec3 n = hasOption(OPTION_BUMPS) && isLit ?
+                bumpNormal(bumpLayer, normal, isLayer ? texturePoint : p) : normal;
+            if ( dot(n, ray.direction) > real(0) ) n = -n;
+            if ( !isLayer ) {
+                addRefractedRay(ray, material, p, n, ray.weight, refraction);
+                break;
+            }
+
+            rvec4 layerColor = evaluateLayerColor(layer, appearance, texturePoint);
+            if ( !isLit ) {
+                color += ray.weight * layerColor.rgb * colorFilter.a;
+                break;
+            }
+            surface = layerColor.rgb;
+            layerNormal = n;
+            isMetallic = textureIntegers[layer + LAYER_IS_METALLIC] != 0;
+            k = readLayerNumbers(layer);
+            attenuation = colorFilter.a * (real(1.0) - layerColor.a);
+            color += ray.weight * surface * k.ambient * attenuation;
+            if ( k.reflection != real(0) && hasOption(OPTION_REFLECTION) ) {
+                PendingRay mirrored = ray;
+                mirrored.direction = normalize(reflect(ray.direction, n));
+                mirrored.origin = p + real(2.0) * SMALL_TOLERANCE * mirrored.direction;
+                mirrored.weight = ray.weight * k.reflection;
+                mirrored.level++;
+                addRay(mirrored);
+            }
+            if ( k.diffuse != real(0) || k.specular != real(0) || k.phong != real(0) ) {
+                light = textureIntegers[SCENE_LIGHTS];
+            }
+            colorFilter *= layerColor;
+            layer += LAYER_SIZE;
+        }
+    }
+    return color;
+}
+
+void main()
+{
+    ivec2 local = ivec2(gl_GlobalInvocationID.xy);
+    if ( any(greaterThanEqual(local, tile.size)) ) return;
+    ivec2 pixel = tile.origin + local;
+    int index = pixel.y * tile.imageSize.x + pixel.x;
+    randomState = uint(index) * 1973u + 9277u;
+
+    // `RenderEngine::createRay`
+    int camera = textureIntegers[SCENE_CAMERA];
+    rvec2 size = rvec2(tile.imageSize);
+    rvec2 view = (rvec2(pixel.x, tile.imageSize.y - 1 - pixel.y) - size / real(2.0)) / size;
+    PendingRay ray;
+    ray.origin = readTextureNumbers3(camera);
+    ray.direction = normalize(readTextureNumbers3(camera + 3) + view.x * readTextureNumbers3(camera + 6) +
+        view.y * readTextureNumbers3(camera + 9));
+    ray.weight = rvec3(1);
+    ray.level = 0;
+    ray.media = uvec4(0);
+    ray.mediaCount = 0;
+    pendingCount = 0;
+    isIncomplete = false;
+    addRay(ray);
+
+    uvec3 c = uvec3(real(255.0) * clamp(traceRays(), rvec3(0), rvec3(1.0)));
+    // The last byte tells the pixels that needed more pending rays or media
+    outputPixels[index] = c.r | (c.g << 8) | (c.b << 16) | (isIncomplete ? 0u : 0xFF000000u);
+}

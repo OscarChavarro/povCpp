@@ -29,6 +29,7 @@ gmon.out
 
 # Render outputs
 output/
+outputVulkan/
 render_test/
 *.tga
 *.ppm

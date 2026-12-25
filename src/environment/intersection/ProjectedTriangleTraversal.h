@@ -35,8 +35,6 @@ private:
 
     int appendRaw(const Vector3Dd& p0, const Vector3Dd& p1, const Vector3Dd& p2,
         const Vector3Dd& normal);
-    void getTrianglePoints(int index, Vector3Dd& p0, Vector3Dd& p1, Vector3Dd& p2) const;
-    Vector3Dd getTriangleNormal(int index) const;
     Vector3Dd getNativeNormal(int index) const;
     void initializeMetadata(bool inverted);
     void computeTriangle(int index, bool initializeNativeNormal);
@@ -49,7 +47,11 @@ public:
         bool inverted = false);
     int appendFrom(const ProjectedTriangleTraversal& source, int index);
     int getTriangleCount() const;
+    void getTrianglePoints(int index, Vector3Dd& p0, Vector3Dd& p1, Vector3Dd& p2) const;
+    Vector3Dd getTriangleNormal(int index) const;
     bool isDegenerate(int index) const;
+    // Whether the face is its plane without the triangle
+    bool isInverted(int index) const { return triangleInverted.get(index); }
     bool hasUnboundedFaces() const;
     void invert();
     int emit(RayWithTracingState* ray,

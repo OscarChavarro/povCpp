@@ -3,6 +3,7 @@
 
 #include "io/context/RenderRuntimeState.h"
 #include "io/image/ImageOutput.h"
+#include "render/DeviceRaytracer.h"
 #include "render/RenderEngine.h"
 
 class PovRayApplication {
@@ -15,7 +16,9 @@ class PovRayApplication {
     Scene scene;
     RenderEngine engine;
     PovRenderContext context;
-    ImageOutput *selectedImageOutput;
+    ImageOutput *selectedImageOutput = nullptr;
+    // Of --vulkan
+    DeviceRaytracer *device = nullptr;
 
     void printProgress(const char *message);
     void printStatistics(
@@ -28,6 +31,9 @@ class PovRayApplication {
     void parseSceneDescription();
     void prepareRendering();
     void runRenderLoop();
+    void openDevice();
+    void openOutput();
+    void runOnDevice();
     void finalizeRun();
     void initVars();
     void closeAll();
@@ -40,6 +46,8 @@ class PovRayApplication {
         engine.setMaxTraceLevel(runtimeState.getMaxTraceLevel());
         engine.setStopFlag(runtimeState.getStopFlag());
     }
+
+    ~PovRayApplication() { delete device; }
 
     void run(int argc, char *argv[]);
 };

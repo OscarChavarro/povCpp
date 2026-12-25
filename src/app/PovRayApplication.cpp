@@ -2,6 +2,7 @@
 #include "app/PovRayApplication.h"
 #include "app/options/CommandLineOptions.h"
 #include "environment/material/povray/PovRayMaterial.h"
+#include "io/image/PngFormat.h"
 #include "io/image/RawDumpFormat.h"
 #include "io/image/RawFormat.h"
 #include "io/image/TargaFormat.h"
@@ -113,6 +114,13 @@ void
 PovRayApplication::run(int argc, char *argv[])
 {
     initializeFromCommandLine(argc, argv);
+    if (configuration.hasOptionFlags(PovRayRendererConfiguration::VULKAN)) {
+        openDevice();
+        configureOutputTarget();
+        parseSceneDescription();
+        runOnDevice();
+        return;
+    }
     configureOutputTarget();
     parseSceneDescription();
     prepareRendering();
@@ -169,6 +177,14 @@ PovRayApplication::configureOutputTarget()
             exit(1);
         }
         break;
+    case 'n':
+    case 'N':
+        if (!PngFormat::isAvailable()) {
+            Logger::reportMessage("PovRayApplication", Logger::FATAL_ERROR, "",
+                "This program was compiled without PNG support\n");
+        }
+        selectedImageOutput = new PngFormat();
+        break;
     default:
         {
             char _logMsg[1024];
@@ -205,6 +221,56 @@ PovRayApplication::parseSceneDescription()
     ctx.setRuntimeState(&runtimeState);
     SceneParser::parse(&engine.getScene(), ctx);
     ctx.tokenizer().terminateTokenizer();
+}
+
+// Before anything is read or written: without a device there is nothing to do
+void
+PovRayApplication::openDevice()
+{
+    if (configuration.hasOptionFlags(PovRayRendererConfiguration::ANTIALIAS) ||
+        configuration.hasOptionFlags(PovRayRendererConfiguration::CONTINUE_TRACE)) {
+        Logger::reportMessage("PovRayApplication", Logger::FATAL_ERROR, "",
+            "--vulkan has no antialiasing (+a) and does not continue an image (+c)\n");
+    }
+    device = DeviceRaytracer::create();
+    if (!device->open(configuration.hasOptionFlags(PovRayRendererConfiguration::VULKAN_DOUBLE))) {
+        exit(1);
+    }
+}
+
+void
+PovRayApplication::openOutput()
+{
+    if (engine.getOutputFileInputStream()->open(
+            configuration.getOutputFileNameBuffer(),
+            &engine.getScene().getScreenWidth(), &engine.getScene().getScreenHeight(),
+            configuration.getFileBufferSize(), RenderOutput::WRITE_MODE,
+            configuration.getFirstLine()) != 1) {
+        Logger::reportMessage("PovRayApplication", Logger::ERROR, "", "Error opening output file\n");
+        closeAll();
+        exit(1);
+    }
+}
+
+void
+PovRayApplication::runOnDevice()
+{
+    textureUtils.initialize(statistics.getSolidTextureStatistics());
+    textureUtils.initializeNoise(PovRayMaterial::DEFAULT_NUMBER_OF_WAVES);
+    // The output is not touched when the scene cannot be rendered
+    if (!device->setScene(scene, configuration, textureUtils, runtimeState.getMaxTraceLevel())) {
+        exit(1);
+    }
+    const bool isWritten = configuration.hasOptionFlags(PovRayRendererConfiguration::DISK_WRITE);
+    if (isWritten) {
+        openOutput();
+    }
+    if (!device->render(isWritten ? engine.getOutputFileInputStream() : nullptr)) {
+        exit(1);
+    }
+    closeAll();
+    LoadedImageRegistry::freeAll();
+    printProgress("Done Tracing");
 }
 
 void
@@ -245,16 +311,7 @@ PovRayApplication::prepareRendering()
                 engine.readRenderedPart();
             }
         } else {
-            if (engine.getOutputFileInputStream()->open(
-                    configuration.getOutputFileNameBuffer(),
-                    &engine.getScene().getScreenWidth(), &engine.getScene().getScreenHeight(),
-                    configuration.getFileBufferSize(), RenderOutput::WRITE_MODE,
-                    configuration.getFirstLine()) != 1) {
-                Logger::reportMessage("PovRayApplication", Logger::ERROR, "", "Error opening output file\n");
-                closeAll();
-                exit(1);
-            }
-
+            openOutput();
             engine.initializeRenderer();
         }
     } else {

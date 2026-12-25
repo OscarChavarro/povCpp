@@ -57,6 +57,11 @@ lighting model, same numerical output.
 - Targa (TGA) — primary output format
 - Raw dump (`.dis`) — scanline-based intermediate format
 - IFF (Amiga) and raw RGB
+- PNG (`+fn`), the default one with `--vulkan`
+
+**Rendering on the GPU**
+- `--vulkan` renders the same scenes with Vulkan 1.4 compute shaders, without
+  a window; see [doc/vulkanRaytracer.md](doc/vulkanRaytracer.md)
 
 ## Architecture
 
@@ -98,7 +103,7 @@ The diagram below predates the VITRAL extraction and was generated using
       <td style="background-color:#ffff8f;color:#000;padding:8px">io</td>
       <td><strong>IO — Runtime support and image formats</strong></td>
       <td><code>src/io</code></td>
-      <td><code>src/io/binaryIo</code> resolves include / asset paths, <code>src/io/context</code> stores mutable runtime state such as stop flags and max trace depth, and <code>src/io/image</code> implements <code>ImageOutput</code> backends for TGA, GIF, IFF, raw dump, and raw RGB data</td>
+      <td><code>src/io/binaryIo</code> resolves include / asset paths, <code>src/io/context</code> stores mutable runtime state such as stop flags and max trace depth, and <code>src/io/image</code> implements <code>ImageOutput</code> backends for TGA, PNG, GIF, IFF, raw dump, and raw RGB data</td>
     </tr>
     <tr>
       <td style="background-color:#9bfc8c;color:#000;padding:8px">environment</td>
@@ -123,6 +128,12 @@ The diagram below predates the VITRAL extraction and was generated using
       <td><strong>Baked scene</strong></td>
       <td><code>src/render/bakedScene</code></td>
       <td>Pre-computes per-primitive intersection coefficients (planes, quadrics) and flattened CSG traversal structures once at render start, so the hot per-ray trace loop works against this cache instead of re-deriving geometry data on every ray; also implements ray-segment CSG combination and the Roth-style first-hit CSG traversal</td>
+    </tr>
+    <tr>
+      <td style="background-color:#7d7ef8;color:#000;padding:8px">render</td>
+      <td><strong>GPU raytracer</strong></td>
+      <td><code>src/render/vulkan14</code></td>
+      <td>Implementation of <code>DeviceRaytracer</code> with compute shaders: packs the parsed scene into the tables of VITRAL's <code>vulkan14</code> module, adds the CSG, materials and shading of POV in its own shaders, and hands the image to the same output classes</td>
     </tr>
     <tr>
       <td style="background-color:#99fcfe;color:#000;padding:8px">base</td>
@@ -168,6 +179,8 @@ decoupled from the top-level iterative trace loop in `RenderEngine`.
 | C++ compiler | GCC 11 or Clang 14 | C++11 required |
 | CMake | 3.16 | |
 | ImageMagick | 6 or 7 | Required for `testAgainstGoldenImages.sh` and `viewImages.sh` |
+| Vulkan SDK (loader, headers and `glslc`) | 1.4 | Optional, required for `--vulkan`; `-DPOVRAY_WITH_VULKAN=OFF` leaves it out |
+| Python 3 with NumPy and Pillow | any recent | Optional, required for `testVulkan.py` |
 | clang-tidy + clang-format | any recent | Optional, required for `lint.sh` |
 | gcovr or lcov + genhtml | any | Optional, required for coverage reports |
 
@@ -220,6 +233,7 @@ Common options (inherited from the original POV-Ray 1 command-line interface):
 | `-v` | Verbose mode |
 | `+ft` | Output format: Targa |
 | `+x` | Enable early exit on error |
+| `--vulkan` | Render on the GPU; PNG output unless `+f` says otherwise |
 
 ## Scripts
 
@@ -269,6 +283,23 @@ Exits with a non-zero status if any image differs or is missing.
 ```bash
 ./scripts/testAgainstGoldenImages.sh
 # Expected output: Test passed.
+```
+
+### `renderAllVulkan.sh`
+Renders the 108 scenes with `--vulkan` into `outputVulkan/`, without comparing them. The
+argument is the number of scenes at the same time; the default one, 8, was the fastest in an
+RTX 3060. All of them at once take twice the time and almost 12 GB of GPU memory.
+
+```bash
+./scripts/renderAllVulkan.sh         # or: renderAllVulkan.sh 4
+```
+
+### `testVulkan.py`
+Renders the 108 scenes with `--vulkan` into `outputVulkan/` and compares them with the
+golden images, within the limits of each scene in `scripts/vulkanLimits.txt`.
+
+```bash
+./scripts/testVulkan.py              # all; or: testVulkan.py level1/shapes math/torus
 ```
 
 ### `lint.sh`
@@ -338,10 +369,8 @@ risks, and planned architectural improvements against these goals.
   and specific sections of the source code are annotated with citations that link directly to
   the relevant pages of those texts.
 
-- **Vulkan rendering variant.** A longer-term objective is to port the rendering pipeline to
-  Vulkan, using this codebase as the functional specification. The clean separation between
-  scene representation and shading makes it a suitable starting point for a GPU-accelerated
-  implementation.
+- **Vulkan rendering variant.** The same scenes are rendered on the GPU with `--vulkan`,
+  using the CPU renderer as the functional specification.
 
 - **Case study for the Vitral library.** This project also acts as a real-world integration
   test for [Vitral](https://github.com/OscarChavarro/vitral), a companion C++ toolkit that

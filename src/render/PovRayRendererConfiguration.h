@@ -39,7 +39,11 @@ class PovRayRendererConfiguration : public RendererConfiguration {
     static constexpr unsigned int WITH_REFRACTION = 65536u;
     static constexpr unsigned int WITH_BUMP_MAPPING = 131072u;
     static constexpr unsigned int WITH_REFLECTION = 262144u;
+    static constexpr unsigned int VULKAN = 524288u;
+    // The double precision variant of the shaders of --vulkan
+    static constexpr unsigned int VULKAN_DOUBLE = 1048576u;
     static constexpr char DEFAULT_OUTPUT_FORMAT = 'd';
+    static constexpr char DEFAULT_VULKAN_OUTPUT_FORMAT = 'n';
 
     PovRayRendererConfiguration();
 

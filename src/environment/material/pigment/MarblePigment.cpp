@@ -33,3 +33,15 @@ MarblePigment::getOctaves() const
 {
     return octaves;
 }
+
+double
+MarblePigment::getTurbulence() const
+{
+    return turbulence;
+}
+
+const RGBAColorPalette *
+MarblePigment::getColorMap() const
+{
+    return colorMap;
+}

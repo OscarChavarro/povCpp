@@ -33,3 +33,15 @@ LeopardPigment::getOctaves() const
 {
     return octaves;
 }
+
+double
+LeopardPigment::getTurbulence() const
+{
+    return turbulence;
+}
+
+const RGBAColorPalette *
+LeopardPigment::getColorMap() const
+{
+    return colorMap;
+}

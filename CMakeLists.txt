@@ -28,6 +28,22 @@ include(Vitral)
 vitral_checkout(cpp pkgs)
 vitral_add_module(base)
 
+# --vulkan (src/render/vulkan14) needs the Vulkan module of Vitral, that its
+# shared tree has when the machine has the Vulkan SDK. Without it the program
+# is the same one, and --vulkan ends with an error.
+option(POVRAY_WITH_VULKAN "Render with Vulkan (--vulkan) when Vitral has its Vulkan module" ON)
+set(POVRAY_HAS_VULKAN OFF)
+if(POVRAY_WITH_VULKAN AND EXISTS "${VITRAL_SHARED_BUILD_DIR}/vitralExports/vitral_vulkan14.cmake")
+    find_package(Vulkan)
+    if(Vulkan_FOUND AND Vulkan_GLSLC_EXECUTABLE)
+        vitral_checkout(etc/vulkanShaders)
+        vitral_add_module(vulkan14)
+        include("${VITRAL_HOME}/cpp/cmake/vulkanShaders.cmake")
+        set(POVRAY_HAS_VULKAN ON)
+    endif()
+endif()
+message(STATUS "Render with Vulkan (--vulkan): ${POVRAY_HAS_VULKAN}")
+
 add_library(povray_core OBJECT
     src/environment/intersection/SurfaceDetailResolver.cpp
     src/environment/intersection/surface/QuadricIntersector.cpp
@@ -120,6 +136,7 @@ add_library(povray_core OBJECT
     src/render/RenderImageWriter.cpp
     src/io/context/RenderRuntimeState.cpp
     src/io/image/RawDumpFormat.cpp
+    src/io/image/PngFormat.cpp
     src/io/image/GifFormat.cpp
     src/io/image/GifDecoder.cpp
     src/io/image/IffFormat.cpp
@@ -170,6 +187,26 @@ target_include_directories(povray_core PUBLIC
 target_compile_options(povray_core PRIVATE -O3 -Wall -pedantic)
 
 target_link_libraries(povray_core PUBLIC vitral_base m)
+if(POVRAY_HAS_VULKAN)
+    set(POVRAY_VULKAN_SHADERS "${CMAKE_CURRENT_BINARY_DIR}/spir-v")
+    vitral_compile_vulkan_shaders(povray_vulkan_shaders
+        SRC "${CMAKE_CURRENT_SOURCE_DIR}/src/render/vulkan14/shaders"
+        DST "${POVRAY_VULKAN_SHADERS}"
+        INCLUDES "${VITRAL_HOME}/etc/vulkanShaders")
+    add_dependencies(povray_core povray_vulkan_shaders)
+    target_sources(povray_core PRIVATE
+        src/render/vulkan14/VulkanPovrayBounds.cpp
+        src/render/vulkan14/VulkanPovrayGeometry.cpp
+        src/render/vulkan14/VulkanPovrayMaterials.cpp
+        src/render/vulkan14/VulkanPovrayRaytracer.cpp
+        src/render/vulkan14/VulkanPovrayRegions.cpp
+    )
+    set_source_files_properties(src/render/vulkan14/VulkanPovrayRaytracer.cpp PROPERTIES
+        COMPILE_DEFINITIONS "POVRAY_VULKAN_SHADERS=\"${POVRAY_VULKAN_SHADERS}\"")
+    target_link_libraries(povray_core PUBLIC vitral_vulkan14)
+else()
+    target_sources(povray_core PRIVATE src/render/DeviceRaytracerAbsent.cpp)
+endif()
 add_executable(povray src/app/main.cpp)
 target_link_libraries(povray PRIVATE povray_core)
 target_compile_options(povray PRIVATE -O3 -Wall -pedantic)

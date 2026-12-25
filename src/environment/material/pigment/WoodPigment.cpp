@@ -33,3 +33,15 @@ WoodPigment::getOctaves() const
 {
     return octaves;
 }
+
+double
+WoodPigment::getTurbulence() const
+{
+    return turbulence;
+}
+
+const RGBAColorPalette *
+WoodPigment::getColorMap() const
+{
+    return colorMap;
+}

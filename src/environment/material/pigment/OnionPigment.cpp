@@ -33,3 +33,15 @@ OnionPigment::getOctaves() const
 {
     return octaves;
 }
+
+double
+OnionPigment::getTurbulence() const
+{
+    return turbulence;
+}
+
+const RGBAColorPalette *
+OnionPigment::getColorMap() const
+{
+    return colorMap;
+}

@@ -33,3 +33,15 @@ BozoPigment::getOctaves() const
 {
     return octaves;
 }
+
+double
+BozoPigment::getTurbulence() const
+{
+    return turbulence;
+}
+
+const RGBAColorPalette *
+BozoPigment::getColorMap() const
+{
+    return colorMap;
+}

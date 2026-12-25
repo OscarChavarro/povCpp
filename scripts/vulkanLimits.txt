@@ -1,0 +1,112 @@
+# Limits of testVulkan.py: scene, % of the pixels with a visible difference, RMSE.
+# The usual ones are 0.1 % and an RMSE of 0.02; the others are the measured
+# values with a margin of a tenth, and their reason.
+
+level1/bumpmap       0.100 0.0200
+level1/alphafun      0.181 0.0200  # surfaces at the same place: the CPU shows its rounding noise
+level1/ballbox1      0.100 0.0200
+level1/basicvue      0.100 0.0200
+level1/blob          0.100 0.0200
+level1/box           0.100 0.0200
+level1/cantelop      0.566 0.0200  # surfaces at the same place: the CPU shows its rounding noise
+level1/checker2      0.100 0.0200
+level1/cliptst2      0.100 0.0200
+level1/colors        0.100 0.0200
+level1/dish          0.100 0.0200
+level1/dodec2        0.100 0.0200
+level1/fogtst        0.100 0.0200
+level1/glasdish      0.100 0.0200
+level1/glass         0.100 0.0200
+level1/imagetst      0.100 0.0200
+level1/intee1        0.100 0.0200
+level1/laser         0.100 0.0200
+level1/mapper        0.100 0.0200
+level1/mappr2        0.100 0.0200
+level1/matmap        0.100 0.0200
+level1/pvinterp      0.100 0.0200
+level1/shapes2       0.100 0.0200
+level1/shapes        0.100 0.0200
+level1/spotlite      0.100 0.0200
+level1/stone1        0.100 0.0200
+level1/stone2        0.100 0.0200
+level1/stone3        0.203 0.0200  # the random dither of the textures
+level1/stone4        0.100 0.0200
+level1/sunset1       0.100 0.0200
+level1/sunset        0.100 0.0200
+level1/texture1      0.100 0.0200
+level1/texture2      0.100 0.0200
+level1/texture3      0.100 0.0200
+level1/window        0.100 0.0200
+level2/arches        0.100 0.0200
+level2/cluster       0.100 0.0200
+level2/crystal       0.100 0.0200
+level2/eight         6.458 0.0200  # the random dither of the textures
+level2/esp01         0.100 0.0200
+level2/hfclip        0.100 0.0200
+level2/illum1        0.100 0.0200
+level2/illum2        0.100 0.0200
+level2/iortest       2.718 0.0346  # surfaces at the same place: the CPU shows its rounding noise
+level2/lpops1        0.100 0.0200
+level2/lpops2        0.100 0.0200
+level2/magglass      0.100 0.0200
+level2/mtmand        0.100 0.0200
+level2/pacman        0.100 0.0200
+level2/pawns         5.413 0.0540  # surfaces at the same place: the CPU shows its rounding noise
+level2/planet        3.300 0.0200  # the random dither of the textures
+level2/poolball      6.054 0.0200  # the random dither of the textures
+level2/romo          0.100 0.0200
+level2/room          7.466 0.0200  # the random dither of the textures
+level2/skyvase       0.100 0.0200
+level2/smoke         0.100 0.0200
+level2/spline        0.100 0.0200
+level2/stonewal      9.343 0.0200  # the random dither of the textures
+level2/sunsethf      0.100 0.0200
+level2/tetra         0.140 0.0200  # the random dither of the textures
+level2/waterbow      0.100 0.0200
+level2/wtorus        0.100 0.0200
+level3/car           0.100 0.0200
+level3/chess         2.011 0.0200  # the random dither of the textures
+level3/desk         10.026 0.0200  # the random dither of the textures
+level3/dfwood        0.100 0.0200
+level3/drums         0.113 0.0200  # rounding of float: a loose spot at the edge of a drum
+level3/fish13        0.100 0.0200
+level3/fishbowl      0.100 0.0200
+level3/ionic5       15.035 0.0254  # the random dither of the textures; surfaces at the same place: the CPU shows its rounding noise
+level3/kscope        0.516 0.0200  # the random dither of the textures
+level3/lamp          0.100 0.0200
+level3/ntreal        0.768 0.0200  # the random dither of the textures
+level3/oak2          0.100 0.0200
+level3/palace        0.100 0.0200
+level3/pencil        0.100 0.0200
+level3/piece1        0.100 0.0200
+level3/piece2        0.128 0.0200  # rounding of float at the edges
+level3/piece3        0.100 0.0200
+level3/pool         13.828 0.0354  # the random dither of the textures; surfaces at the same place: the CPU shows its rounding noise
+level3/roman         3.119 0.0200  # the random dither of the textures
+level3/snack         7.797 0.0293  # the random dither of the textures; surfaces at the same place: the CPU shows its rounding noise
+level3/snail         0.100 0.0200
+level3/takeoff       0.161 0.0200  # surfaces at the same place: the CPU shows its rounding noise
+level3/teapot        0.100 0.0200
+level3/tomb          1.126 0.0200  # the random dither of the textures
+level3/wealth        1.825 0.0200  # rounding of float in a texture of high frequency
+level3/wg5          35.582 0.0402  # the random dither of the textures
+math/bezier0         0.100 0.0200
+math/bezier          0.100 0.0200
+math/bicube          0.100 0.0200
+math/folium          0.100 0.0200
+math/grafbic         0.100 0.0200
+math/helix           0.100 0.0200
+math/hyptorus        0.100 0.0200
+math/lemnisc2        0.205 0.0200  # the CPU solver of polynomials loses roots, or finds false ones
+math/lemnisca        0.100 0.0200
+math/monkey          0.100 0.0200
+math/partorus        0.100 0.0200
+math/piriform        0.100 0.0200
+math/quarcyl         0.100 0.0200
+math/quarpara        0.119 0.0200  # the CPU solver of polynomials loses roots, or finds false ones
+math/steiner         0.923 0.0200  # the CPU solver of polynomials loses roots, or finds false ones
+math/tcubic          0.100 0.0200
+math/teardrop        0.100 0.0200
+math/torus           0.100 0.0200
+math/trough          0.100 0.0200
+math/witch           0.100 0.0200
