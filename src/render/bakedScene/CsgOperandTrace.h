@@ -53,19 +53,16 @@ public:
         java::PriorityQueue<IntersectionCandidate> *depthQueue)
     {
         IntersectionCandidate candidate;
-        candidate.getIntersection().point =
-            localOrigin.add(localDirection.multiply(depth));
+        candidate.getIntersection().setPoint(localOrigin.add(localDirection.multiply(depth)));
         candidate.getAttributes().setHitSurface(operand->getDetailSurface(), operand->getDetailFamily());
         candidate.getAttributes().setMaterial(effectiveMaterial);
         candidate.getAttributes().pushDetailOwner(operand->getOperand());
         candidate.getAttributes().setMaterialUsesObjectLocalPoint(true);
-        candidate.getIntersection().point =
-            operand->getObjectToLocal().transformPoint(candidate.getIntersection().point);
+        candidate.getIntersection().setPoint(operand->getObjectToLocal().transformPoint(candidate.getIntersection().getPoint()));
         const Vector3Dd rayOrigin = ray->getOrigin();
         const Vector3Dd rayDir = ray->getDirection();
-        candidate.getIntersection().t =
-            candidate.getIntersection().point.subtract(rayOrigin).dotProduct(rayDir) /
-            rayDir.dotProduct(rayDir);
+        candidate.getIntersection().setT(candidate.getIntersection().getPoint().subtract(rayOrigin).dotProduct(rayDir) /
+            rayDir.dotProduct(rayDir));
         depthQueue->offer(candidate);
     }
 
@@ -94,8 +91,8 @@ public:
         IntersectionCandidate &out)
     {
         out = IntersectionCandidate();
-        out.getIntersection().point = point;
-        out.getIntersection().t = t;
+        out.getIntersection().setPoint(point);
+        out.getIntersection().setT(t);
         out.getAttributes().setHitSurface(operand->getDetailSurface(), operand->getDetailFamily());
         out.getAttributes().setMaterial(effectiveMaterial);
         out.getAttributes().pushDetailOwner(operand->getOperand());
@@ -197,20 +194,17 @@ public:
                 }
 
                 IntersectionCandidate candidate;
-                candidate.getIntersection().point =
-                    localOrigin.add(localDirection.multiply(depth));
+                candidate.getIntersection().setPoint(localOrigin.add(localDirection.multiply(depth)));
                 candidate.getAttributes().setHitSurface(operand->getDetailSurface(), operand->getDetailFamily());
                 candidate.getAttributes().setMaterial(effectiveMaterial);
                 candidate.getAttributes().pushDetailOwner(operand->getOperand());
                 candidate.getAttributes().setMaterialUsesObjectLocalPoint(true);
-                candidate.getIntersection().point =
-                    operand->getObjectToLocal().transformPoint(candidate.getIntersection().point);
+                candidate.getIntersection().setPoint(operand->getObjectToLocal().transformPoint(candidate.getIntersection().getPoint()));
                 const Vector3Dd rayOrigin = ray->getOrigin();
                 const Vector3Dd rayDir = ray->getDirection();
-                candidate.getIntersection().t =
-                    candidate.getIntersection().point
+                candidate.getIntersection().setT(candidate.getIntersection().getPoint()
                         .subtract(rayOrigin).dotProduct(rayDir) /
-                    rayDir.dotProduct(rayDir);
+                    rayDir.dotProduct(rayDir));
                 depthQueue->offer(candidate);
                 return true;
             }
@@ -318,11 +312,9 @@ public:
                 IntersectionCandidate &candidate = cursor.next();
                 candidate.getAttributes().pushDetailOwner(operand->getOperand());
                 candidate.getAttributes().setMaterialUsesObjectLocalPoint(true);
-                candidate.getIntersection().point =
-                    operand->getObjectToLocal().transformPoint(candidate.getIntersection().point);
-                candidate.getIntersection().t =
-                    candidate.getIntersection().point
-                        .subtract(rayOrigin).dotProduct(rayDir) / dirLenSq;
+                candidate.getIntersection().setPoint(operand->getObjectToLocal().transformPoint(candidate.getIntersection().getPoint()));
+                candidate.getIntersection().setT(candidate.getIntersection().getPoint()
+                        .subtract(rayOrigin).dotProduct(rayDir) / dirLenSq);
                 depthQueue->offer(candidate);
             }
 
@@ -344,13 +336,12 @@ public:
             }
 
             IntersectionCandidate candidate;
-            candidate.getIntersection().point =
-                ray->getOrigin().add(ray->getDirection().multiply(depth));
+            candidate.getIntersection().setPoint(ray->getOrigin().add(ray->getDirection().multiply(depth)));
             candidate.getAttributes().setHitSurface(operand->getDetailSurface(), operand->getDetailFamily());
             candidate.getAttributes().setMaterial(effectiveMaterial);
             candidate.getAttributes().pushDetailOwner(operand->getOperand());
             candidate.getAttributes().setMaterialUsesObjectLocalPoint(true);
-            candidate.getIntersection().t = depth;
+            candidate.getIntersection().setT(depth);
             depthQueue->offer(candidate);
             return true;
         }
@@ -377,9 +368,8 @@ public:
             IntersectionCandidate &candidate = cursor.next();
             candidate.getAttributes().pushDetailOwner(operand->getOperand());
             candidate.getAttributes().setMaterialUsesObjectLocalPoint(true);
-            candidate.getIntersection().t =
-                candidate.getIntersection().point
-                    .subtract(rayOrigin).dotProduct(rayDir) / dirLenSq;
+            candidate.getIntersection().setT(candidate.getIntersection().getPoint()
+                    .subtract(rayOrigin).dotProduct(rayDir) / dirLenSq);
             depthQueue->offer(candidate);
         }
 

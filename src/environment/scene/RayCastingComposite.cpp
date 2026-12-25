@@ -74,12 +74,10 @@ RayCastingComposite::doIntersectionForAllRayCrossings(
             localIntersection.getAttributes().getHitBody());
         localIntersection.getAttributes().setHitBody(this);
         if (getTransformation() != nullptr) {
-            localIntersection.getIntersection().point =
-                getTransformation()->transformPoint(localIntersection.getIntersection().point);
+            localIntersection.getIntersection().setPoint(getTransformation()->transformPoint(localIntersection.getIntersection().getPoint()));
         }
-        localIntersection.getIntersection().t =
-            localIntersection.getIntersection().point
-                .subtract(ray->getOrigin()).length();
+        localIntersection.getIntersection().setT(localIntersection.getIntersection().getPoint()
+                .subtract(ray->getOrigin()).length());
 
         intersectionFound = true;
 
@@ -91,7 +89,7 @@ RayCastingComposite::doIntersectionForAllRayCrossings(
             clippingShape = this->getClippingShapes().get(i);
             stats.incrementClippingRegionTests();
             if (clippingShape->doContainmentTest(
-                    localIntersection.getIntersection().point,
+                    localIntersection.getIntersection().getPoint(),
                     IntersectionTolerances::SMALL_TOLERANCE) == RayCastingContainment::OUTSIDE) {
                 intersectionFound = false;
                 break;

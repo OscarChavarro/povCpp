@@ -115,19 +115,17 @@ PovrayBody::doIntersectionForAllRayCrossings(
         localIntersection.getAttributes().setNoShadowFlag(this->getNoShadowFlag());
         localIntersection.getAttributes().setHitBody(this);
         if (geometryTransformation != nullptr) {
-            localIntersection.getIntersection().point =
-                geometryTransformation->transformPoint(
-                    localIntersection.getIntersection().point);
+            localIntersection.getIntersection().setPoint(geometryTransformation->transformPoint(
+                    localIntersection.getIntersection().getPoint()));
         }
         if (transformation != nullptr) {
-            localIntersection.getIntersection().point =
-                transformation->transformPoint(localIntersection.getIntersection().point);
+            localIntersection.getIntersection().setPoint(transformation->transformPoint(localIntersection.getIntersection().getPoint()));
         }
         // Clipping shapes live in this body's outer frame (they only ever
         // receive object-level transform deltas via propagateOwned*, never
         // ones internal to a CSG block), so containment is tested against
         // the point after `transformation`, not before.
-        const Vector3Dd clipTestPoint = localIntersection.getIntersection().point;
+        const Vector3Dd clipTestPoint = localIntersection.getIntersection().getPoint();
         // Re-express the (now world-space) crossing as a signed ray parameter
         // along the original ray, not a bare distance: length() would force
         // every crossing positive, so any crossing behind the ray origin -
@@ -137,10 +135,9 @@ PovrayBody::doIntersectionForAllRayCrossings(
         // t for any ray direction.
         {
             const Vector3Dd rayDir = ray->getDirection();
-            localIntersection.getIntersection().t =
-                localIntersection.getIntersection().point
+            localIntersection.getIntersection().setT(localIntersection.getIntersection().getPoint()
                     .subtract(ray->getOrigin()).dotProduct(rayDir) /
-                rayDir.dotProduct(rayDir);
+                rayDir.dotProduct(rayDir));
         }
         intersectionFound = true;
 
@@ -1013,10 +1010,10 @@ RaySolidQueryStatus PovrayBody::classifyCoreRay(const Ray& ray,
     if (triangleTraversal != nullptr) { result.clear(); return RaySolidQueryStatus::Unsupported; }
     const RaySolidQueryStatus status=SceneSolid::classifyRay(ray,query,result);
     if (status==RaySolidQueryStatus::Supported && surfaceState.isInverted()) {
-        for (long int i=0; i<result.insideSegments.size(); ++i)
-            result.insideSegments.get(i) = !result.insideSegments.get(i);
-        for (long int i=0; i<result.boundaries.size(); ++i)
-            result.boundaries.get(i).normalReversed = !result.boundaries.get(i).normalReversed;
+        for (long int i=0; i<result.getInsideSegments().size(); ++i)
+            result.getInsideSegments().get(i) = !result.getInsideSegments().get(i);
+        for (long int i=0; i<result.getBoundaries().size(); ++i)
+            result.getBoundaries().get(i).setNormalReversed(!result.getBoundaries().get(i).isNormalReversed());
     }
     return status;
 }
@@ -1062,13 +1059,13 @@ RayCrossingSupport PovrayBody::emitRayCrossings(const Ray& source,
     const_cast<PovrayBody*>(this)->doIntersectionForAllRayCrossings(&context.ray, queue);
     while (queue->size() > 0) {
         const IntersectionCandidate candidate = queue->poll();
-        const double t = candidate.getIntersection().t;
-        if (t < query.minT || t > query.maxT) continue;
+        const double t = candidate.getIntersection().getT();
+        if (t < query.getMinT() || t > query.getMaxT()) continue;
         RayCrossing event(t, candidate.getAttributes().getHitSurface(),
             RayCrossing::Kind::Unclassified);
-        event.surfaceIndex = candidate.getAttributes().getSurfaceIndex();
-        event.body = dynamic_cast<const SceneSolid*>(candidate.getAttributes().getHitBody());
-        event.material = candidate.getAttributes().getMaterial();
+        event.setSurfaceIndex(candidate.getAttributes().getSurfaceIndex());
+        event.setBody(dynamic_cast<const SceneSolid*>(candidate.getAttributes().getHitBody()));
+        event.setMaterial(candidate.getAttributes().getMaterial());
         sink.crossing(event);
     }
     context.pool.push(queue);
@@ -1093,12 +1090,12 @@ RayCrossingSupport PovrayBody::emitMeshCrossings(const Ray& source,
         const_cast<SurfaceIntersectionState&>(surfaceState), &context.ray, queue, nullptr, nullptr);
     while (queue->size() > 0) {
         const IntersectionCandidate candidate = queue->poll();
-        const double t = candidate.getIntersection().t;
-        if (t < query.minT || t > query.maxT) continue;
+        const double t = candidate.getIntersection().getT();
+        if (t < query.getMinT() || t > query.getMaxT()) continue;
         RayCrossing event(t, candidate.getAttributes().getHitSurface(),
             RayCrossing::Kind::Unclassified);
-        event.surfaceIndex = candidate.getAttributes().getSurfaceIndex();
-        event.material = candidate.getAttributes().getMaterial();
+        event.setSurfaceIndex(candidate.getAttributes().getSurfaceIndex());
+        event.setMaterial(candidate.getAttributes().getMaterial());
         buffer.crossing(event);
     }
     context.pool.push(queue);

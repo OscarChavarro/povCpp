@@ -28,7 +28,7 @@ CsgRaySegmentEvaluator::classificationPoint(
     if (crossings.size() > 0) {
         IntersectionCandidate firstCandidate = crossings.peek();
         return ray.getOrigin().add(
-            ray.getDirection().multiply(0.5 * firstCandidate.getIntersection().t));
+            ray.getDirection().multiply(0.5 * firstCandidate.getIntersection().getT()));
     }
     // A continuation ray starting exactly on this operand's surface
     // (math/trough.pov) needs a positive offset, not a negative tolerance, to
@@ -43,7 +43,7 @@ CsgRaySegmentEvaluator::segmentsFromCrossings(
     CsgSegmentClassification<IntersectionCandidate> segments(initialInside, crossings.size());
     while (crossings.size() > 0) {
         IntersectionCandidate candidate = crossings.poll();
-        segments.append(candidate.getIntersection().t, candidate);
+        segments.append(candidate.getIntersection().getT(), candidate);
     }
     return segments;
 }

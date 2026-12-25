@@ -38,9 +38,9 @@ BicubicPatchIntersector::emitCrossings(SubdividedBezierPatch &patch, RayWithTrac
         if (!ray->isShadowRayEnabled()) {
             scratch.incrementIntersectionCount();
         }
-        localElement.getIntersection().t = depths[i];
-        localElement.getIntersection().point = points[i];
-        localElement.getIntersection().normal = normals[i];
+        localElement.getIntersection().setT(depths[i]);
+        localElement.getIntersection().setPoint(points[i]);
+        localElement.getIntersection().setNormal(normals[i]);
         depthQueue->offer(localElement);
     }
     return 1;

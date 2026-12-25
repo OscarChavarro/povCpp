@@ -222,9 +222,9 @@ int ProjectedTriangleTraversal::emit(RayWithTracingState* ray,
         double depth;
         if (!intersectTriangle(ray, i, &depth)) continue;
         IntersectionCandidate candidate;
-        candidate.getIntersection().t = depth;
-        candidate.getIntersection().point = ray->getDirection().multiply(depth).add(ray->getOrigin());
-        candidate.getIntersection().normal = getTriangleNormal(i);
+        candidate.getIntersection().setT(depth);
+        candidate.getIntersection().setPoint(ray->getDirection().multiply(depth).add(ray->getOrigin()));
+        candidate.getIntersection().setNormal(getTriangleNormal(i));
         candidate.getAttributes().setSurfaceIndex(i);
         candidate.getAttributes().setHitSurface(geometry, SurfaceDetailFamily::Mesh);
         candidate.getAttributes().setMaterial(context.getMaterialOverride());

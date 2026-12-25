@@ -28,8 +28,8 @@ BlobIntersector::emitCrossings(BlobSolid &solid, RayWithTracingState *ray,
     IntersectionCandidate localElement;
     for (long int j = 0; j < distances.size(); j++) {
         const Vector3Dd intersectionPoint = d.multiply(distances.get(j)).add(p);
-        localElement.getIntersection().t = intersectionPoint.subtract(ray->getOrigin()).length();
-        localElement.getIntersection().point = intersectionPoint;
+        localElement.getIntersection().setT(intersectionPoint.subtract(ray->getOrigin()).length());
+        localElement.getIntersection().setPoint(intersectionPoint);
         localElement.getAttributes().setHitSurface(&solid, SurfaceDetailFamily::Blob);
         localElement.getAttributes().setMaterial(
             context != nullptr ? context->getMaterialOverride() : materialOverride);

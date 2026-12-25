@@ -46,9 +46,8 @@ PolynomialIntersector::emitCrossings(PolynomialSurface &surface, RayWithTracingS
         }
         const Vector3Dd intersectionPoint =
             direction.multiply(depths[i]).add(ray->getOrigin());
-        localElement.getIntersection().t =
-            intersectionPoint.subtract(ray->getOrigin()).length();
-        localElement.getIntersection().point = intersectionPoint;
+        localElement.getIntersection().setT(intersectionPoint.subtract(ray->getOrigin()).length());
+        localElement.getIntersection().setPoint(intersectionPoint);
         localElement.getAttributes().setHitSurface(&surface, SurfaceDetailFamily::Polynomial);
         if (context == nullptr) {
             localElement.getAttributes().setMaterial(materialOverride);

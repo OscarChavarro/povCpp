@@ -146,17 +146,15 @@ class CsgOperand : public PovrayBody {
             candidate.getAttributes().pushDetailOwner(this);
             candidate.getAttributes().setMaterialUsesObjectLocalPoint(true);
             if (transformation != nullptr) {
-                candidate.getIntersection().point =
-                    transformation->transformPoint(
-                        candidate.getIntersection().point);
+                candidate.getIntersection().setPoint(transformation->transformPoint(
+                        candidate.getIntersection().getPoint()));
             }
             // Signed ray parameter, not a bare distance: see the matching note
             // in PovrayBody::doIntersectionForAllRayCrossings. length() would
             // flip crossings behind the origin to the front and break CSG
             // membership for internal/refracted rays.
-            candidate.getIntersection().t =
-                candidate.getIntersection().point
-                    .subtract(rayOrigin).dotProduct(rayDir) / dirLenSq;
+            candidate.getIntersection().setT(candidate.getIntersection().getPoint()
+                    .subtract(rayOrigin).dotProduct(rayDir) / dirLenSq);
             depthQueue->offer(candidate);
         }
         localDepthQueue->clear();

@@ -69,7 +69,7 @@ ShadowRayTest::blocksLight(int primitive)
             return false;
         }
 
-        const double t = firstHit.getIntersection().t;
+        const double t = firstHit.getIntersection().getT();
         if (t > SHADOW_TOLERANCE &&
             t < lightSourceDepth - IntersectionTolerances::SMALL_TOLERANCE &&
             !firstHit.getAttributes().getNoShadowFlag()) {
@@ -82,7 +82,7 @@ ShadowRayTest::blocksLight(int primitive)
 
     while (depthQueue->size() > 0) {
         IntersectionCandidate localIntersection = depthQueue->poll();
-        const double t = localIntersection.getIntersection().t;
+        const double t = localIntersection.getIntersection().getT();
         if (t >= lightSourceDepth - IntersectionTolerances::SMALL_TOLERANCE ||
             t <= SHADOW_TOLERANCE) {
             continue;

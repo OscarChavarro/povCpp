@@ -50,7 +50,7 @@ inline bool
 java::PriorityQueue<IntersectionCandidate>::lessThan(
     const IntersectionCandidate& a, const IntersectionCandidate& b) const
 {
-    return a.getIntersection().t < b.getIntersection().t;
+    return a.getIntersection().getT() < b.getIntersection().getT();
 }
 
 #endif

@@ -14,10 +14,10 @@ RayCrossingSupport TestSlabGeometry::emitRayCrossings(const Ray& ray,
     double a = (-1.0 - x) / dx, b = (1.0 - x) / dx;
     if (a > b) { const double tmp = a; a = b; b = tmp; }
     RayCrossing crossing(a, this, RayCrossing::Kind::Unclassified);
-    crossing.normalReversed = reversed;
-    if (a >= query.minT && a <= query.maxT) sink.crossing(crossing);
-    crossing.t = b;
-    if (b >= query.minT && b <= query.maxT) sink.crossing(crossing);
+    crossing.setNormalReversed(reversed);
+    if (a >= query.getMinT() && a <= query.getMaxT()) sink.crossing(crossing);
+    crossing.setT(b);
+    if (b >= query.getMinT() && b <= query.getMaxT()) sink.crossing(crossing);
     return RayCrossingSupport::Supported;
 }
 
@@ -28,8 +28,8 @@ RayFirstHitStatus TestSlabGeometry::queryFirstHit(const Ray& ray,
     if (dx == 0) return RayFirstHitStatus::Miss;
     double a = (-1.0 - ray.getOrigin().x()) / dx, b = (1.0 - ray.getOrigin().x()) / dx;
     if (a > b) { const double tmp = a; a = b; b = tmp; }
-    if (a < query.minT) a = b;
-    if (a < query.minT || a > query.maxT) return RayFirstHitStatus::Miss;
+    if (a < query.getMinT()) a = b;
+    if (a < query.getMinT() || a > query.getMaxT()) return RayFirstHitStatus::Miss;
     if (hit != nullptr) hit->setHitDistance(a);
     if (boundary != nullptr) *boundary = RayBoundary(a, this);
     return RayFirstHitStatus::Hit;
@@ -45,7 +45,7 @@ void TestSlabGeometry::doExtraInformation(const Ray& ray, double t, RayHit* hit)
     hit->beginDetailEvaluation();
     if (hit->needsNormal()) {
         const double x = ray.getOrigin().x() + t * ray.getDirection().x();
-        hit->normal = Vector3Dd(x < 0 ? -1 : 1, 0, 0);
+        hit->setNormal(Vector3Dd(x < 0 ? -1 : 1, 0, 0));
         hit->markDetailAvailable(RayHit::DETAIL_NORMAL);
     }
 }

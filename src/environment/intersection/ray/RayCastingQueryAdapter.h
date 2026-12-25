@@ -34,7 +34,7 @@ public:
         double best = 1e-7 * (1.0 + std::abs(t));
         for (java::Iterator<IntersectionCandidate> iterator = queue->iterator(); iterator.hasNext();) {
             const IntersectionCandidate& candidate = iterator.next();
-            const double error = std::abs(candidate.getIntersection().t - t);
+            const double error = std::abs(candidate.getIntersection().getT() - t);
             if (error <= best) { best = error; result = candidate; found = true; }
         }
         pool.push(queue);
@@ -45,8 +45,8 @@ public:
         if (!out) return;
         out->setHitDistance(detail.hitDistance);
         if (out->shouldStoreRay()) out->setRay(source.withT(detail.hitDistance));
-        if (out->needsPoint()) out->point = detail.p;
-        if (out->needsNormal()) out->normal = detail.n;
+        if (out->needsPoint()) out->setPoint(detail.p);
+        if (out->needsNormal()) out->setNormal(detail.n);
         // UV/tangent generation remains in the POV material pipeline.
     }
 };

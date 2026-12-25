@@ -257,24 +257,21 @@ SingleCorePlaneCsgTrace::offerTransformedQuadricCoreCandidate(
     }
 
     IntersectionCandidate candidate;
-    candidate.getIntersection().point =
-        localOrigin.add(localDirection.multiply(depth));
+    candidate.getIntersection().setPoint(localOrigin.add(localDirection.multiply(depth)));
     candidate.getAttributes().setHitSurface(coreOperand->getDetailSurface(), coreOperand->getDetailFamily());
     candidate.getAttributes().setMaterial(effectiveMaterial);
     candidate.getAttributes().pushDetailOwner(coreOperand->getOperand());
     candidate.getAttributes().setMaterialUsesObjectLocalPoint(true);
-    candidate.getIntersection().point =
-        coreOperand->getObjectToLocal().transformPoint(candidate.getIntersection().point);
+    candidate.getIntersection().setPoint(coreOperand->getObjectToLocal().transformPoint(candidate.getIntersection().getPoint()));
     const Vector3Dd rayOrigin = ray->getOrigin();
     const Vector3Dd rayDir = ray->getDirection();
-    candidate.getIntersection().t =
-        candidate.getIntersection().point.subtract(rayOrigin).dotProduct(rayDir) /
-        rayDir.dotProduct(rayDir);
+    candidate.getIntersection().setT(candidate.getIntersection().getPoint().subtract(rayOrigin).dotProduct(rayDir) /
+        rayDir.dotProduct(rayDir));
 
     if (!candidateInsideCompiledSingleCorePlaneOperands(
             bakedCsg,
             bakedCsgs,
-            candidate.getIntersection().point,
+            candidate.getIntersection().getPoint(),
             coreIndex,
             coreIndex)) {
         return false;
@@ -375,13 +372,11 @@ SingleCorePlaneCsgTrace::emitNestedCandidateToParentOperand(
 {
     candidate.getAttributes().pushDetailOwner(parentOperand->getOperand());
     candidate.getAttributes().setMaterialUsesObjectLocalPoint(true);
-    candidate.getIntersection().point =
-        nestedToParent.transformPoint(candidate.getIntersection().point);
+    candidate.getIntersection().setPoint(nestedToParent.transformPoint(candidate.getIntersection().getPoint()));
     const Vector3Dd rayOrigin = parentRay->getOrigin();
     const Vector3Dd rayDir = parentRay->getDirection();
-    candidate.getIntersection().t =
-        candidate.getIntersection().point.subtract(rayOrigin).dotProduct(rayDir) /
-        rayDir.dotProduct(rayDir);
+    candidate.getIntersection().setT(candidate.getIntersection().getPoint().subtract(rayOrigin).dotProduct(rayDir) /
+        rayDir.dotProduct(rayDir));
     depthQueue->offer(candidate);
 }
 
@@ -399,18 +394,15 @@ SingleCorePlaneCsgTrace::makeTransformedQuadricCandidateInRaySpace(
         return false;
     }
     candidate = IntersectionCandidate();
-    candidate.getIntersection().point =
-        rayOrigin.add(rayDirection.multiply(depth));
+    candidate.getIntersection().setPoint(rayOrigin.add(rayDirection.multiply(depth)));
     candidate.getAttributes().setHitSurface(operand->getDetailSurface(), operand->getDetailFamily());
     candidate.getAttributes().setMaterial(effectiveMaterial);
     candidate.getAttributes().pushDetailOwner(operand->getOperand());
     candidate.getAttributes().setMaterialUsesObjectLocalPoint(true);
-    candidate.getIntersection().point =
-        operand->getObjectToLocal().transformPoint(candidate.getIntersection().point);
-    candidate.getIntersection().t =
-        candidate.getIntersection().point.subtract(statsRay->getOrigin())
+    candidate.getIntersection().setPoint(operand->getObjectToLocal().transformPoint(candidate.getIntersection().getPoint()));
+    candidate.getIntersection().setT(candidate.getIntersection().getPoint().subtract(statsRay->getOrigin())
             .dotProduct(statsRay->getDirection()) /
-        statsRay->getDirection().dotProduct(statsRay->getDirection());
+        statsRay->getDirection().dotProduct(statsRay->getDirection()));
     return true;
 }
 
@@ -427,9 +419,8 @@ SingleCorePlaneCsgTrace::makeDirectQuadricCandidateInRaySpace(
         return false;
     }
     candidate = IntersectionCandidate();
-    candidate.getIntersection().point =
-        rayOrigin.add(rayDirection.multiply(depth));
-    candidate.getIntersection().t = depth;
+    candidate.getIntersection().setPoint(rayOrigin.add(rayDirection.multiply(depth)));
+    candidate.getIntersection().setT(depth);
     candidate.getAttributes().setHitSurface(operand->getDetailSurface(), operand->getDetailFamily());
     candidate.getAttributes().setMaterial(effectiveMaterial);
     candidate.getAttributes().pushDetailOwner(operand->getOperand());
@@ -529,7 +520,7 @@ SingleCorePlaneCsgTrace::traceTransformedNestedSingleCorePlaneOperandAllCrossing
             if (madeDepth1 &&
                 candidateInsideDirectDescriptorOperands(
                     parentOperand, nestedCsg,
-                    candidate.getIntersection().point,
+                    candidate.getIntersection().getPoint(),
                     coreIndex)) {
                 emitNestedCandidateToParentOperand(
                     parentOperand, parentRay, parentOperand->getObjectToLocal(),
@@ -543,7 +534,7 @@ SingleCorePlaneCsgTrace::traceTransformedNestedSingleCorePlaneOperandAllCrossing
                 if (madeDepth2 &&
                     candidateInsideDirectDescriptorOperands(
                         parentOperand, nestedCsg,
-                        candidate.getIntersection().point,
+                        candidate.getIntersection().getPoint(),
                         coreIndex)) {
                     emitNestedCandidateToParentOperand(
                         parentOperand, parentRay, parentOperand->getObjectToLocal(),
@@ -564,7 +555,7 @@ SingleCorePlaneCsgTrace::traceTransformedNestedSingleCorePlaneOperandAllCrossing
                     cache, materialOverride, candidate) &&
                 candidateInsideDirectDescriptorOperands(
                     parentOperand, nestedCsg,
-                    candidate.getIntersection().point,
+                    candidate.getIntersection().getPoint(),
                     operandIndex)) {
                 emitNestedCandidateToParentOperand(
                     parentOperand, parentRay, parentOperand->getObjectToLocal(),
@@ -591,7 +582,7 @@ SingleCorePlaneCsgTrace::traceTransformedNestedSingleCorePlaneOperandAllCrossing
             if (madeDepth1 &&
                 candidateInsideCompiledNestedContainmentSequence(
                     parentOperand, nestedCsg, bakedCsgs,
-                    candidate.getIntersection().point, coreIndex)) {
+                    candidate.getIntersection().getPoint(), coreIndex)) {
                 emitNestedCandidateToParentOperand(
                     parentOperand, parentRay, parentOperand->getObjectToLocal(),
                     candidate, depthQueue);
@@ -604,7 +595,7 @@ SingleCorePlaneCsgTrace::traceTransformedNestedSingleCorePlaneOperandAllCrossing
                 if (madeDepth2 &&
                     candidateInsideCompiledNestedContainmentSequence(
                         parentOperand, nestedCsg, bakedCsgs,
-                        candidate.getIntersection().point, coreIndex)) {
+                        candidate.getIntersection().getPoint(), coreIndex)) {
                     emitNestedCandidateToParentOperand(
                         parentOperand, parentRay, parentOperand->getObjectToLocal(),
                         candidate, depthQueue);
@@ -624,7 +615,7 @@ SingleCorePlaneCsgTrace::traceTransformedNestedSingleCorePlaneOperandAllCrossing
                     cache, materialOverride, candidate) &&
                 candidateInsideCompiledNestedContainmentSequence(
                     parentOperand, nestedCsg, bakedCsgs,
-                    candidate.getIntersection().point, operandIndex)) {
+                    candidate.getIntersection().getPoint(), operandIndex)) {
                 emitNestedCandidateToParentOperand(
                     parentOperand, parentRay, parentOperand->getObjectToLocal(),
                     candidate, depthQueue);
@@ -682,7 +673,7 @@ SingleCorePlaneCsgTrace::traceSingleCorePlaneIntersection(
                 if (candidateInsideCompiledSingleCorePlaneOperands(
                         bakedCsg,
                         bakedCsgs,
-                        candidate.getIntersection().point,
+                        candidate.getIntersection().getPoint(),
                         coreIndex,
                         coreIndex)) {
                     depthQueue->offer(candidate);
@@ -716,7 +707,7 @@ SingleCorePlaneCsgTrace::traceSingleCorePlaneIntersection(
                     candidateInsideCompiledSingleCorePlaneOperands(
                         bakedCsg,
                         bakedCsgs,
-                        candidate.getIntersection().point,
+                        candidate.getIntersection().getPoint(),
                         operandIndex,
                         coreIndex)) {
                     depthQueue->offer(candidate);
@@ -751,7 +742,7 @@ SingleCorePlaneCsgTrace::traceSingleCorePlaneIntersection(
                 if (CsgContainmentTest::candidateInsideOperandsCoreFirst(
                         bakedCsg,
                         bakedCsgs,
-                        candidate.getIntersection().point,
+                        candidate.getIntersection().getPoint(),
                         coreIndex,
                         coreIndex)) {
                     depthQueue->offer(candidate);
@@ -772,7 +763,7 @@ SingleCorePlaneCsgTrace::traceSingleCorePlaneIntersection(
                 CsgContainmentTest::candidateInsideOperandsCoreFirst(
                     bakedCsg,
                     bakedCsgs,
-                    candidate.getIntersection().point,
+                    candidate.getIntersection().getPoint(),
                     i,
                     coreIndex)) {
                 depthQueue->offer(candidate);
@@ -798,7 +789,7 @@ SingleCorePlaneCsgTrace::traceSingleCorePlaneIntersection(
             if (CsgContainmentTest::candidateInsideAllOtherOperands(
                     bakedCsg,
                     bakedCsgs,
-                    candidate.getIntersection().point,
+                    candidate.getIntersection().getPoint(),
                     i)) {
                 depthQueue->offer(candidate);
                 anyIntersectionFound = true;
@@ -820,14 +811,14 @@ SingleCorePlaneCsgTrace::offerCompiledSingleCorePlaneFirstHitCandidate(
     double &bestT,
     IntersectionCandidate &out)
 {
-    const double t = candidate.getIntersection().t;
+    const double t = candidate.getIntersection().getT();
     if (t <= IntersectionTolerances::SMALL_TOLERANCE || t >= bestT) {
         return false;
     }
     if (!candidateInsideCompiledSingleCorePlaneOperands(
             bakedCsg,
             bakedCsgs,
-            candidate.getIntersection().point,
+            candidate.getIntersection().getPoint(),
             skipIndex,
             coreIndex)) {
         return false;
@@ -851,19 +842,16 @@ SingleCorePlaneCsgTrace::makeTransformedQuadricCandidate(
         return false;
     }
     candidate = IntersectionCandidate();
-    candidate.getIntersection().point =
-        localOrigin.add(localDirection.multiply(depth));
+    candidate.getIntersection().setPoint(localOrigin.add(localDirection.multiply(depth)));
     candidate.getAttributes().setHitSurface(operand->getDetailSurface(), operand->getDetailFamily());
     candidate.getAttributes().setMaterial(effectiveMaterial);
     candidate.getAttributes().pushDetailOwner(operand->getOperand());
     candidate.getAttributes().setMaterialUsesObjectLocalPoint(true);
-    candidate.getIntersection().point =
-        operand->getObjectToLocal().transformPoint(candidate.getIntersection().point);
+    candidate.getIntersection().setPoint(operand->getObjectToLocal().transformPoint(candidate.getIntersection().getPoint()));
     const Vector3Dd rayOrigin = ray->getOrigin();
     const Vector3Dd rayDir = ray->getDirection();
-    candidate.getIntersection().t =
-        candidate.getIntersection().point.subtract(rayOrigin).dotProduct(rayDir) /
-        rayDir.dotProduct(rayDir);
+    candidate.getIntersection().setT(candidate.getIntersection().getPoint().subtract(rayOrigin).dotProduct(rayDir) /
+        rayDir.dotProduct(rayDir));
     return true;
 }
 

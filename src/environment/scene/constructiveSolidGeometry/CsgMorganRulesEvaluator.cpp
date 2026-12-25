@@ -51,7 +51,7 @@ CsgMorganRulesEvaluator::intersectionCrossings(
         // queue is cleared right after, so no defensive per-crossing copy.
         for (IntersectionCandidateCursor cursor(*localDepthQueue); cursor.hasNext();) {
             IntersectionCandidate &candidate = cursor.next();
-            const Vector3Dd &point = candidate.getIntersection().point;
+            const Vector3Dd &point = candidate.getIntersection().getPoint();
             auto inside = [&operands, &point](long int j) {
                 return CsgMorganRulesEvaluator::insideOperand(point, operands.get(j));
             };

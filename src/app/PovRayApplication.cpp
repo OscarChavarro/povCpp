@@ -70,12 +70,12 @@ PovRayApplication::printStatistics(
     logIntersectionRow("  Bounds        ", geometryStats->getBoundingRegionTests(), geometryStats->getBoundingRegionTestsSucceeded());
     logIntersectionRow("  Clips         ", geometryStats->getClippingRegionTests(), geometryStats->getClippingRegionTestsSucceeded());
 
-    if (stats.getSolidTextureStatistics()->callsToNoise) {
-        snprintf(buffer, sizeof(buffer), "  Calls to Noise:    %10ld", stats.getSolidTextureStatistics()->callsToNoise);
+    if (stats.getSolidTextureStatistics()->getCallsToNoise()) {
+        snprintf(buffer, sizeof(buffer), "  Calls to Noise:    %10ld", stats.getSolidTextureStatistics()->getCallsToNoise());
         printProgress(buffer);
     }
-    if (stats.getSolidTextureStatistics()->callsToDNoise) {
-        snprintf(buffer, sizeof(buffer), "  Calls to DNoise:  %10ld", stats.getSolidTextureStatistics()->callsToDNoise);
+    if (stats.getSolidTextureStatistics()->getCallsToDNoise()) {
+        snprintf(buffer, sizeof(buffer), "  Calls to DNoise:  %10ld", stats.getSolidTextureStatistics()->getCallsToDNoise());
         printProgress(buffer);
     }
     if (rays->getShadowRays()) {

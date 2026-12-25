@@ -69,9 +69,9 @@ RayCastingHit::fromCandidate(const IntersectionCandidate &candidate, int require
     const Intersection &intersection = candidate.getIntersection();
     const IntersectionAttributes &attributes = candidate.getAttributes();
 
-    hit.p = intersection.point;
-    hit.n = intersection.normal;
-    hit.hitDistance = intersection.t;
+    hit.p = intersection.getPoint();
+    hit.n = intersection.getNormal();
+    hit.hitDistance = intersection.getT();
     hit.requiredDetailMask = requiredDetailMask;
 
     hit.hitSurface = attributes.getHitSurface();

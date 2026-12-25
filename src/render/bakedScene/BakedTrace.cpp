@@ -17,14 +17,13 @@ BakedTrace::finalizeSimpleBodyCandidate(
     IntersectionCandidate &candidate)
 {
     if (baked->getHasGeometryTransform()) {
-        candidate.getIntersection().point =
-            baked->getGeometryToObject().transformPoint(candidate.getIntersection().point);
+        candidate.getIntersection().setPoint(baked->getGeometryToObject().transformPoint(candidate.getIntersection().getPoint()));
     }
 
     // Clipping shapes live in the object's outer frame (they only ever receive
     // object/composite-level transform deltas, never ones internal to a CSG
     // block), so containment must be tested after the object transform.
-    Vector3Dd clipTestPoint = candidate.getIntersection().point;
+    Vector3Dd clipTestPoint = candidate.getIntersection().getPoint();
     if (baked->getHasObjectTransform()) {
         clipTestPoint = baked->getObjectToWorld().transformPoint(clipTestPoint);
     }
@@ -46,14 +45,12 @@ BakedTrace::finalizeSimpleBodyCandidate(
     candidate.getAttributes().setNoShadowFlag(baked->getNoShadowFlag());
     candidate.getAttributes().setHitBody(baked->getObject());
     if (baked->getHasObjectTransform()) {
-        candidate.getIntersection().point =
-            baked->getObjectToWorld().transformPoint(candidate.getIntersection().point);
+        candidate.getIntersection().setPoint(baked->getObjectToWorld().transformPoint(candidate.getIntersection().getPoint()));
     }
 
     const Vector3Dd rayDir = ray->getDirection();
-    candidate.getIntersection().t =
-        candidate.getIntersection().point.subtract(ray->getOrigin()).dotProduct(rayDir) /
-        rayDir.dotProduct(rayDir);
+    candidate.getIntersection().setT(candidate.getIntersection().getPoint().subtract(ray->getOrigin()).dotProduct(rayDir) /
+        rayDir.dotProduct(rayDir));
     return true;
 }
 
@@ -357,8 +354,7 @@ BakedTrace::traceCompositeAllCrossingsInCompositeSpace(
             candidate.getAttributes().getHitBody());
         candidate.getAttributes().setHitBody(composite->getObject());
         if (composite->getHasObjectTransform()) {
-            candidate.getIntersection().point =
-                composite->getObjectToWorld().transformPoint(candidate.getIntersection().point);
+            candidate.getIntersection().setPoint(composite->getObjectToWorld().transformPoint(candidate.getIntersection().getPoint()));
         }
 
         // The composite's own clipping shapes live in its outer frame, so
@@ -368,7 +364,7 @@ BakedTrace::traceCompositeAllCrossingsInCompositeSpace(
             if (BakedTrace::containmentTest(
                     scene,
                     composite->getClippingObjectIndices().get(i),
-                    candidate.getIntersection().point,
+                    candidate.getIntersection().getPoint(),
                     IntersectionTolerances::SMALL_TOLERANCE) == RayCastingContainment::OUTSIDE) {
                 intersectionFound = false;
                 break;
@@ -378,8 +374,7 @@ BakedTrace::traceCompositeAllCrossingsInCompositeSpace(
             continue;
         }
 
-        candidate.getIntersection().t =
-            candidate.getIntersection().point.subtract(ray->getOrigin()).length();
+        candidate.getIntersection().setT(candidate.getIntersection().getPoint().subtract(ray->getOrigin()).length());
         depthQueue->offer(candidate);
         accepted = true;
     }

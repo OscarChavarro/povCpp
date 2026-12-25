@@ -4,8 +4,8 @@ BoxInvertedCrossingSink::BoxInvertedCrossingSink(RayCrossingSink& target) : dest
 void BoxInvertedCrossingSink::crossing(const RayCrossing& event)
 {
     RayCrossing reversed(event);
-    reversed.normalReversed = !reversed.normalReversed;
-    if (reversed.kind == RayCrossing::Kind::Entering) reversed.kind = RayCrossing::Kind::Leaving;
-    else if (reversed.kind == RayCrossing::Kind::Leaving) reversed.kind = RayCrossing::Kind::Entering;
+    reversed.setNormalReversed(!reversed.isNormalReversed());
+    if (reversed.getKind() == RayCrossing::Kind::Entering) reversed.setKind(RayCrossing::Kind::Leaving);
+    else if (reversed.getKind() == RayCrossing::Kind::Leaving) reversed.setKind(RayCrossing::Kind::Entering);
     destination.crossing(reversed);
 }

@@ -59,10 +59,10 @@ PlaneIntersector::emitCrossings(PlanarHalfSpace &halfSpace, const SurfaceInterse
             // Construct the candidate only on a real hit: the default ctor
             // zeroes ~168 bytes, wasted on the ~36% of plane tests that miss.
             IntersectionCandidate localElement;
-            localElement.getIntersection().t = depth;
+            localElement.getIntersection().setT(depth);
             intersectionPoint = ray->getDirection().multiply(depth);
             intersectionPoint = intersectionPoint.add(ray->getOrigin());
-            localElement.getIntersection().point = intersectionPoint;
+            localElement.getIntersection().setPoint(intersectionPoint);
             localElement.getAttributes().setHitSurface(&halfSpace, SurfaceDetailFamily::Plane);
             localElement.getAttributes().setMaterial(materialOverride);
             if (context != nullptr) {
@@ -87,9 +87,8 @@ PlaneIntersector::firstHit(PlanarHalfSpace &halfSpace, const SurfaceIntersection
         return false;
     }
 
-    out.getIntersection().t = depth;
-    out.getIntersection().point =
-        ray->getDirection().multiply(depth).add(ray->getOrigin());
+    out.getIntersection().setT(depth);
+    out.getIntersection().setPoint(ray->getDirection().multiply(depth).add(ray->getOrigin()));
     out.getAttributes().setHitSurface(&halfSpace, SurfaceDetailFamily::Plane);
     out.getAttributes().setMaterial(materialOverride);
     return true;

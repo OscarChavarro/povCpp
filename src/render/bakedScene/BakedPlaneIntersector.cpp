@@ -89,20 +89,17 @@ BakedPlaneIntersector::tracePlaneOperandCandidate(
         }
 
         candidate = IntersectionCandidate();
-        candidate.getIntersection().point =
-            localOrigin.add(localDirection.multiply(depth));
+        candidate.getIntersection().setPoint(localOrigin.add(localDirection.multiply(depth)));
         candidate.getAttributes().setHitSurface(operand->getDetailSurface(), operand->getDetailFamily());
         candidate.getAttributes().setMaterial(effectiveMaterial);
         candidate.getAttributes().pushDetailOwner(operand->getOperand());
         candidate.getAttributes().setMaterialUsesObjectLocalPoint(true);
-        candidate.getIntersection().point =
-            operand->getObjectToLocal().transformPoint(candidate.getIntersection().point);
+        candidate.getIntersection().setPoint(operand->getObjectToLocal().transformPoint(candidate.getIntersection().getPoint()));
         const Vector3Dd rayOrigin = ray->getOrigin();
         const Vector3Dd rayDir = ray->getDirection();
-        candidate.getIntersection().t =
-            candidate.getIntersection().point
+        candidate.getIntersection().setT(candidate.getIntersection().getPoint()
                 .subtract(rayOrigin).dotProduct(rayDir) /
-            rayDir.dotProduct(rayDir);
+            rayDir.dotProduct(rayDir));
         return true;
     }
 
@@ -119,13 +116,12 @@ BakedPlaneIntersector::tracePlaneOperandCandidate(
     }
 
     candidate = IntersectionCandidate();
-    candidate.getIntersection().point =
-        ray->getOrigin().add(ray->getDirection().multiply(depth));
+    candidate.getIntersection().setPoint(ray->getOrigin().add(ray->getDirection().multiply(depth)));
     candidate.getAttributes().setHitSurface(operand->getDetailSurface(), operand->getDetailFamily());
     candidate.getAttributes().setMaterial(effectiveMaterial);
     candidate.getAttributes().pushDetailOwner(operand->getOperand());
     candidate.getAttributes().setMaterialUsesObjectLocalPoint(true);
-    candidate.getIntersection().t = depth;
+    candidate.getIntersection().setT(depth);
     return true;
 }
 
@@ -166,18 +162,15 @@ BakedPlaneIntersector::tracePlaneOperandCandidateInRaySpace(
     }
 
     candidate = IntersectionCandidate();
-    candidate.getIntersection().point =
-        localOrigin.add(localDirection.multiply(depth));
+    candidate.getIntersection().setPoint(localOrigin.add(localDirection.multiply(depth)));
     candidate.getAttributes().setHitSurface(operand->getDetailSurface(), operand->getDetailFamily());
     candidate.getAttributes().setMaterial(effectiveMaterial);
     candidate.getAttributes().pushDetailOwner(operand->getOperand());
     candidate.getAttributes().setMaterialUsesObjectLocalPoint(true);
     if (operand->getHasTransform()) {
-        candidate.getIntersection().point =
-            operand->getObjectToLocal().transformPoint(candidate.getIntersection().point);
+        candidate.getIntersection().setPoint(operand->getObjectToLocal().transformPoint(candidate.getIntersection().getPoint()));
     }
-    candidate.getIntersection().t =
-        candidate.getIntersection().point.subtract(rayOrigin).dotProduct(rayDirection) /
-        rayDirection.dotProduct(rayDirection);
+    candidate.getIntersection().setT(candidate.getIntersection().getPoint().subtract(rayOrigin).dotProduct(rayDirection) /
+        rayDirection.dotProduct(rayDirection));
     return true;
 }

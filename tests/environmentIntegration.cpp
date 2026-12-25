@@ -282,18 +282,18 @@ int main() {
         require(CsgRayLeafQuery::query(placedRoot,mixedRay,mixedRayRange,mixedRayLeaves)
             ==RaySolidQueryStatus::Supported && mixedRayLeaves.size()==2,
             "mixed composition failed to collect typed ray leaves");
-        require(mixedRayLeaves.get(0)->getClassification().boundaries.size()==2 &&
-            mixedRayLeaves.get(1)->getClassification().boundaries.size()==2 &&
-            mixedRayLeaves.get(0)->getClassification().boundaries.get(0).t==12 &&
-            mixedRayLeaves.get(0)->getClassification().boundaries.get(1).t==20 &&
-            mixedRayLeaves.get(1)->getClassification().boundaries.get(0).t==8 &&
-            mixedRayLeaves.get(1)->getClassification().boundaries.get(1).t==12,
+        require(mixedRayLeaves.get(0)->getClassification().getBoundaries().size()==2 &&
+            mixedRayLeaves.get(1)->getClassification().getBoundaries().size()==2 &&
+            mixedRayLeaves.get(0)->getClassification().getBoundaries().get(0).getT()==12 &&
+            mixedRayLeaves.get(0)->getClassification().getBoundaries().get(1).getT()==20 &&
+            mixedRayLeaves.get(1)->getClassification().getBoundaries().get(0).getT()==8 &&
+            mixedRayLeaves.get(1)->getClassification().getBoundaries().get(1).getT()==12,
             "mixed composition lost a placed or coincident crossing");
         CsgRayEventBatch mixedEvents;
         require(CsgRayEventQuery::group(mixedRayLeaves,mixedEvents)==RaySolidQueryStatus::Supported &&
             mixedEvents.size()==3 && mixedEvents.get(0)->getT()==8 && mixedEvents.get(1)->getT()==12 &&
             mixedEvents.get(2)->getT()==20 && mixedEvents.get(1)->size()==2 &&
-            mixedEvents.get(1)->get(0)->leafIndex==0 && mixedEvents.get(1)->get(1)->leafIndex==1,
+            mixedEvents.get(1)->get(0)->getLeafIndex()==0 && mixedEvents.get(1)->get(1)->getLeafIndex()==1,
             "mixed composition lost coincident POV and VITRAL ray events");
         certifiedSphere.invert();
         require(!povIdentity.isSameSolid(nativeIdentity),"inverted POV body was incorrectly equated to a non-inverted sphere");
@@ -309,8 +309,8 @@ int main() {
             "common composition lost the inverted POV operand orientation");
         require(CsgRayLeafQuery::query(placedRoot,mixedRay,mixedRayRange,mixedRayLeaves)
             ==RaySolidQueryStatus::Supported && mixedRayLeaves.size()==2 &&
-            mixedRayLeaves.get(0)->getClassification().insideSegments.get(0) &&
-            mixedRayLeaves.get(0)->getClassification().boundaries.get(0).normalReversed,
+            mixedRayLeaves.get(0)->getClassification().getInsideSegments().get(0) &&
+            mixedRayLeaves.get(0)->getClassification().getBoundaries().get(0).isNormalReversed(),
             "inverted POV leaf lost typed ray membership or normal orientation");
         certifiedSphere.getClippingShapes().add(nullptr);
         GeometryBounds clippedBounds;
@@ -366,7 +366,7 @@ int main() {
         require(geometry->doIntersectionFirstHit(Ray(Vector3Dd(-3,0,0), Vector3Dd(1,0,0)), &hit),
             "shared Geometry query missed sphere");
         require(std::abs(hit.getHitDistance()-2.0) < 1e-10, "wrong sphere distance");
-        require(std::abs(hit.normal.x()+1.0) < 1e-10, "wrong sphere normal");
+        require(std::abs(hit.getNormal().x()+1.0) < 1e-10, "wrong sphere normal");
         Vector3Dd translation(5,0,0);
         body->translate(&translation);
         java::ArrayList<PovrayBody*> bodies;
@@ -458,22 +458,22 @@ int main() {
             const Ray xRay=Ray::fromAffine(Vector3Dd(-5,0,0),Vector3Dd(1,0,0));
             RaySolidClassification clippedRay;
             require(clippedSphere.classifyRay(xRay,RayCrossingQuery(0,10),clippedRay)==RaySolidQueryStatus::Supported &&
-                clippedRay.boundaries.size()==2 && clippedRay.boundaries.get(0).t==4 && clippedRay.boundaries.get(1).t==6 &&
-                !clippedRay.insideSegments.get(0) && clippedRay.insideSegments.get(1) && !clippedRay.insideSegments.get(2) &&
-                clippedRay.boundaries.get(0).geometry!=nullptr,
+                clippedRay.getBoundaries().size()==2 && clippedRay.getBoundaries().get(0).getT()==4 && clippedRay.getBoundaries().get(1).getT()==6 &&
+                !clippedRay.getInsideSegments().get(0) && clippedRay.getInsideSegments().get(1) && !clippedRay.getInsideSegments().get(2) &&
+                clippedRay.getBoundaries().get(0).getGeometry()!=nullptr,
                 "clipped POV ray classification is not the intersection with its clip region");
             RaySolidClassification hollowRay;
             require(hollowSphere.classifyRay(xRay,RayCrossingQuery(0,10),hollowRay)==RaySolidQueryStatus::Supported &&
-                hollowRay.boundaries.size()==4 && hollowRay.boundaries.get(0).t==3 && hollowRay.boundaries.get(1).t==4 &&
-                hollowRay.boundaries.get(2).t==6 && hollowRay.boundaries.get(3).t==7 && hollowRay.insideSegments.get(1) &&
-                !hollowRay.insideSegments.get(2) && hollowRay.insideSegments.get(3),
+                hollowRay.getBoundaries().size()==4 && hollowRay.getBoundaries().get(0).getT()==3 && hollowRay.getBoundaries().get(1).getT()==4 &&
+                hollowRay.getBoundaries().get(2).getT()==6 && hollowRay.getBoundaries().get(3).getT()==7 && hollowRay.getInsideSegments().get(1) &&
+                !hollowRay.getInsideSegments().get(2) && hollowRay.getInsideSegments().get(3),
                 "inverted POV clip region was not subtracted along the ray");
             RaySolidClassification boundedRay, tightRay;
             require(boundedSphere.classifyRay(xRay,RayCrossingQuery(0,10),boundedRay)==RaySolidQueryStatus::Supported &&
-                boundedRay.boundaries.size()==2 && boundedRay.boundaries.get(0).t==4 && boundedRay.boundaries.get(1).t==6,
+                boundedRay.getBoundaries().size()==2 && boundedRay.getBoundaries().get(0).getT()==4 && boundedRay.getBoundaries().get(1).getT()==6,
                 "verified bounded_by changed the POV ray classification");
             require(tightBound.classifyRay(xRay,RayCrossingQuery(0,10),tightRay)==RaySolidQueryStatus::Unsupported &&
-                tightRay.boundaries.size()==0 && tightRay.insideSegments.size()==0,
+                tightRay.getBoundaries().size()==0 && tightRay.getInsideSegments().size()==0,
                 "an unverified bounded_by hint was given a typed ray classification");
             // Stage F-5: arbitrary affine edits move owned regions with the object.
             const Matrix4x4d moved=Matrix4x4d().translation(5,0,0).multiply(
@@ -522,8 +522,8 @@ int main() {
             RaySolidClassification polyRay;
             require(polyBody.classifyRay(Ray::fromAffine(Vector3Dd(-1,0,0),Vector3Dd(1,0,0)),
                 RayCrossingQuery(0,10),polyRay)==RaySolidQueryStatus::Supported &&
-                polyRay.boundaries.size()==2 && std::fabs(polyRay.boundaries.get(0).t-2)<1e-9 &&
-                std::fabs(polyRay.boundaries.get(1).t-4)<1e-9,
+                polyRay.getBoundaries().size()==2 && std::fabs(polyRay.getBoundaries().get(0).getT()-2)<1e-9 &&
+                std::fabs(polyRay.getBoundaries().get(1).getT()-4)<1e-9,
                 "POV polynomial ray classification differs from its VITRAL solid");
             polyBody.invert();
             require(polyBody.classifyPointCertified(Vector3Dd(2,0,0),0.1)==GeometryContainment::Outside,
@@ -559,8 +559,8 @@ int main() {
             RaySolidClassification fieldRay;
             require(fieldBody.classifyRay(Ray::fromAffine(Vector3Dd(1,5,1),Vector3Dd(0,-1,0)),
                 RayCrossingQuery(0,10),fieldRay)==RaySolidQueryStatus::Supported &&
-                fieldRay.boundaries.size()==2 && std::fabs(fieldRay.boundaries.get(0).t-5)<1e-9 &&
-                std::fabs(fieldRay.boundaries.get(1).t-6)<1e-9,
+                fieldRay.getBoundaries().size()==2 && std::fabs(fieldRay.getBoundaries().get(0).getT()-5)<1e-9 &&
+                std::fabs(fieldRay.getBoundaries().get(1).getT()-6)<1e-9,
                 "POV height field ray classification differs from its VITRAL solid");
         }
     } catch (...) { return 1; }

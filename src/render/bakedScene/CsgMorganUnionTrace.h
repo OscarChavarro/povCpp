@@ -126,7 +126,7 @@ public:
                 if (CsgContainmentTest::candidateInsideAllOtherOperands(
                         bakedCsg,
                         bakedCsgs,
-                        candidate.getIntersection().point,
+                        candidate.getIntersection().getPoint(),
                         i)) {
                     depthQueue->offer(candidate);
                     anyIntersectionFound = true;

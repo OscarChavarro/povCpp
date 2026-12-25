@@ -124,7 +124,7 @@ SurfaceDetailResolver::resolve(const RayWithTracingState &ray, double t, RayCast
             !(detail.getAvailableDetailMask() & RayHit::DETAIL_NORMAL)) {
             throw java::UnsupportedOperationException("Geometry did not provide a normal");
         }
-        hit->n = detail.normal;
+        hit->n = detail.getNormal();
         return;
     }
     }

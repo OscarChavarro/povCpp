@@ -28,9 +28,8 @@ HeightFieldIntersector::emitCrossings(HeightFieldSolid &solid, RayWithTracingSta
         localElement.getAttributes().setMaterialUsesObjectLocalPoint(
             context->getMaterialUsesObjectLocalPoint());
     }
-    localElement.getIntersection().t = depth;
-    localElement.getIntersection().point =
-        ray->getDirection().multiply(depth).add(ray->getOrigin());
+    localElement.getIntersection().setT(depth);
+    localElement.getIntersection().setPoint(ray->getDirection().multiply(depth).add(ray->getOrigin()));
     localElement.getAttributes().setHitSurface(&solid, SurfaceDetailFamily::HeightField);
     depthQueue->offer(localElement);
     stats.incrementRayHtFieldTestsSucceeded();

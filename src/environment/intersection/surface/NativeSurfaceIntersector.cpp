@@ -32,12 +32,12 @@ NativeSurfaceIntersector::emitSphereCrossings(Sphere &sphere, RayWithTracingStat
     candidate.getAttributes().setMaterial(context.getMaterialOverride());
     candidate.getAttributes().pushDetailOwner(context.getDetailOwner());
     candidate.getAttributes().setMaterialUsesObjectLocalPoint(context.getMaterialUsesObjectLocalPoint());
-    candidate.getIntersection().t = depth1;
-    candidate.getIntersection().point = ray->getDirection().multiply(depth1).add(ray->getOrigin());
+    candidate.getIntersection().setT(depth1);
+    candidate.getIntersection().setPoint(ray->getDirection().multiply(depth1).add(ray->getOrigin()));
     queue->offer(candidate);
     if (depth2 != depth1) {
-        candidate.getIntersection().t = depth2;
-        candidate.getIntersection().point = ray->getDirection().multiply(depth2).add(ray->getOrigin());
+        candidate.getIntersection().setT(depth2);
+        candidate.getIntersection().setPoint(ray->getDirection().multiply(depth2).add(ray->getOrigin()));
         queue->offer(candidate);
     }
     return 1;
@@ -50,8 +50,8 @@ NativeSurfaceIntersector::sphereFirstHit(Sphere &sphere, RayWithTracingState *ra
     double depth1, depth2;
     if (!intersectSphere(sphere, ray, &depth1, &depth2)) return false;
     const double depth = depth1 < depth2 ? depth1 : depth2;
-    out.getIntersection().t = depth;
-    out.getIntersection().point = ray->getDirection().multiply(depth).add(ray->getOrigin());
+    out.getIntersection().setT(depth);
+    out.getIntersection().setPoint(ray->getDirection().multiply(depth).add(ray->getOrigin()));
     out.getAttributes().setHitSurface(&sphere, SurfaceDetailFamily::Sphere);
     out.getAttributes().setSurfaceIndex(-1);
     out.getAttributes().setMaterial(material);
@@ -99,14 +99,14 @@ NativeSurfaceIntersector::genericFirstHit(Geometry &geometry, RayWithTracingStat
         throw java::UnsupportedOperationException("Geometry does not support first hit");
     if (status != RayFirstHitStatus::Hit || !hit.hasHitDistance())
         throw java::IllegalStateException("Geometry first-hit query failed");
-    if (boundary.geometry != &geometry || boundary.normalReversed || boundary.getInstanceCount() != 0 ||
-        boundary.surfaceIndex < -1 || boundary.surfaceIndex > java::Integer::MAX_VALUE)
+    if (boundary.getGeometry() != &geometry || boundary.isNormalReversed() || boundary.getInstanceCount() != 0 ||
+        boundary.getSurfaceIndex() < -1 || boundary.getSurfaceIndex() > java::Integer::MAX_VALUE)
         throw java::UnsupportedOperationException("First-hit provenance is not representable");
     const double depth = hit.getHitDistance();
-    out.getIntersection().t = depth;
-    out.getIntersection().point = ray->getDirection().multiply(depth).add(ray->getOrigin());
+    out.getIntersection().setT(depth);
+    out.getIntersection().setPoint(ray->getDirection().multiply(depth).add(ray->getOrigin()));
     out.getAttributes().setHitSurface(&geometry, SurfaceDetailFamily::Generic);
-    out.getAttributes().setSurfaceIndex((int)boundary.surfaceIndex);
+    out.getAttributes().setSurfaceIndex((int)boundary.getSurfaceIndex());
     out.getAttributes().setMaterial(material);
     return true;
 }

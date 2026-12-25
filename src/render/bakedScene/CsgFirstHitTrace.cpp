@@ -111,14 +111,14 @@ CsgFirstHitTrace::traceFirstHitByIntersectionMembership(
 
         for (IntersectionCandidateCursor cursor(*localDepthQueue); cursor.hasNext();) {
             IntersectionCandidate &candidate = cursor.next();
-            const double t = candidate.getIntersection().t;
+            const double t = candidate.getIntersection().getT();
             if (t <= IntersectionTolerances::SMALL_TOLERANCE || t >= bestT) {
                 continue;
             }
             if (!CsgContainmentTest::candidateInsideAllOtherOperands(
                     bakedCsg,
                     bakedCsgs,
-                    candidate.getIntersection().point,
+                    candidate.getIntersection().getPoint(),
                     i)) {
                 continue;
             }

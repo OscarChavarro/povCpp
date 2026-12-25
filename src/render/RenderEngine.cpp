@@ -435,8 +435,8 @@ RenderEngine::trace(RenderWorker &localWorker, RayWithTracingState *localRay, Co
         if (localRay->needsNormal()) {
             RayCastingHit winningHit;
             winningHit.requiredDetailMask = localRay->getRequiredDetailMask();
-            winningHit.p = localIntersection.getIntersection().point;
-            winningHit.n = localIntersection.getIntersection().normal;
+            winningHit.p = localIntersection.getIntersection().getPoint();
+            winningHit.n = localIntersection.getIntersection().getNormal();
             PostRayHitElement *hitBody = localIntersection.getAttributes().getHitBody();
             winningHit.hitSurface = localIntersection.getAttributes().getHitSurface();
             winningHit.hitSurfaceFamily = localIntersection.getAttributes().getHitSurfaceFamily();
@@ -448,12 +448,12 @@ RenderEngine::trace(RenderWorker &localWorker, RayWithTracingState *localRay, Co
             }
             if (hitBody != nullptr) {
                 hitBody->doExtraInformation(
-                    *localRay, localIntersection.getIntersection().t, &winningHit);
+                    *localRay, localIntersection.getIntersection().getT(), &winningHit);
             } else {
                 SurfaceDetailResolver::resolve(
-                    *localRay, localIntersection.getIntersection().t, &winningHit);
+                    *localRay, localIntersection.getIntersection().getT(), &winningHit);
             }
-            localIntersection.getIntersection().normal = winningHit.n;
+            localIntersection.getIntersection().setNormal(winningHit.n);
         }
 
         // localWorker's own TextureUtils (the shared engine instance in

@@ -74,20 +74,20 @@ QuadricIntersector::emitCrossings(QuadricSurface &surface, const SurfaceIntersec
             // miss (drum cylinders), so deferring the ~168-byte zeroing past the
             // test removes it from the dominant miss path.
             IntersectionCandidate localElement;
-            localElement.getIntersection().t = depth1;
+            localElement.getIntersection().setT(depth1);
             intersectionPoint = ray->getDirection().multiply(depth1);
             intersectionPoint = intersectionPoint.add(ray->getOrigin());
-            localElement.getIntersection().point = intersectionPoint;
+            localElement.getIntersection().setPoint(intersectionPoint);
             localElement.getAttributes().setHitSurface(&surface, SurfaceDetailFamily::Quadric);
             localElement.getAttributes().setMaterial(materialOverride);
             depthQueue->offer(localElement);
             intersectionFound = true;
 
             if (depth2 != depth1) {
-                localElement.getIntersection().t = depth2;
+                localElement.getIntersection().setT(depth2);
                 intersectionPoint = ray->getDirection().multiply(depth2);
                 intersectionPoint = intersectionPoint.add(ray->getOrigin());
-                localElement.getIntersection().point = intersectionPoint;
+                localElement.getIntersection().setPoint(intersectionPoint);
                 localElement.getAttributes().setHitSurface(&surface, SurfaceDetailFamily::Quadric);
                 localElement.getAttributes().setMaterial(materialOverride);
                 depthQueue->offer(localElement);
@@ -108,15 +108,13 @@ QuadricIntersector::emitCrossings(QuadricSurface &surface, const SurfaceIntersec
     localElement.getAttributes().setMaterialUsesObjectLocalPoint(
         context->getMaterialUsesObjectLocalPoint());
 
-    localElement.getIntersection().t = depth1;
-    localElement.getIntersection().point =
-        ray->getDirection().multiply(depth1).add(ray->getOrigin());
+    localElement.getIntersection().setT(depth1);
+    localElement.getIntersection().setPoint(ray->getDirection().multiply(depth1).add(ray->getOrigin()));
     depthQueue->offer(localElement);
 
     if (depth2 != depth1) {
-        localElement.getIntersection().t = depth2;
-        localElement.getIntersection().point =
-            ray->getDirection().multiply(depth2).add(ray->getOrigin());
+        localElement.getIntersection().setT(depth2);
+        localElement.getIntersection().setPoint(ray->getDirection().multiply(depth2).add(ray->getOrigin()));
         depthQueue->offer(localElement);
     }
 
@@ -134,9 +132,8 @@ QuadricIntersector::firstHit(QuadricSurface &surface, const SurfaceIntersectionS
     }
 
     const double nearestDepth = depth1 < depth2 ? depth1 : depth2;
-    out.getIntersection().t = nearestDepth;
-    out.getIntersection().point =
-        ray->getDirection().multiply(nearestDepth).add(ray->getOrigin());
+    out.getIntersection().setT(nearestDepth);
+    out.getIntersection().setPoint(ray->getDirection().multiply(nearestDepth).add(ray->getOrigin()));
     out.getAttributes().setHitSurface(&surface, SurfaceDetailFamily::Quadric);
     out.getAttributes().setMaterial(materialOverride);
     return true;

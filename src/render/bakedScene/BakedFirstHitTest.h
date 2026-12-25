@@ -46,12 +46,12 @@ class BakedFirstHitTest final {
             nearestT = t;
         } else {
             if (!BakedTrace::traceFirstHit(bakedScene, objectIndex, ray, candidate, cache) ||
-                (found && !(candidate.getIntersection().t < nearestT))) {
+                (found && !(candidate.getIntersection().getT() < nearestT))) {
                 return false;
             }
             directObject = -1;
             nearest = candidate;
-            nearestT = nearest.getIntersection().t;
+            nearestT = nearest.getIntersection().getT();
         }
         found = true;
         *hitT = nearestT;

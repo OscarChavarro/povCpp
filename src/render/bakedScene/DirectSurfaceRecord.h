@@ -293,8 +293,8 @@ DirectSurfaceRecord::makeCandidate(const TraceableObject &object, const Vector3D
     IntersectionCandidate &out)
 {
     out = IntersectionCandidate();
-    out.getIntersection().t = t;
-    out.getIntersection().point = point;
+    out.getIntersection().setT(t);
+    out.getIntersection().setPoint(point);
     out.getAttributes().setHitSurface(object.getDetailSurface(), object.getDetailFamily());
     out.getAttributes().setMaterial(object.getGeometryMaterial());
     out.getAttributes().setObjectTexture(object.getObjectTexture());
