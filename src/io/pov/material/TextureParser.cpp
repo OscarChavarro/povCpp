@@ -567,10 +567,7 @@ TextureParser::parseTexture(PovRayMaterial *baseTexture, ParserContext &ctx)
                                                 "of range.\n", ctx);
                                         }
 
-                                        image->getIndexedData()->getColorTable()[reg].a =
-                                            (unsigned short)(255.0 *
-                                                             PrimitiveParser::
-                                                                 parseFloat(ctx));
+                                        image->getIndexedData()->getColorTable()[reg].setA((unsigned short)(255.0 * PrimitiveParser::parseFloat(ctx)));
                                         alphaInnerExitFlag = true;
                                         break;
 
@@ -580,7 +577,7 @@ TextureParser::parseTexture(PovRayMaterial *baseTexture, ParserContext &ctx)
                                         for (reg = 0;
                                             reg < image->getIndexedData()->getColorMapSize();
                                             reg++) {
-                                            image->getIndexedData()->getColorTable()[reg].a = (unsigned short)(alpha * 255.0);
+                                            image->getIndexedData()->getColorTable()[reg].setA((unsigned short)(alpha * 255.0));
                                         }
                                         alphaInnerExitFlag = true;
                                     }

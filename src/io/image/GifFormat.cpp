@@ -123,10 +123,10 @@ GifFormat::readGifImage(IndexedColorImageHDRUncompressed *image, const char *fil
     }
 
     for (i = 0; i < gif.getColorMapSize(); i++) {
-        gif.getGifColorMap()[i].r = (unsigned char)getByte(&gif);
-        gif.getGifColorMap()[i].g = (unsigned char)getByte(&gif);
-        gif.getGifColorMap()[i].b = (unsigned char)getByte(&gif);
-        gif.getGifColorMap()[i].a = 0;
+        gif.getGifColorMap()[i].setR((unsigned char)getByte(&gif));
+        gif.getGifColorMap()[i].setG((unsigned char)getByte(&gif));
+        gif.getGifColorMap()[i].setB((unsigned char)getByte(&gif));
+        gif.getGifColorMap()[i].setA(0);
     }
 
     finished = false;

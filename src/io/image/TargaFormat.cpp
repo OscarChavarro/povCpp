@@ -187,16 +187,16 @@ TargaFormat::readRow(RGBAImageHDRUncompressed *image, int row)
             return (x == 0) ? 0 : -1;
         }
         RGBAPixelHDR pixel;
-        pixel.b = (unsigned short)raw;
+        pixel.setB((unsigned short)raw);
 
         raw = inputStream->read();
         if (raw == -1) return -1;
-        pixel.g = (unsigned short)raw;
+        pixel.setG((unsigned short)raw);
 
         raw = inputStream->read();
         if (raw == -1) return -1;
-        pixel.r = (unsigned short)raw;
-        pixel.a = 0;
+        pixel.setR((unsigned short)raw);
+        pixel.setA(0);
         image->setPixel(x, row, pixel);
     }
     return 1;

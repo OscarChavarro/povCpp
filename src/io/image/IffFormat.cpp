@@ -150,15 +150,15 @@ IffFormat::readIffImage(RGBAImageHDRUncompressed *directOut, const char *filenam
             }
 
             for (i = 0; i < colorMapSize; i++) {
-                iffColorMap[i].r = IffFormat::readByte(is);
-                iffColorMap[i].g = IffFormat::readByte(is);
-                iffColorMap[i].b = IffFormat::readByte(is);
-                iffColorMap[i].a = 0;
+                iffColorMap[i].setR(IffFormat::readByte(is));
+                iffColorMap[i].setG(IffFormat::readByte(is));
+                iffColorMap[i].setB(IffFormat::readByte(is));
+                iffColorMap[i].setA(0);
             }
 
-            previousRed = iffColorMap[0].r;
-            previousGreen = iffColorMap[0].g;
-            previousBlue = iffColorMap[0].b;
+            previousRed = iffColorMap[0].getR();
+            previousGreen = iffColorMap[0].getG();
+            previousBlue = iffColorMap[0].getB();
             for (i = colorMapSize * 3; (long)i < chunkHeader.getSize(); i++) {
                 IffFormat::readByte(is);
             }
@@ -292,45 +292,47 @@ IffFormat::readIffImage(RGBAImageHDRUncompressed *directOut, const char *filenam
                         }
 
                         RGBAPixelHDR pixel;
-                        pixel.a = 0;
+                        pixel.setA(0);
 
                         if (viewmodes & HAM) {
                             switch (creg >> 4) {
                             case 0:
-                                pixel.r = (unsigned short)iffColorMap[creg].r;
-                                pixel.g = (unsigned short)iffColorMap[creg].g;
-                                pixel.b = (unsigned short)iffColorMap[creg].b;
-                                previousRed   = pixel.r;
-                                previousGreen = pixel.g;
-                                previousBlue  = pixel.b;
+                                pixel.setR((unsigned short)iffColorMap[creg].getR());
+                                pixel.setG((unsigned short)iffColorMap[creg].getG());
+                                pixel.setB((unsigned short)iffColorMap[creg].getB());
+                                previousRed   = pixel.getR();
+                                previousGreen = pixel.getG();
+                                previousBlue  = pixel.getB();
                                 break;
                             case 1:
-                                pixel.r = (unsigned short)previousRed;
-                                pixel.g = (unsigned short)previousGreen;
-                                pixel.b = (unsigned short)(((creg & 0xf) << 4) + (creg & 0xf));
-                                previousBlue = pixel.b;
+                                pixel.setR((unsigned short)previousRed);
+                                pixel.setG((unsigned short)previousGreen);
+                                pixel.setB((unsigned short)(((creg & 0xf) << 4) + (creg & 0xf)));
+                                previousBlue = pixel.getB();
                                 break;
                             case 2:
-                                pixel.r = (unsigned short)(((creg & 0xf) << 4) + (creg & 0xf));
-                                pixel.g = (unsigned short)previousGreen;
-                                pixel.b = (unsigned short)previousBlue;
-                                previousRed = pixel.r;
+                                pixel.setR((unsigned short)(((creg & 0xf) << 4) + (creg & 0xf)));
+                                pixel.setG((unsigned short)previousGreen);
+                                pixel.setB((unsigned short)previousBlue);
+                                previousRed = pixel.getR();
                                 break;
                             case 3:
-                                pixel.r = (unsigned short)previousRed;
-                                pixel.g = (unsigned short)(((creg & 0xf) << 4) + (creg & 0xf));
-                                pixel.b = (unsigned short)previousBlue;
-                                previousGreen = pixel.g;
+                                pixel.setR((unsigned short)previousRed);
+                                pixel.setG((unsigned short)(((creg & 0xf) << 4) + (creg & 0xf)));
+                                pixel.setB((unsigned short)previousBlue);
+                                previousGreen = pixel.getG();
                                 break;
                             default:
-                                pixel.r = pixel.g = pixel.b = 0;
+                                pixel.setR(0);
+                                pixel.setG(0);
+                                pixel.setB(0);
                                 break;
                             }
                         } else {
                             // 24-plane direct-color
-                            pixel.r = (unsigned short)((creg >> 16) & 0xFF);
-                            pixel.g = (unsigned short)((creg >> 8) & 0xFF);
-                            pixel.b = (unsigned short)(creg & 0xFF);
+                            pixel.setR((unsigned short)((creg >> 16) & 0xFF));
+                            pixel.setG((unsigned short)((creg >> 8) & 0xFF));
+                            pixel.setB((unsigned short)(creg & 0xFF));
                         }
                         directOut->setPixel(j, i, pixel);
 

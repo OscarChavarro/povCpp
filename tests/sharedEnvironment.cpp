@@ -645,8 +645,8 @@ int main() {
         RGBPixel a,b;
         serial.getPixelRgb(x,y,&a);
         parallel.getPixelRgb(x,y,&b);
-        if (a.r!=b.r || a.g!=b.g || a.b!=b.b) return 2;
-        if (a.r!=corner.r || a.g!=corner.g || a.b!=corner.b) ++differentFromCorner;
+        if (a.getR()!=b.getR() || a.getG()!=b.getG() || a.getB()!=b.getB()) return 2;
+        if (a.getR()!=corner.getR() || a.getG()!=corner.getG() || a.getB()!=corner.getB()) ++differentFromCorner;
     }
     delete snapshot;
     scene.clearOwnedElements();

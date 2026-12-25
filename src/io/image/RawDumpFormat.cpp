@@ -218,10 +218,10 @@ RawDumpFormat::readRow(RGBAImageHDRUncompressed *image, int *lineNumber)
 
     for (int i = 0; i < width; i++) {
         RGBAPixelHDR pixel;
-        pixel.r = rBuf[i];
-        pixel.g = gBuf[i];
-        pixel.b = bBuf[i];
-        pixel.a = 0;
+        pixel.setR(rBuf[i]);
+        pixel.setG(gBuf[i]);
+        pixel.setB(bBuf[i]);
+        pixel.setA(0);
         image->setPixel(i, *lineNumber, pixel);
     }
 

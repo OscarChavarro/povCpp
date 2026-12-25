@@ -271,7 +271,7 @@ HeightFieldParser::findHfMinMax(HeightFieldSolid *solid,
             if ((x > 1) && (x < maxX - 1) && (z > 1) && (z < maxZ - 1)) {
                 RGBAPixelHDR pixel;
                 image->getPixel(x, maxZ - z - 1, &pixel);
-                height = imageHeight(solid, (double)pixel.r + (double)pixel.g / 256.0);
+                height = imageHeight(solid, (double)pixel.getR() + (double)pixel.getG() / 256.0);
             }
             solid->setHeight(x, z, height);
         }
