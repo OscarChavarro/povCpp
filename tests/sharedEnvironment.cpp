@@ -43,6 +43,13 @@
 #include "TestSlabGeometry.h"
 #include "TestCrossingCollector.h"
 
+/// A geometry that does not tell its bounds, as the ones that do not override `getBounds`
+class TorusWithoutBounds : public Torus {
+  public:
+    TorusWithoutBounds() : Torus(2, 1) {}
+    void getBounds(GeometryBounds &result) const override { result.setUnsupported(); }
+};
+
 int main() {
     java::ArrayList<PovrayBody*> bindingRegions;
     PovrayBody slab(new TestSlabGeometry(), nullptr, nullptr, nullptr, false, bindingRegions, bindingRegions);
@@ -215,7 +222,7 @@ int main() {
         nullptr, nullptr, nullptr, false, noRegions, noRegions));
     composite.getWorldBounds(boxLocalBounds);
     if (boxLocalBounds.getKind() != GeometryBounds::Kind::Unbounded) return 103;
-    composite.getSimpleBodies().add(new PovrayBody(new Torus(2,1),
+    composite.getSimpleBodies().add(new PovrayBody(new TorusWithoutBounds(),
         nullptr, nullptr, nullptr, false, noRegions, noRegions));
     composite.getWorldBounds(boxLocalBounds);
     if (boxLocalBounds.getKind() != GeometryBounds::Kind::Unsupported) return 104;

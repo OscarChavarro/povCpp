@@ -1,7 +1,5 @@
 #include <cstdio>
-#include <cstdlib>
 
-#include "java/io/File.h"
 #include "java/util/ArrayList.txx"
 
 #include "vsdk/toolkit/common/color/ColorRgba.h"
@@ -29,13 +27,13 @@ DeviceRaytracer::create()
 }
 
 VulkanPovrayRaytracer::VulkanPovrayRaytracer() :
-    doublePrecision(false), width(0), height(0), firstLine(0), lastLine(0)
+    width(0), height(0), firstLine(0), lastLine(0)
 {
 }
 
 VulkanPovrayRaytracer::~VulkanPovrayRaytracer()
 {
-    if (session.isInitialized()) {
+    if (device.isOpen()) {
         pipeline.destroy();
         sceneBuffers.destroy();
         textureBuffers.destroy();
@@ -43,74 +41,39 @@ VulkanPovrayRaytracer::~VulkanPovrayRaytracer()
     }
 }
 
+void
+VulkanPovrayRaytracer::reportProblem() const
+{
+    const java::String text = java::String("--vulkan: ") + device.getProblem() + "\n";
+    report(Logger::ERROR, text.c_str());
+}
+
 bool
 VulkanPovrayRaytracer::open(bool isDoublePrecision)
 {
-    doublePrecision = isDoublePrecision;
-    if (!session.init(false)) {
-        report(Logger::ERROR, "--vulkan: there is no usable Vulkan 1.4 device\n");
+    if (!device.open(isDoublePrecision, false, POVRAY_VULKAN_SHADERS, "povCpp")) {
+        reportProblem();
         return false;
     }
-    session.getSpirvReader().addSearchPath(POVRAY_VULKAN_SHADERS);
+    VulkanSession &session = device.getSession();
     sceneBuffers.init(session.getAllocator());
     textureBuffers.init(session.getAllocator());
     outputBuffer.init(session.getAllocator());
     return true;
 }
 
-java::String
-VulkanPovrayRaytracer::getCachePath(uint32_t geometryTypes, uint32_t pigmentTypes, uint32_t bumpTypes) const
-{
-    const char *cache = getenv("XDG_CACHE_HOME");
-    const char *home = getenv("HOME");
-    java::String directory;
-    if (cache != nullptr && cache[0] == '/') {
-        directory = java::String(cache) + "/povCpp";
-    } else if (home != nullptr && home[0] == '/') {
-        directory = java::String(home) + "/.cache/povCpp";
-    } else {
-        return java::String();
-    }
-    const java::File file(directory);
-    if (!file.isDirectory() && !file.mkdirs()) {
-        return java::String();
-    }
-    // With a display the driver of NVIDIA compiles with other settings, and
-    // rejects what it compiled without it
-    const char *display = getenv("DISPLAY");
-    char name[96];
-    snprintf(name, sizeof(name), "/vulkan-%x-%x-%x%s%s.bin", geometryTypes, pigmentTypes, bumpTypes,
-        doublePrecision ? "-double" : "", display != nullptr && display[0] != '\0' ? "-display" : "");
-    return directory + name;
-}
-
 bool
 VulkanPovrayRaytracer::createPipeline(uint32_t geometryTypes, uint32_t pigmentTypes, uint32_t bumpTypes)
 {
-    const uint32_t bindingCount = VulkanSceneBuffers::BINDING_COUNT + VulkanTableBuffers::BINDING_COUNT + 1;
-    pipeline.reset();
-    for (uint32_t i = 0; i < bindingCount; i++) {
-        pipeline.getBindings().addBinding(
-            i, VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, 1, VK_SHADER_STAGE_COMPUTE_BIT);
-    }
-    pipeline.addSpecializationConstant(0, geometryTypes);
-    // The solids of POV are not the ones of `csgBody.glsl`
-    pipeline.addSpecializationConstant(1, 0);
-    pipeline.addSpecializationConstant(2, pigmentTypes);
-    pipeline.addSpecializationConstant(3, bumpTypes);
-    // The compiler of the driver may take longer than the image
-    const java::String cachePath = getCachePath(geometryTypes, pigmentTypes, bumpTypes);
-    if (cachePath.length() > 0) {
-        session.loadPipelineCache(cachePath);
-    }
-    if (!pipeline.create(session.getDevice(), session.getPipelineCache(), session.getSpirvReader(),
-            doublePrecision ? "povray.comp.double.spv" : "povray.comp.spv", PUSH_CONSTANT_SIZE)) {
-        return false;
-    }
-    if (cachePath.length() > 0) {
-        session.savePipelineCache(cachePath);
-    }
-    return true;
+    java::ArrayList<uint32_t> constants;
+    constants.add(geometryTypes);
+    // The solids of POV are not the ones of `geometry/body.glsl`
+    constants.add(0);
+    constants.add(pigmentTypes);
+    constants.add(bumpTypes);
+    return device.createPipeline(pipeline, "povray.comp",
+        VulkanSceneBuffers::BINDING_COUNT + VulkanTableBuffers::BINDING_COUNT + 1, 0, PUSH_CONSTANT_SIZE,
+        constants);
 }
 
 bool
@@ -141,18 +104,19 @@ VulkanPovrayRaytracer::setScene(const Scene &scene, const PovRayRendererConfigur
     const double preparationTime = watch.getElapsedRealTime();
 
     watch.start();
+    VulkanSession &session = device.getSession();
     const VulkanSolidTextureTables &tables = materials.getTables();
     VkCommandBuffer cmd = session.getCommandPool().createCommandBuffer();
-    sceneBuffers.upload(cmd, geometry.getTables(), doublePrecision);
+    sceneBuffers.upload(cmd, geometry.getTables(), device.isDoublePrecision());
     textureBuffers.upload(
-        cmd, tables.getNumbers(), tables.getIntegers(), tables.getTexels(), doublePrecision);
+        cmd, tables.getNumbers(), tables.getIntegers(), tables.getTexels(), device.isDoublePrecision());
     session.submitAndWait(cmd);
     const double uploadTime = watch.getElapsedRealTime();
 
     watch.start();
     if (!createPipeline(geometry.getTables().getGeometryTypes(), materials.getPigmentTypes(),
             configuration.withBumpMapping() ? materials.getBumpTypes() : 0)) {
-        report(Logger::ERROR, "--vulkan: the device does not accept the shader\n");
+        reportProblem();
         return false;
     }
     char text[256];
@@ -196,7 +160,7 @@ VulkanPovrayRaytracer::render(RenderOutput *output)
         boundBuffers.add(textureBuffers.getDescriptor(i));
     }
     boundBuffers.add(outputBuffer.getDescriptor());
-    VulkanRowSubmitter::computeRows(session, *this, firstLine, lastLine);
+    VulkanRowSubmitter::computeRows(device.getSession(), *this, firstLine, lastLine);
     char text[128];
     snprintf(text, sizeof(text), "Vulkan: %d lines traced in %.3f s", lastLine - firstLine,
         watch.getElapsedRealTime());

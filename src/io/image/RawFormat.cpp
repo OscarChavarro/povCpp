@@ -7,6 +7,7 @@ This module contains the code to read and write the RAW file format.
 #include <cstring>
 
 #include "java/lang/Math.h"
+#include "java/io/FileNotFoundException.h"
 #include "java/io/FileOutputStream.h"
 #include "io/image/RawFormat.h"
 
@@ -82,13 +83,12 @@ RawFormat::openRawInputStream(const char *base, const char *ext)
     char fileName[256];
     std::strcpy(fileName, base);
     std::strcat(fileName, ext);
-    java::FileInputStream * const s = new java::FileInputStream(fileName);
-    java::File probe(fileName);
-    if (!probe.canRead()) {
-        delete s;
+    try {
+        return new java::FileInputStream(fileName);
+    }
+    catch (const java::FileNotFoundException &) {
         return nullptr;
     }
-    return s;
 }
 
 java::OutputStream *
@@ -100,7 +100,12 @@ RawFormat::openRawOutputStream(const char *base, const char *ext, bool append)
     if (append) {
         return new AppendableFileOutputStream(fileName);
     }
-    return new java::FileOutputStream(fileName);
+    try {
+        return new java::FileOutputStream(fileName);
+    }
+    catch (const java::FileNotFoundException &) {
+        return nullptr;
+    }
 }
 
 int
@@ -128,6 +133,9 @@ RawFormat::open(char *name, int *w, int *h, int bufferSize, int openMode, int /*
         redOut   = RawFormat::openRawOutputStream(name, RED_RAW_FILE_EXTENSION, false);
         greenOut = RawFormat::openRawOutputStream(name, GREEN_RAW_FILE_EXTENSION, false);
         blueOut  = RawFormat::openRawOutputStream(name, BLUE_RAW_FILE_EXTENSION, false);
+        if (!redOut || !greenOut || !blueOut) {
+            return 0;
+        }
         width  = *w;
         height = *h;
         break;

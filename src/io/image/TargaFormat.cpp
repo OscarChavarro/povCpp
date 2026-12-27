@@ -1,5 +1,6 @@
 
 #include "java/lang/Math.h"
+#include "java/io/FileNotFoundException.h"
 #include "java/io/FileOutputStream.h"
 #include "vsdk/toolkit/common/logging/Logger.h"
 #include "io/image/TargaFormat.h"
@@ -84,7 +85,13 @@ TargaFormat::open(char *name, int *w, int *h, int bufferSize, int openMode, int 
             if (located == nullptr) {
                 return 0;
             }
-            inputStream = new java::FileInputStream(located->getPath().c_str());
+            try {
+                inputStream = new java::FileInputStream(located->getPath().c_str());
+            }
+            catch (const java::FileNotFoundException &) {
+                delete located;
+                return 0;
+            }
             delete located;
         }
         for (int i = 0; i < 12; i++) {
@@ -115,8 +122,10 @@ TargaFormat::open(char *name, int *w, int *h, int bufferSize, int openMode, int 
         break;
 
     case WRITE_MODE:
-        outputStream = new java::FileOutputStream(name);
-        if (!outputStream) {
+        try {
+            outputStream = new java::FileOutputStream(name);
+        }
+        catch (const java::FileNotFoundException &) {
             return 0;
         }
         for (int i = 0; i < 10; i++) {

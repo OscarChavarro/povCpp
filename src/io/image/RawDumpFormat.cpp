@@ -16,6 +16,7 @@ The format is as follows:
 
 
 #include "java/lang/Math.h"
+#include "java/io/FileNotFoundException.h"
 #include "java/io/FileOutputStream.h"
 #include "vsdk/toolkit/common/logging/Logger.h"
 #include "vsdk/toolkit/io/FilePersistenceElement.h"
@@ -101,7 +102,13 @@ RawDumpFormat::open(char *name, int *w, int *h, int bufferSize, int openMode, in
             if (located == nullptr) {
                 return 0;
             }
-            inputStream = new java::FileInputStream(located->getPath().c_str());
+            try {
+                inputStream = new java::FileInputStream(located->getPath().c_str());
+            }
+            catch (const java::FileNotFoundException &) {
+                delete located;
+                return 0;
+            }
             delete located;
         }
         *w = FilePersistenceElement::readSignedShortLE(*inputStream);
@@ -111,7 +118,12 @@ RawDumpFormat::open(char *name, int *w, int *h, int bufferSize, int openMode, in
         break;
 
     case WRITE_MODE:
-        outputStream = new java::FileOutputStream(name);
+        try {
+            outputStream = new java::FileOutputStream(name);
+        }
+        catch (const java::FileNotFoundException &) {
+            return 0;
+        }
         FilePersistenceElement::writeSignedShortLE(*outputStream, *w);
         FilePersistenceElement::writeSignedShortLE(*outputStream, *h);
         width = *w;

@@ -1,112 +1,113 @@
-# Limits of testVulkan.py: scene, % of the pixels with a visible difference, RMSE.
+# Limits of testVulkan.py, in the format of VITRAL's scripts/imageSimilarity.py:
+# scene, % of the pixels that differ in more than 8 of 255 levels, RMSE.
 # The usual ones are 0.1 % and an RMSE of 0.02; the others are the measured
 # values with a margin of a tenth, and their reason.
 
-level1/bumpmap       0.100 0.0200
-level1/alphafun      0.181 0.0200  # surfaces at the same place: the CPU shows its rounding noise
-level1/ballbox1      0.100 0.0200
-level1/basicvue      0.100 0.0200
-level1/blob          0.100 0.0200
-level1/box           0.100 0.0200
-level1/cantelop      0.566 0.0200  # surfaces at the same place: the CPU shows its rounding noise
-level1/checker2      0.100 0.0200
-level1/cliptst2      0.100 0.0200
-level1/colors        0.100 0.0200
-level1/dish          0.100 0.0200
-level1/dodec2        0.100 0.0200
-level1/fogtst        0.100 0.0200
-level1/glasdish      0.100 0.0200
-level1/glass         0.100 0.0200
-level1/imagetst      0.100 0.0200
-level1/intee1        0.100 0.0200
-level1/laser         0.100 0.0200
-level1/mapper        0.100 0.0200
-level1/mappr2        0.100 0.0200
-level1/matmap        0.100 0.0200
-level1/pvinterp      0.100 0.0200
-level1/shapes2       0.100 0.0200
-level1/shapes        0.100 0.0200
-level1/spotlite      0.100 0.0200
-level1/stone1        0.100 0.0200
-level1/stone2        0.100 0.0200
-level1/stone3        0.203 0.0200  # the random dither of the textures
-level1/stone4        0.100 0.0200
-level1/sunset1       0.100 0.0200
-level1/sunset        0.100 0.0200
-level1/texture1      0.100 0.0200
-level1/texture2      0.100 0.0200
-level1/texture3      0.100 0.0200
-level1/window        0.100 0.0200
-level2/arches        0.100 0.0200
-level2/cluster       0.100 0.0200
-level2/crystal       0.100 0.0200
-level2/eight         6.458 0.0200  # the random dither of the textures
-level2/esp01         0.100 0.0200
-level2/hfclip        0.100 0.0200
-level2/illum1        0.100 0.0200
-level2/illum2        0.100 0.0200
-level2/iortest       2.718 0.0346  # surfaces at the same place: the CPU shows its rounding noise
-level2/lpops1        0.100 0.0200
-level2/lpops2        0.100 0.0200
-level2/magglass      0.100 0.0200
-level2/mtmand        0.100 0.0200
-level2/pacman        0.100 0.0200
-level2/pawns         5.413 0.0540  # surfaces at the same place: the CPU shows its rounding noise
-level2/planet        3.300 0.0200  # the random dither of the textures
-level2/poolball      6.054 0.0200  # the random dither of the textures
-level2/romo          0.100 0.0200
-level2/room          7.466 0.0200  # the random dither of the textures
-level2/skyvase       0.100 0.0200
-level2/smoke         0.100 0.0200
-level2/spline        0.100 0.0200
-level2/stonewal      9.343 0.0200  # the random dither of the textures
-level2/sunsethf      0.100 0.0200
-level2/tetra         0.140 0.0200  # the random dither of the textures
-level2/waterbow      0.100 0.0200
-level2/wtorus        0.100 0.0200
-level3/car           0.100 0.0200
-level3/chess         2.011 0.0200  # the random dither of the textures
-level3/desk         10.026 0.0200  # the random dither of the textures
-level3/dfwood        0.100 0.0200
-level3/drums         0.113 0.0200  # rounding of float: a loose spot at the edge of a drum
-level3/fish13        0.100 0.0200
-level3/fishbowl      0.100 0.0200
-level3/ionic5       15.035 0.0254  # the random dither of the textures; surfaces at the same place: the CPU shows its rounding noise
-level3/kscope        0.516 0.0200  # the random dither of the textures
-level3/lamp          0.100 0.0200
-level3/ntreal        0.768 0.0200  # the random dither of the textures
-level3/oak2          0.100 0.0200
-level3/palace        0.100 0.0200
-level3/pencil        0.100 0.0200
-level3/piece1        0.100 0.0200
-level3/piece2        0.128 0.0200  # rounding of float at the edges
-level3/piece3        0.100 0.0200
-level3/pool         13.828 0.0354  # the random dither of the textures; surfaces at the same place: the CPU shows its rounding noise
-level3/roman         3.119 0.0200  # the random dither of the textures
-level3/snack         7.797 0.0293  # the random dither of the textures; surfaces at the same place: the CPU shows its rounding noise
-level3/snail         0.100 0.0200
-level3/takeoff       0.161 0.0200  # surfaces at the same place: the CPU shows its rounding noise
-level3/teapot        0.100 0.0200
-level3/tomb          1.126 0.0200  # the random dither of the textures
-level3/wealth        1.825 0.0200  # rounding of float in a texture of high frequency
-level3/wg5          35.582 0.0402  # the random dither of the textures
-math/bezier0         0.100 0.0200
-math/bezier          0.100 0.0200
-math/bicube          0.100 0.0200
-math/folium          0.100 0.0200
-math/grafbic         0.100 0.0200
-math/helix           0.100 0.0200
-math/hyptorus        0.100 0.0200
-math/lemnisc2        0.205 0.0200  # the CPU solver of polynomials loses roots, or finds false ones
-math/lemnisca        0.100 0.0200
-math/monkey          0.100 0.0200
-math/partorus        0.100 0.0200
-math/piriform        0.100 0.0200
-math/quarcyl         0.100 0.0200
-math/quarpara        0.119 0.0200  # the CPU solver of polynomials loses roots, or finds false ones
-math/steiner         0.923 0.0200  # the CPU solver of polynomials loses roots, or finds false ones
-math/tcubic          0.100 0.0200
-math/teardrop        0.100 0.0200
-math/torus           0.100 0.0200
-math/trough          0.100 0.0200
-math/witch           0.100 0.0200
+level1/bumpmap       over8<=0.100 rmse<=0.0200
+level1/alphafun      over8<=0.181 rmse<=0.0200  # surfaces at the same place: the CPU shows its rounding noise
+level1/ballbox1      over8<=0.100 rmse<=0.0200
+level1/basicvue      over8<=0.100 rmse<=0.0200
+level1/blob          over8<=0.100 rmse<=0.0200
+level1/box           over8<=0.100 rmse<=0.0200
+level1/cantelop      over8<=0.566 rmse<=0.0200  # surfaces at the same place: the CPU shows its rounding noise
+level1/checker2      over8<=0.100 rmse<=0.0200
+level1/cliptst2      over8<=0.100 rmse<=0.0200
+level1/colors        over8<=0.100 rmse<=0.0200
+level1/dish          over8<=0.100 rmse<=0.0200
+level1/dodec2        over8<=0.100 rmse<=0.0200
+level1/fogtst        over8<=0.100 rmse<=0.0200
+level1/glasdish      over8<=0.100 rmse<=0.0200
+level1/glass         over8<=0.100 rmse<=0.0200
+level1/imagetst      over8<=0.100 rmse<=0.0200
+level1/intee1        over8<=0.100 rmse<=0.0200
+level1/laser         over8<=0.100 rmse<=0.0200
+level1/mapper        over8<=0.100 rmse<=0.0200
+level1/mappr2        over8<=0.100 rmse<=0.0200
+level1/matmap        over8<=0.100 rmse<=0.0200
+level1/pvinterp      over8<=0.100 rmse<=0.0200
+level1/shapes2       over8<=0.100 rmse<=0.0200
+level1/shapes        over8<=0.100 rmse<=0.0200
+level1/spotlite      over8<=0.100 rmse<=0.0200
+level1/stone1        over8<=0.100 rmse<=0.0200
+level1/stone2        over8<=0.100 rmse<=0.0200
+level1/stone3        over8<=0.203 rmse<=0.0200  # the random dither of the textures
+level1/stone4        over8<=0.100 rmse<=0.0200
+level1/sunset1       over8<=0.100 rmse<=0.0200
+level1/sunset        over8<=0.100 rmse<=0.0200
+level1/texture1      over8<=0.100 rmse<=0.0200
+level1/texture2      over8<=0.100 rmse<=0.0200
+level1/texture3      over8<=0.100 rmse<=0.0200
+level1/window        over8<=0.100 rmse<=0.0200
+level2/arches        over8<=0.100 rmse<=0.0200
+level2/cluster       over8<=0.100 rmse<=0.0200
+level2/crystal       over8<=0.100 rmse<=0.0200
+level2/eight         over8<=6.458 rmse<=0.0200  # the random dither of the textures
+level2/esp01         over8<=0.100 rmse<=0.0200
+level2/hfclip        over8<=0.100 rmse<=0.0200
+level2/illum1        over8<=0.100 rmse<=0.0200
+level2/illum2        over8<=0.100 rmse<=0.0200
+level2/iortest       over8<=2.718 rmse<=0.0346  # surfaces at the same place: the CPU shows its rounding noise
+level2/lpops1        over8<=0.100 rmse<=0.0200
+level2/lpops2        over8<=0.100 rmse<=0.0200
+level2/magglass      over8<=0.100 rmse<=0.0200
+level2/mtmand        over8<=0.100 rmse<=0.0200
+level2/pacman        over8<=0.100 rmse<=0.0200
+level2/pawns         over8<=5.413 rmse<=0.0540  # surfaces at the same place: the CPU shows its rounding noise
+level2/planet        over8<=3.300 rmse<=0.0200  # the random dither of the textures
+level2/poolball      over8<=6.054 rmse<=0.0200  # the random dither of the textures
+level2/romo          over8<=0.100 rmse<=0.0200
+level2/room          over8<=7.466 rmse<=0.0200  # the random dither of the textures
+level2/skyvase       over8<=0.100 rmse<=0.0200
+level2/smoke         over8<=0.100 rmse<=0.0200
+level2/spline        over8<=0.100 rmse<=0.0200
+level2/stonewal      over8<=9.343 rmse<=0.0200  # the random dither of the textures
+level2/sunsethf      over8<=0.100 rmse<=0.0200
+level2/tetra         over8<=0.140 rmse<=0.0200  # the random dither of the textures
+level2/waterbow      over8<=0.100 rmse<=0.0200
+level2/wtorus        over8<=0.100 rmse<=0.0200
+level3/car           over8<=0.100 rmse<=0.0200
+level3/chess         over8<=2.011 rmse<=0.0200  # the random dither of the textures
+level3/desk          over8<=10.026 rmse<=0.0200  # the random dither of the textures
+level3/dfwood        over8<=0.100 rmse<=0.0200
+level3/drums         over8<=0.113 rmse<=0.0200  # rounding of float: a loose spot at the edge of a drum
+level3/fish13        over8<=0.100 rmse<=0.0200
+level3/fishbowl      over8<=0.100 rmse<=0.0200
+level3/ionic5        over8<=15.035 rmse<=0.0254  # the random dither of the textures; surfaces at the same place: the CPU shows its rounding noise
+level3/kscope        over8<=0.516 rmse<=0.0200  # the random dither of the textures
+level3/lamp          over8<=0.100 rmse<=0.0200
+level3/ntreal        over8<=0.768 rmse<=0.0200  # the random dither of the textures
+level3/oak2          over8<=0.100 rmse<=0.0200
+level3/palace        over8<=0.100 rmse<=0.0200
+level3/pencil        over8<=0.100 rmse<=0.0200
+level3/piece1        over8<=0.100 rmse<=0.0200
+level3/piece2        over8<=0.128 rmse<=0.0200  # rounding of float at the edges
+level3/piece3        over8<=0.100 rmse<=0.0200
+level3/pool          over8<=13.828 rmse<=0.0354  # the random dither of the textures; surfaces at the same place: the CPU shows its rounding noise
+level3/roman         over8<=3.119 rmse<=0.0200  # the random dither of the textures
+level3/snack         over8<=7.797 rmse<=0.0293  # the random dither of the textures; surfaces at the same place: the CPU shows its rounding noise
+level3/snail         over8<=0.100 rmse<=0.0200
+level3/takeoff       over8<=0.161 rmse<=0.0200  # surfaces at the same place: the CPU shows its rounding noise
+level3/teapot        over8<=0.100 rmse<=0.0200
+level3/tomb          over8<=1.126 rmse<=0.0200  # the random dither of the textures
+level3/wealth        over8<=1.825 rmse<=0.0200  # rounding of float in a texture of high frequency
+level3/wg5           over8<=35.582 rmse<=0.0402  # the random dither of the textures
+math/bezier0         over8<=0.100 rmse<=0.0200
+math/bezier          over8<=0.100 rmse<=0.0200
+math/bicube          over8<=0.100 rmse<=0.0200
+math/folium          over8<=0.100 rmse<=0.0200
+math/grafbic         over8<=0.100 rmse<=0.0200
+math/helix           over8<=0.100 rmse<=0.0200
+math/hyptorus        over8<=0.100 rmse<=0.0200
+math/lemnisc2        over8<=0.205 rmse<=0.0200  # the CPU solver of polynomials loses roots, or finds false ones
+math/lemnisca        over8<=0.100 rmse<=0.0200
+math/monkey          over8<=0.100 rmse<=0.0200
+math/partorus        over8<=0.100 rmse<=0.0200
+math/piriform        over8<=0.100 rmse<=0.0200
+math/quarcyl         over8<=0.100 rmse<=0.0200
+math/quarpara        over8<=0.119 rmse<=0.0200  # the CPU solver of polynomials loses roots, or finds false ones
+math/steiner         over8<=0.923 rmse<=0.0200  # the CPU solver of polynomials loses roots, or finds false ones
+math/tcubic          over8<=0.100 rmse<=0.0200
+math/teardrop        over8<=0.100 rmse<=0.0200
+math/torus           over8<=0.100 rmse<=0.0200
+math/trough          over8<=0.100 rmse<=0.0200
+math/witch           over8<=0.100 rmse<=0.0200

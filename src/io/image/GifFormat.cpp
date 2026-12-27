@@ -7,6 +7,7 @@ Gif-format file reader.
 #include <cstdlib>
 #include <cstring>
 
+#include "java/io/FileNotFoundException.h"
 #include "vsdk/toolkit/common/logging/Logger.h"
 #include "io/image/GifDecoder.h"
 #include "io/image/GifFormat.h"
@@ -58,7 +59,12 @@ GifFormat::readGifImage(IndexedColorImageHDRUncompressed *image, const char *fil
     {
         java::File * const located = locator.locate(filename);
         if (located != nullptr) {
-            gif.setBitStream(new java::FileInputStream(located->getPath().c_str()));
+            try {
+                gif.setBitStream(new java::FileInputStream(located->getPath().c_str()));
+            }
+            catch (const java::FileNotFoundException &) {
+                // Reported below
+            }
             delete located;
         }
     }

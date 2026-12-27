@@ -5,6 +5,7 @@ This file implements a simple IFF format file reader.
 */
 
 
+#include "java/io/FileNotFoundException.h"
 #include "vsdk/toolkit/common/logging/Logger.h"
 #include "io/image/IffFormat.h"
 
@@ -91,7 +92,12 @@ IffFormat::readIffImage(RGBAImageHDRUncompressed *directOut, const char *filenam
     {
         java::File * const located = locator.locate(filename);
         if (located != nullptr) {
-            fileStream = new java::FileInputStream(located->getPath().c_str());
+            try {
+                fileStream = new java::FileInputStream(located->getPath().c_str());
+            }
+            catch (const java::FileNotFoundException &) {
+                // Reported below
+            }
             delete located;
         }
     }

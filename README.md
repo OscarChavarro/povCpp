@@ -296,7 +296,8 @@ RTX 3060. All of them at once take twice the time and almost 12 GB of GPU memory
 
 ### `testVulkan.py`
 Renders the 108 scenes with `--vulkan` into `outputVulkan/` and compares them with the
-golden images, within the limits of each scene in `scripts/vulkanLimits.txt`.
+golden images, within the limits of each scene in `scripts/vulkanLimits.txt`. The metrics are
+the ones of `scripts/imageSimilarity.py` of VITRAL (`VITRAL_HOME`).
 
 ```bash
 ./scripts/testVulkan.py              # all; or: testVulkan.py level1/shapes math/torus

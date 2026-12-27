@@ -76,5 +76,6 @@ the scene has, which takes from 6 s to more than 20 s; tracing takes less than
 a second in almost every scene. The result is kept in `$XDG_CACHE_HOME/povCpp`
 (`~/.cache/povCpp` by default), one file for each combination of types (and
 with or without `DISPLAY`, which changes the settings of the driver), and the
-next run loads it in some hundredths of a second. The folder can be deleted at
+next run loads it in some hundredths of a second (`VulkanComputeDevice` of
+VITRAL). The folder can be deleted at
 any time.

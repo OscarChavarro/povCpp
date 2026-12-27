@@ -1,5 +1,6 @@
 #include "environment/intersection/SurfaceDetailResolver.h"
 #include "java/io/FileOutputStream.h"
+#include "java/io/IOException.h"
 #include "java/util/concurrent/Executors.h"
 #include "vsdk/toolkit/render/raytracing/RasterTileGenerator.h"
 #include "environment/intersection/hit/RayCastingHit.h"
@@ -333,13 +334,18 @@ RenderEngine::checkStats(int y)
         }
     }
     if (this->getConfig().hasOptionFlags(PovRayRendererConfiguration::VERBOSE_FILE)) {
-        java::FileOutputStream statFile(this->getConfig().getStatFileName());
-        char buf[32];
-        snprintf(buf, sizeof(buf), "Line %4d.\n", y);
-        for (int i = 0; buf[i] != '\0'; i++) {
-            statFile.write((unsigned char)buf[i]);
+        try {
+            java::FileOutputStream statFile(this->getConfig().getStatFileName());
+            char buf[32];
+            snprintf(buf, sizeof(buf), "Line %4d.\n", y);
+            for (int i = 0; buf[i] != '\0'; i++) {
+                statFile.write((unsigned char)buf[i]);
+            }
+            statFile.close();
         }
-        statFile.close();
+        catch (const java::IOException &) {
+            Logger::reportMessage("RenderEngine", Logger::WARNING, "", "Can not write the statistics file\n");
+        }
     }
 
     // Use -vO for Old style verbose

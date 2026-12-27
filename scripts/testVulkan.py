@@ -16,23 +16,15 @@ import re
 import subprocess
 import sys
 
-import numpy
-from PIL import Image
+# The metrics and the rule are of VITRAL
+VITRAL_HOME = os.environ.get("VITRAL_HOME", os.path.expanduser("~/VITRAL/vitral"))
+sys.path.insert(0, os.path.join(VITRAL_HOME, "scripts"))
+sys.dont_write_bytecode = True
+import imageSimilarity
 
 REFERENCES = "../referenceTestImages"
 OUTPUT = "outputVulkan"
 LIMITS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "vulkanLimits.txt")
-VISIBLE_DIFFERENCE = 8
-
-
-def read_limits():
-    limits = {}
-    with open(LIMITS) as lines:
-        for line in lines:
-            fields = line.split("#")[0].split()
-            if fields:
-                limits[fields[0]] = (float(fields[1]), float(fields[2]))
-    return limits
 
 
 def find_scene(scene):
@@ -62,25 +54,14 @@ def render(scene, binary, option):
     return None if os.path.exists(image) else "no image", log
 
 
-def compare(scene):
-    """Returns the % of pixels with a visible difference and the RMSE"""
-    a = numpy.asarray(Image.open(os.path.join(OUTPUT, scene + ".png")).convert("RGB")).astype(int)
-    b = numpy.asarray(Image.open(os.path.join(REFERENCES, scene + ".tga")).convert("RGB")).astype(int)
-    if a.shape != b.shape:
-        return 100.0, 1.0
-    difference = numpy.abs(a - b)
-    visible = 100.0 * (difference.max(axis=2) > VISIBLE_DIFFERENCE).mean()
-    return visible, float(numpy.sqrt(((difference / 255.0) ** 2).mean()))
-
-
 def test(scene, limit, binary, option):
     error, log = render(scene, binary, option)
     if error is not None:
         return scene, False, error
-    visible, rmse = compare(scene)
+    measures = imageSimilarity.measure(
+        os.path.join(OUTPUT, scene + ".png"), os.path.join(REFERENCES, scene + ".tga"))
     times = " ".join(re.findall(r"(compiler [\d.]+ s|traced in [\d.]+ s)", log))
-    passed = visible <= limit[0] and rmse <= limit[1]
-    return scene, passed, "%.3f %% (limit %.3f)  RMSE %.4f (limit %.4f)  %s" % (visible, limit[0], rmse, limit[1], times)
+    return scene, imageSimilarity.check(measures, limit), imageSimilarity.describe(measures, limit) + "  " + times
 
 
 def main():
@@ -91,7 +72,7 @@ def main():
     parser.add_argument("--quiet", action="store_true", help="only the failures")
     parser.add_argument("scenes", nargs="*")
     arguments = parser.parse_args()
-    limits = read_limits()
+    limits = imageSimilarity.read_limits(LIMITS)
     binary = os.path.abspath(arguments.binary)
     option = "--vulkan=double" if arguments.double else "--vulkan"
     failures = 0
