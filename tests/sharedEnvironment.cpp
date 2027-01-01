@@ -644,7 +644,6 @@ int main() {
     renderer.execute(&serial, &quality, snapshot, nullptr);
     ParallelRaytracer concurrent;
     concurrent.execute(&parallel, &quality, snapshot, false);
-    concurrent.dispose();
     int differentFromCorner = 0;
     RGBPixel corner;
     serial.getPixelRgb(0,0,&corner);

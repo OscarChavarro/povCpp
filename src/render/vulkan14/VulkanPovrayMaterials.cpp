@@ -1,7 +1,7 @@
 #include "java/util/ArrayList.txx"
 
 #include "vsdk/toolkit/common/color/ColorRgba.h"
-#include "vsdk/toolkit/common/linealAlgebra/Matrix4x4d.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Matrix4x4d.h"
 #include "vsdk/toolkit/environment/light/SpotLight.h"
 #include "vsdk/toolkit/media/palette/RGBAColorPalette.h"
 

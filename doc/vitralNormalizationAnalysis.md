@@ -661,7 +661,7 @@ super-sampled pixels, time) plus three embedded sub-objects: VITRAL's
 reflected/refracted/transmitted rays (shared with VITRAL's `SimpleRaytracer`
 and RenderPark since 2026-12-01; POV-Ray counts one shadow ray per tested
 object), `SolidTextureStatistics` for texture-specific counts,
-and `GeometryStatistics` (`base/src/main/vsdk/toolkit/common/statistics/`,
+and `GeometryStatistics` (`base/src/main/vsdk/toolkit/mathCore/statistics/`,
 alongside `SolidTextureStatistics`, built into `vitral_base`) for the
 per-primitive test/success pair counters and bounding/clipping region
 counters. `RayWithTracingState` carries only a `GeometryStatistics *`; the

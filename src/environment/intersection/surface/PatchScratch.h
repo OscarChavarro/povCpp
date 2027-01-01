@@ -2,7 +2,7 @@
 #define __PATCH_SCRATCH__
 
 #include "java/util/HashMap.h"
-#include "vsdk/toolkit/common/linealAlgebra/Vector3Dd.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd.h"
 #include "vsdk/toolkit/environment/geometry/surface/SubdividedBezierPatch.h"
 
 // Per-thread hit cache of one bicubic patch: crossing emission fills it and

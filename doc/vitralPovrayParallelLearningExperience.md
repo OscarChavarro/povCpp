@@ -48,7 +48,7 @@ Structures/classes already unified through `base/` include:
    `Matrix4x4d` (`base/src/main/vsdk/toolkit/common/...`).
 3. The solid-texture layer based on Perlin noise
    (`base/src/main/vsdk/toolkit/media/solidTexture/procedural/ProceduralNoise.*`).
-4. The polynomial-solver layer (`base/src/main/vsdk/toolkit/numericalAnalysis`).
+4. The polynomial-solver layer (`base/src/main/vsdk/toolkit/mathCore/numericalAnalysis`).
 
 `base/src/main/vsdk/toolkit/environment/geometry` currently only carries
 `element/Ray.h`, `element/Ray.cpp`, `element/Intersection.h` and
@@ -109,7 +109,7 @@ counting raytracing work — with genuinely different designs:
   instance-based counter bag: shadow/reflected/refracted/transmitted ray
   counters, pixel counters and elapsed time, plus two embedded sub-objects:
   `SolidTextureStatistics` for texture-specific counts, and
-  `GeometryStatistics` (`base/src/main/vsdk/toolkit/common/statistics/`,
+  `GeometryStatistics` (`base/src/main/vsdk/toolkit/mathCore/statistics/`,
   alongside `SolidTextureStatistics`, built into `vitral_base`) for the
   per-primitive test/success pair counters (sphere, box, blob, plane,
   triangle, quadric, poly, bicubic, height field) and bounding/clipping
@@ -121,7 +121,7 @@ counting raytracing work — with genuinely different designs:
   `SolidTextureStatistics` (which `TextureUtils`/`ProceduralNoise` genuinely
   consume), no VITRAL-side code references it yet — it is positioned for
   sharing, not yet actually shared.
-- **VITRAL** (`base/src/main/vsdk/toolkit/common/statistics/RaytraceStatistics.h`)
+- **VITRAL** (`base/src/main/vsdk/toolkit/mathCore/statistics/RaytraceStatistics.h`)
   is a static, event-based recorder: `recordPrimaryRay()`,
   `recordShadowRay()`, `recordReflectionRay()`, `recordSceneTraversal()`,
   `recordObjectIntersectionTest()`, `recordRayWithT()`,

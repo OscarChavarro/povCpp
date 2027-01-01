@@ -1,7 +1,7 @@
 #include "java/lang/Double.h"
 #include "java/lang/Math.h"
 
-#include "vsdk/toolkit/common/linealAlgebra/Matrix4x4d.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Matrix4x4d.h"
 #include "vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/AxisAlignedBoundingBox.h"
 
 #include "render/vulkan14/VulkanPovrayBounds.h"

@@ -156,7 +156,7 @@ The diagram below predates the VITRAL extraction and was generated using
     <tr>
       <td style="background-color:#99fcfe;color:#000;padding:8px">base</td>
       <td><strong>Processing</strong></td>
-      <td><code>VITRAL/cpp/base/src/main/vsdk/toolkit/numericalAnalysis/polynomial</code></td>
+      <td><code>VITRAL/cpp/base/src/main/vsdk/toolkit/mathCore/numericalAnalysis/polynomial</code></td>
       <td>Sturm-sequence polynomial root solver used by quartics and polys</td>
     </tr>
   </tbody>

@@ -1,7 +1,7 @@
 #ifndef __POV_CAMERA_SPEC__
 #define __POV_CAMERA_SPEC__
 
-#include "vsdk/toolkit/common/linealAlgebra/Matrix4x4d.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Matrix4x4d.h"
 #include "vsdk/toolkit/environment/camera/CameraSnapshot.h"
 
 class PovCameraSpec {

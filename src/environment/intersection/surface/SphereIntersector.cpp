@@ -1,4 +1,4 @@
-#include "vsdk/toolkit/common/statistics/GeometryStatistics.h"
+#include "vsdk/toolkit/mathCore/statistics/GeometryStatistics.h"
 #include "vsdk/toolkit/environment/geometry/volume/Sphere.h"
 #include "environment/intersection/ray/IntersectionTolerances.h"
 #include "environment/intersection/surface/SphereIntersector.h"

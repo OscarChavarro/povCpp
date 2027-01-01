@@ -1,7 +1,7 @@
 #ifndef __I_CHECKER_TEXTURE_SLOT__
 #define __I_CHECKER_TEXTURE_SLOT__
 
-#include "vsdk/toolkit/common/linealAlgebra/Matrix4x4d.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Matrix4x4d.h"
 #include "vsdk/toolkit/environment/material/Material.h"
 #include "environment/material/pigment/SolidTexturePigment.h"
 

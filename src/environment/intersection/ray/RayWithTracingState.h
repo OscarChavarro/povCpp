@@ -1,7 +1,7 @@
 #ifndef __RAY_WITH_TRACING_STATE__
 #define __RAY_WITH_TRACING_STATE__
 
-#include "vsdk/toolkit/common/statistics/GeometryStatistics.h"
+#include "vsdk/toolkit/mathCore/statistics/GeometryStatistics.h"
 #include "vsdk/toolkit/environment/material/RendererConfiguration.h"
 #include "vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/RaySlabReciprocals.h"
 #include "vsdk/toolkit/environment/geometry/element/Ray.h"

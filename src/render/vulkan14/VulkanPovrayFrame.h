@@ -1,7 +1,7 @@
 #ifndef __VULKAN_POVRAY_FRAME__
 #define __VULKAN_POVRAY_FRAME__
 
-#include "vsdk/toolkit/common/linealAlgebra/Matrix4x4d.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Matrix4x4d.h"
 
 // A frame of the scene: its map to the world and the inverse one, for column
 // vectors

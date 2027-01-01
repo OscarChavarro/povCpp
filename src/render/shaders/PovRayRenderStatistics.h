@@ -1,9 +1,9 @@
 #ifndef __POV_RAY_RENDER_STATISTICS__
 #define __POV_RAY_RENDER_STATISTICS__
 
-#include "vsdk/toolkit/common/statistics/SolidTextureStatistics.h"
-#include "vsdk/toolkit/common/statistics/GeometryStatistics.h"
-#include "vsdk/toolkit/common/statistics/RenderRayStatistics.h"
+#include "vsdk/toolkit/mathCore/statistics/SolidTextureStatistics.h"
+#include "vsdk/toolkit/mathCore/statistics/GeometryStatistics.h"
+#include "vsdk/toolkit/mathCore/statistics/RenderRayStatistics.h"
 
 /**
 Counters of one render task (or, once reduced, of the whole render). The

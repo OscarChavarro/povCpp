@@ -1,6 +1,6 @@
 
 #include "vsdk/toolkit/common/logging/Logger.h"
-#include "vsdk/toolkit/numericalAnalysis/polynomial/PolynomialSolver.h"
+#include "vsdk/toolkit/mathCore/numericalAnalysis/polynomial/PolynomialSolver.h"
 
 #include "io/pov/geometry/SceneBuilder.h"
 #include "io/pov/geometry/GeometryBuilder.h"
